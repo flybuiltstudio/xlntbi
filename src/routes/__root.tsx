@@ -98,16 +98,26 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Parent beforeLoad hooks finish before child route loaders start. Waiting
+  // for the overrides here prevents a dynamic product loader from returning
+  // 404 before the server catalog has learned about an admin-created slug.
+  beforeLoad: async () => {
+    const productOverrides = await getProductOverrides();
+    applyPublicProductOverrides(productOverrides);
+    return { productOverrides };
+  },
   // Layers the admin-managed product descriptions and license prices onto the
   // catalog before anything renders, so SSR output already carries them.
-  loader: async () => {
-    const [data, huCalculators, enCalculators] = await Promise.all([
-      getProductOverrides(),
+  loader: async ({ context }) => {
+    const [huCalculators, enCalculators] = await Promise.all([
       getCalculatorCards({ data: { lang: "hu" } }),
       getCalculatorCards({ data: { lang: "en" } }),
     ]);
-    applyPublicProductOverrides(data);
-    return { productOverrides: data, calculatorCards: { hu: huCalculators.cards, en: enCalculators.cards } };
+    applyPublicProductOverrides(context.productOverrides);
+    return {
+      productOverrides: context.productOverrides,
+      calculatorCards: { hu: huCalculators.cards, en: enCalculators.cards },
+    };
   },
   staleTime: 60_000,
   head: () => ({
