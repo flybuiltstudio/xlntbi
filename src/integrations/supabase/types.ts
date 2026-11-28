@@ -1256,6 +1256,27 @@ export type Database = {
         }
         Relationships: []
       }
+      product_name_overrides: {
+        Row: {
+          name_en: string
+          slug: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          name_en: string
+          slug: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          name_en?: string
+          slug?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       product_placements: {
         Row: {
           category: string

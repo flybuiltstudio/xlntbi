@@ -92,6 +92,29 @@ export const adminDeleteProductDescription = createServerFn({ method: "POST" })
     return deleteProductContentOverride(data.slug);
   });
 
+/* --------------------------------------------------------------- English names */
+
+export const adminListProductEnglishNames = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { gate } = await import("./admin-gate.server");
+    await gate(context as any);
+    const { listBundledProductEnglishNames } = await import("./product-names-admin.server");
+    return { products: await listBundledProductEnglishNames() };
+  });
+
+export const adminSaveProductEnglishName = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ slug: z.string().min(1), nameEn: z.string().min(1).max(160) }).parse(data),
+  )
+  .handler(async ({ context, data }) => {
+    const { gate } = await import("./admin-gate.server");
+    await gate(context as any);
+    const { saveBundledProductEnglishName } = await import("./product-names-admin.server");
+    return saveBundledProductEnglishName({ ...data, updatedBy: context.userId });
+  });
+
 /* --------------------------------------------------------------------- prices */
 
 export const adminListProductPrices = createServerFn({ method: "GET" })

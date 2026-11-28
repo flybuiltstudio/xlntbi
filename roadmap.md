@@ -37,3 +37,6 @@
 - [x] Hírlevél szerkesztő: Betűszín és Háttérszín sorokban a színválasztó mezők és paletták egymás fölé igazítása
 - [x] Termék- és szolgáltatásmegnyitások számlálása: teljes útvonal- és előzményellenőrzés, új hibák javítása lezárt adatok módosítása nélkül
 - [x] XLNT Könyvvizsgálat programcsomag: öt licenc, HU/EN leírás, Stripe-árak, védett ZIP és kategória végi ellenőrzés
+- [x] Minden meglévő beépített és adminból feltöltött termék angol nevének megadása
+- [x] Beépített termékek angol nevének külön admin-szerkesztése; új termékes mező ellenőrzése
+- [x] HU/EN menük, listák, termékoldalak és regressziós tesztek ellenőrzése

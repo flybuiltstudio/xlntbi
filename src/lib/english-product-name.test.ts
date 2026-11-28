@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { CustomProductRow } from "./custom-products";
 import { applyProductOverrides, englishProductName } from "./product-overrides";
-import { getProduct } from "./products";
+import { getProduct, products } from "./products";
+import { PRODUCT_NAME_EN } from "./products-en";
 
 const base: CustomProductRow = {
   slug: "konyvvizsgalat-programcsomag",
@@ -36,11 +37,12 @@ const catalog = (row: CustomProductRow) => ({
   content: [],
   prices: [],
   categories: [],
+  names: [],
   custom: [row],
 });
 
 beforeEach(() => {
-  applyProductOverrides({ content: [], prices: [], categories: [], custom: [] });
+  applyProductOverrides({ content: [], prices: [], categories: [], names: [], custom: [] });
 });
 
 describe("english product names", () => {
@@ -72,8 +74,39 @@ describe("english product names", () => {
     );
   });
 
-  it("returns null for a product the admin did not create", () => {
+  it("returns null for an unknown product", () => {
     applyProductOverrides(catalog(base));
     expect(englishProductName("keszlet-eszlelo")).toBeNull();
+  });
+
+  it("provides a branded English name for every bundled product", () => {
+    expect(products).toHaveLength(41);
+    for (const product of products) {
+      expect(PRODUCT_NAME_EN[product.slug], product.slug).toMatch(/^XLNT /);
+      expect(englishProductName(product.slug), product.slug).toBe(PRODUCT_NAME_EN[product.slug]);
+    }
+  });
+
+  it("uses the saved English name of a bundled product without changing Hungarian", () => {
+    applyProductOverrides({
+      content: [],
+      prices: [],
+      categories: [],
+      custom: [],
+      names: [{ slug: "beszamolo", nameEn: "XLNT Annual Accounts Builder" }],
+    });
+    expect(englishProductName("beszamolo")).toBe("XLNT Annual Accounts Builder");
+    expect(getProduct("beszamolo")?.name).toBe("XLNT Beszámoló");
+  });
+
+  it("ignores a blank bundled override and keeps the default English name", () => {
+    applyProductOverrides({
+      content: [],
+      prices: [],
+      categories: [],
+      custom: [],
+      names: [{ slug: "beszamolo", nameEn: "   " }],
+    });
+    expect(englishProductName("beszamolo")).toBe("XLNT Financial Statements");
   });
 });

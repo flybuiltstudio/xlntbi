@@ -215,8 +215,7 @@ function EnglishProducts() {
         <div id="products-top" className="h-6 scroll-mt-24 md:h-10" aria-hidden="true" />
         <h2 className="text-2xl font-bold text-foreground">Products available to order</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Choose a category to open the products it contains. Product names and the order process
-          are in Hungarian.
+          Choose a category to open the products it contains. The order process is in Hungarian.
         </p>
 
         <div

@@ -10,7 +10,7 @@ import { getProduct } from "./products";
 
 const privatePath = "sajat-termekek/regression-download/program.exe";
 const data: ProductOverrideData = {
-  content: [], prices: [], categories: [],
+  content: [], prices: [], categories: [], names: [],
   custom: [{
     slug: "regression-download", name: "XLNT Test", nameEn: null, tagline: null,
     status: "available", categoryKey: "egyebek", position: 0, imagePath: null,
@@ -24,7 +24,7 @@ const data: ProductOverrideData = {
 };
 
 beforeEach(() => {
-  applyProductOverrides({ content: [], prices: [], custom: [], categories: [] });
+  applyProductOverrides({ content: [], prices: [], custom: [], categories: [], names: [] });
 });
 
 describe("public product override reads", () => {

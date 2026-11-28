@@ -7,14 +7,17 @@ import {
   adminDeleteProductDescription,
   adminGenerateProductDescription,
   adminListProductDescriptions,
+  adminListProductEnglishNames,
   adminListProductPrices,
   adminPublishProductDescription,
   adminRegenerateProductEnglish,
   adminResetProductPrice,
   adminSaveProductEnglish,
+  adminSaveProductEnglishName,
   adminSaveProductPrice,
 } from "@/lib/product-admin.functions";
 import type { ProductContentInfo } from "@/lib/product-content-admin.server";
+import type { ProductEnglishNameInfo } from "@/lib/product-names-admin.server";
 import type { PriceSyncRow, PriceTierRow } from "@/lib/product-prices.server";
 import { formatPrice, products } from "@/lib/products";
 
@@ -458,6 +461,128 @@ export function ProductDescriptionPanel() {
       </div>
       <BackToTop />
     </section>
+  );
+}
+
+/** English names of bundled products, independently editable from descriptions. */
+export function ProductEnglishNamesPanel() {
+  const loadNames = useServerFn(adminListProductEnglishNames);
+  const saveName = useServerFn(adminSaveProductEnglishName);
+  const [rows, setRows] = useState<ProductEnglishNameInfo[] | null>(null);
+  const [busySlug, setBusySlug] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function refresh() {
+    try {
+      const result = await loadNames();
+      setRows(result.products);
+    } catch {
+      setRows([]);
+      setError("Az angol terméknevek betöltése nem sikerült. Frissítsd az oldalt.");
+    }
+  }
+
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function onSave(slug: string, nameEn: string) {
+    if (busySlug) return;
+    setBusySlug(slug);
+    setMessage("");
+    setError("");
+    try {
+      const result = await saveName({ data: { slug, nameEn } });
+      if (!result.ok) throw new Error(result.error);
+      setMessage(`Az angol név mentve: ${result.nameEn}`);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Az angol név mentése nem sikerült.");
+    } finally {
+      setBusySlug(null);
+    }
+  }
+
+  return (
+    <section id="termek-angol-nevek" className="mt-10 scroll-mt-24 rounded-xl border border-border bg-card p-6">
+      <h2 className="text-xl font-bold text-foreground">Beépített termékek angol nevei</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Itt külön módosíthatod az angol menükben, terméklistában és termékoldalakon látható
+        neveket. A magyar nevek és a termékleírások nem változnak. Az „XLNT” előtagot a
+        rendszer automatikusan kiegészíti.
+      </p>
+      {message ? (
+        <p className="mt-4 rounded-md bg-primary/10 px-3 py-2 text-sm text-foreground" role="status">
+          {message}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {rows === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Betöltés…</p>
+      ) : (
+        <ul className="mt-5 space-y-3">
+          {rows.map((row) => (
+            <li key={row.slug} className="rounded-md border border-border bg-background p-4">
+              <BundledProductEnglishNameField
+                row={row}
+                busy={busySlug === row.slug}
+                disabled={busySlug !== null}
+                onSave={onSave}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <BackToTop />
+    </section>
+  );
+}
+
+function BundledProductEnglishNameField({
+  row,
+  busy,
+  disabled,
+  onSave,
+}: {
+  row: ProductEnglishNameInfo;
+  busy: boolean;
+  disabled: boolean;
+  onSave: (slug: string, nameEn: string) => Promise<void>;
+}) {
+  const [value, setValue] = useState(row.nameEn);
+  useEffect(() => setValue(row.nameEn), [row.nameEn]);
+  const dirty = value.trim() !== row.nameEn;
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] lg:items-end">
+      <div className="text-sm">
+        <strong className="block text-foreground">{row.productName}</strong>
+        <span className="text-xs text-muted-foreground">/termek/{row.slug}</span>
+      </div>
+      <label className="block text-xs font-semibold text-foreground">
+        Angol név
+        <input
+          className={`${inputClass} mt-1`}
+          value={value}
+          maxLength={160}
+          onChange={(event) => setValue(event.target.value)}
+        />
+      </label>
+      <button
+        type="button"
+        className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        disabled={disabled || !dirty || !value.trim()}
+        onClick={() => void onSave(row.slug, value)}
+      >
+        {busy ? "Mentés…" : "Mentés"}
+      </button>
+    </div>
   );
 }
 

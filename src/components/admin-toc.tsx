@@ -10,6 +10,7 @@ const productLinks = [
   ["uj-termek", "Új termék feltöltése"],
   ["kategoriak", "Termékkategóriák kezelése"],
   ["termek-verzio", "Termék új verziója"],
+  ["termek-angol-nevek", "Beépített termékek angol nevei"],
   ["termek-leiras", "Termékleírás frissítése"],
   ["termek-arak", "Termékárak frissítése"],
   ["sorrend", "Termékek sorrendje és kategóriája"],

@@ -16,7 +16,7 @@
  */
 
 import { products, type Product } from "./products";
-import { PRODUCT_SUMMARY_EN } from "./products-en";
+import { PRODUCT_NAME_EN, PRODUCT_SUMMARY_EN } from "./products-en";
 import { withXlntPrefix } from "./product-name";
 import { productCategories, type ProductCategory } from "./product-categories";
 import {
@@ -51,11 +51,17 @@ export type ProductPriceOverride = {
   price: number;
 };
 
+export type ProductNameOverride = {
+  slug: string;
+  nameEn: string;
+};
+
 export type ProductOverrideData = {
   content: ProductContentOverride[];
   prices: ProductPriceOverride[];
   custom: CustomProductRow[];
   categories: CustomCategoryRow[];
+  names: ProductNameOverride[];
 };
 
 type Snapshot = {
@@ -73,6 +79,7 @@ const originals = new Map<string, Snapshot>();
 const contentBySlug = new Map<string, ProductContentOverride>();
 const priceBySlug = new Map<string, Record<string, number>>();
 const customBySlug = new Map<string, CustomProductRow>();
+const nameBySlug = new Map<string, ProductNameOverride>();
 
 let bundledCategories: ProductCategory[] | null = null;
 
@@ -210,6 +217,7 @@ export function applyProductOverrides(data: ProductOverrideData): void {
   contentBySlug.clear();
   priceBySlug.clear();
   customBySlug.clear();
+  nameBySlug.clear();
   for (const row of data.content) contentBySlug.set(row.slug, row);
   for (const row of data.prices) {
     const map = priceBySlug.get(row.slug) ?? {};
@@ -217,6 +225,7 @@ export function applyProductOverrides(data: ProductOverrideData): void {
     priceBySlug.set(row.slug, map);
   }
   for (const row of data.custom) customBySlug.set(row.slug, row);
+  for (const row of data.names) nameBySlug.set(row.slug, row);
 
   // admin-created products: replace the previously injected set
   for (let i = products.length - 1; i >= 0; i -= 1) {
@@ -319,13 +328,16 @@ export function englishProductContent(
 }
 
 /**
- * English name of an admin-created product, when the admin gave one.
- * `null` means "no English name stored" — the caller falls back to the
- * Hungarian name, so the English page is never left without a title.
+ * English display name of any product. Admin-created products use their own
+ * field; bundled products use an admin override or the reviewed default map.
+ * `null` means the caller should keep the Hungarian name as a last resort.
  */
 export function englishProductName(slug: string): string | null {
-  const nameEn = customBySlug.get(slug)?.nameEn?.trim();
-  return nameEn ? nameEn : null;
+  const customName = customBySlug.get(slug)?.nameEn?.trim();
+  if (customName) return customName;
+  const overrideName = nameBySlug.get(slug)?.nameEn.trim();
+  if (overrideName) return overrideName;
+  return PRODUCT_NAME_EN[slug]?.trim() || null;
 }
 
 /** English meta title / description for a product, when a translation exists. */

@@ -1,4 +1,52 @@
 /**
+ * Default English display names for every bundled product. Administrators can
+ * replace these per product without changing the Hungarian catalog name.
+ */
+export const PRODUCT_NAME_EN: Record<string, string> = {
+  "nav-online-szamla-letolto": "XLNT NAV Online Invoice Downloader",
+  "nav-penztargep-letolto": "XLNT NAV Cash Register Downloader",
+  "afa-ev65-xml-generalo": "XLNT 65 VAT Return ÁNYK XML Generator",
+  "ugyfelkapu-totp-manager": "XLNT Client Gateway+ TOTP Manager",
+  "a60-osszesito-nyilatkozat-xml": "XLNT A60 Recapitulative Statement XML Generator",
+  "adofolyoszamla-egyezteto": "XLNT Tax Account Reconciliation",
+  "nav-torzsszam-partnerellenorzo": "XLNT NAV Tax Number and Partner Checker",
+  berszamfejto: "XLNT Payroll",
+  "utalasi-csomag-keszito": "XLNT Bank Transfer Batch Creator for Excel",
+  beszamolo: "XLNT Financial Statements",
+  "cegkivonat-excel-konverter": "XLNT Company Extract to Excel Converter",
+  "havi-riport": "XLNT Monthly Report",
+  "havi-riport-en": "XLNT Monthly Report (English)",
+  "kamatlekerdezo-potlekszamito": "XLNT Interest Rate Lookup and Late Payment Interest Calculator",
+  "utnyilvantartas-kikuldetesi-rendelveny": "XLNT Mileage Log and Travel Order",
+  "szamviteli-konszolidalo": "XLNT Accounting Consolidation",
+  "ifrs-konszolidalo": "XLNT IFRS Consolidation",
+  "kulcs-soft-kulfoldi-szamla-import": "XLNT Kulcs-Soft Foreign Purchase Invoice Import",
+  "novitax-kulfoldi-szamla-import": "XLNT NOVITAX Foreign Purchase Invoice Import",
+  "penzszam-kulfoldi-szamla-import": "XLNT PÉNZSZÁM Foreign Purchase Invoice Import",
+  "pdf-excel-konverter": "XLNT PDF to Excel Converter",
+  "rlb-bank-konverter-pro": "XLNT RLB Bank Converter PRO",
+  "rlb-bank-konverter": "XLNT RLB Bank Converter",
+  "rlb-kulfoldi-szamla-import": "XLNT RLB Foreign Purchase Invoice Import",
+  "rlb-nyito-vegyes-konyvelo": "XLNT Opening Balances and Miscellaneous Postings – RLB Edition",
+  "kulcs-nyito-vegyes-konyvelo": "XLNT Opening Balances and Miscellaneous Postings – Kulcs-Soft Edition",
+  "sup-nyito-vegyes-konyvelo": "XLNT Opening Balances and Miscellaneous Postings – SUP Edition",
+  "telefonszamla-konyvelo": "XLNT Phone Bill Bookkeeping",
+  "univerzalis-bank-konverter": "XLNT Universal Bank Statement Converter",
+  "wifi-jelszo-nezo": "XLNT Wi-Fi Password Viewer",
+  "auditxml-ellenorzo-javito": "XLNT AuditXML Checker and Fixer",
+  devizabank: "XLNT Foreign Currency Bank",
+  "mnb-era-jelentesgenerator": "XLNT MNB ERA Report Generator (R09 and R12)",
+  "ingatlanalap-mnb-jelentes-elokeszito": "XLNT Real Estate Fund MNB Report Preparer – Net Asset Value Calculator and ERA/STEFI Generator",
+  "kapcsoltsag-ellenorzo": "XLNT Related-Party Checker",
+  "vallalkozas-meret-besorolo": "XLNT Business Size Classifier",
+  "ifrs-penzugyi-kimutatasok": "XLNT IFRS Financial Statements",
+  "ugyvezetoi-dijazas-cegkoltsegek": "XLNT Managing Director Remuneration and Company Expenses",
+  "e-nyugta-e-penztargep-utmutato": "XLNT E-Receipt and E-Cash Register Guide",
+  "nemet-osztrak-adovisszaterites": "XLNT German and Austrian Tax Refund Guide",
+  "nemet-munkanelkuli-segely": "XLNT German Unemployment Benefit Guide",
+};
+
+/**
  * English short summaries for the product cards on the English products page.
  * One faithful, concise translation per product slug, derived from the
  * Hungarian `intro[0]` text in `products.ts`.

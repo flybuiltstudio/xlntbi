@@ -11,7 +11,7 @@ import {
 } from "./product-overrides";
 import type { CustomProductRow, CustomTier } from "./custom-products";
 
-const EMPTY: ProductOverrideData = { content: [], prices: [], custom: [], categories: [] };
+const EMPTY: ProductOverrideData = { content: [], prices: [], custom: [], categories: [], names: [] };
 
 /**
  * Last successfully read override data. When a read fails (e.g. a transient
@@ -60,7 +60,7 @@ export async function readProductOverrides(): Promise<ProductOverrideData> {
       }
       return result;
     };
-    const [content, prices, custom, categories] = await Promise.all([
+    const [content, prices, custom, categories, names] = await Promise.all([
       withRetry(() =>
         supabase
           .from("product_content_overrides")
@@ -71,6 +71,7 @@ export async function readProductOverrides(): Promise<ProductOverrideData> {
       withRetry(() => supabaseAdmin.from("product_price_overrides").select("slug, tier_id, price")),
       withRetry(() => supabase.from("custom_products").select("*")),
       withRetry(() => supabase.from("custom_categories").select("*").order("sort_order")),
+      withRetry(() => supabase.from("product_name_overrides").select("slug, name_en")),
     ]);
     // A failed query silently falls back to the bundled catalog (stale prices,
     // missing admin products), so make every failure visible in the logs.
@@ -80,6 +81,7 @@ export async function readProductOverrides(): Promise<ProductOverrideData> {
       ["product_price_overrides", prices],
       ["custom_products", custom],
       ["custom_categories", categories],
+      ["product_name_overrides", names],
     ] as const) {
       if (result.error) {
         failed = true;
@@ -155,6 +157,10 @@ export async function readProductOverrides(): Promise<ProductOverrideData> {
         title: row.title,
         titleEn: row.title_en,
         sortOrder: row.sort_order,
+      })),
+      names: (names.data ?? []).map((row) => ({
+        slug: row.slug,
+        nameEn: row.name_en,
       })),
     };
     lastGood = data;

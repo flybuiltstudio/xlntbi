@@ -5,6 +5,7 @@ import { AdminToc } from "@/components/admin-toc";
 import { CalculatorOrderPanel, CalculatorUploadPanel } from "@/components/admin-calculator-panels";
 import {
   ProductDescriptionPanel,
+  ProductEnglishNamesPanel,
   ProductPricePanel,
 } from "@/components/admin-product-panels";
 import { CategoryPanel, NewProductPanel } from "@/components/admin-new-product-panels";
@@ -51,6 +52,7 @@ function AdminNewVersionPage() {
         <NewProductPanel />
         <CategoryPanel />
         <ProductVersionPanel />
+        <ProductEnglishNamesPanel />
         <ProductDescriptionPanel />
         <ProductPricePanel />
         <ProductOrderPanel />
