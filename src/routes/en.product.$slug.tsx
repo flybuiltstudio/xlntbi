@@ -7,9 +7,14 @@ import { productSummaryEn } from "@/lib/products-en";
 import { englishProductContent, englishProductMeta } from "@/lib/product-overrides";
 import { isKnowledgeProduct } from "@/lib/product-categories";
 import { SITE_ORIGIN } from "@/lib/i18n/routes";
+import { getProductOverrides } from "@/lib/product-overrides.functions";
+import { applyPublicProductOverrides } from "@/lib/product-overrides";
 
 export const Route = createFileRoute("/en/product/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
+    // Resolve newly uploaded products after the runtime catalog is ready on
+    // both the server and the browser, rather than returning a bundled 404.
+    applyPublicProductOverrides(await getProductOverrides());
     const canonical = resolveProductSlug(params.slug);
     if (canonical !== params.slug) {
       throw redirect({
