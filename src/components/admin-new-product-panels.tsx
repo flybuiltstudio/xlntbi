@@ -10,6 +10,7 @@ import {
   adminPrepareCustomProduct,
   adminPublishCustomProduct,
   adminRenameCategory,
+  adminSetCustomProductNameEn,
 } from "@/lib/custom-products.functions";
 import { adminCheckUploadedFile } from "@/lib/product-file-integrity.functions";
 import type { CategoryAdminRow } from "@/lib/custom-categories.server";
@@ -173,10 +174,12 @@ export function NewProductPanel() {
   const publish = useServerFn(adminPublishCustomProduct);
   const checkUploaded = useServerFn(adminCheckUploadedFile);
   const remove = useServerFn(adminDeleteCustomProduct);
+  const saveNameEn = useServerFn(adminSetCustomProductNameEn);
 
   const [rows, setRows] = useState<CustomProductInfo[]>([]);
   const [categories, setCategories] = useState<CategoryAdminRow[]>([]);
   const [name, setName] = useState("");
+  const [nameEn, setNameEn] = useState("");
   const [categoryKey, setCategoryKey] = useState("");
   const [position, setPosition] = useState("1");
   const [tiers, setTiers] = useState<TierInput[]>([
@@ -211,6 +214,7 @@ export function NewProductPanel() {
     setEn(null);
     setSlug("");
     setName("");
+    setNameEn("");
     setTiers([{ id: "licenc", label: "Alapverzió licenc", price: "", note: "" }]);
     setDocx(null);
     setProductFile(null);
@@ -271,6 +275,7 @@ export function NewProductPanel() {
         data: {
           slug,
           name,
+          nameEn: nameEn.trim() ? nameEn.trim() : null,
           categoryKey,
           position: Math.max(0, Number.parseInt(position, 10) - 1 || 0),
           tiers: parsedTiers,
@@ -309,6 +314,18 @@ export function NewProductPanel() {
     setBusy(false);
   };
 
+  const runSetNameEn = async (slug: string, next: string) => {
+    setError(null);
+    setMessage(null);
+    setBusy(true);
+    const result = await saveNameEn({ data: { slug, nameEn: next } });
+    if (!result.ok) setError(result.error ?? "Az angol név mentése nem sikerült.");
+    else if (next.trim()) setMessage("Az angol név mentve: az angol oldalak már ezt mutatják.");
+    else setMessage("Az angol név törölve: az angol oldalak a magyar nevet mutatják.");
+    await refresh();
+    setBusy(false);
+  };
+
   const runDelete = async (row: CustomProductInfo) => {
     if (!window.confirm(`Biztosan törlöd: ${row.name}?`)) return;
     setBusy(true);
@@ -341,7 +358,16 @@ export function NewProductPanel() {
             placeholder="Például: Készletértékelő"
           />
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <label className="block text-xs font-semibold text-foreground">
+          Angol név (nem kötelező, az „XLNT” előtag automatikus)
+          <input
+            className={`${inputClass} mt-1`}
+            value={nameEn}
+            onChange={(e) => setNameEn(e.target.value)}
+            placeholder="Például: Inventory valuation"
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-3 md:col-span-2">
           <label className="block text-xs font-semibold text-foreground">
             Kategória
             <select
@@ -532,14 +558,22 @@ export function NewProductPanel() {
                     {row.hasEnglish ? "angol leírás kész" : "nincs angol leírás"}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void runDelete(row)}
-                  className="rounded-md border border-destructive px-3 py-1.5 text-xs font-semibold text-destructive disabled:opacity-50"
-                >
-                  Törlés
-                </button>
+                <span className="flex flex-wrap items-center gap-3">
+                  <ProductNameEnField
+                    slug={row.slug}
+                    nameEn={row.nameEn}
+                    busy={busy}
+                    onSave={runSetNameEn}
+                  />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void runDelete(row)}
+                    className="rounded-md border border-destructive px-3 py-1.5 text-xs font-semibold text-destructive disabled:opacity-50"
+                  >
+                    Törlés
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
@@ -547,6 +581,52 @@ export function NewProductPanel() {
       ) : null}
       <BackToTop />
     </section>
+  );
+}
+
+/* ------------------------------------------------------- english name field */
+
+/**
+ * English name of one admin-created product. Emptying the field and saving
+ * clears it, so the English pages fall back to the Hungarian name again.
+ */
+function ProductNameEnField({
+  slug,
+  nameEn,
+  busy,
+  onSave,
+}: {
+  slug: string;
+  nameEn: string | null;
+  busy: boolean;
+  onSave: (slug: string, nameEn: string) => Promise<void>;
+}) {
+  const [value, setValue] = useState(nameEn ?? "");
+
+  useEffect(() => {
+    setValue(nameEn ?? "");
+  }, [nameEn]);
+
+  const dirty = value.trim() !== (nameEn ?? "");
+
+  return (
+    <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+      Angol név
+      <input
+        className={`${inputClass} h-9 w-56`}
+        value={value}
+        placeholder="Angol név (XLNT automatikus)"
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <button
+        type="button"
+        disabled={busy || !dirty}
+        onClick={() => void onSave(slug, value)}
+        className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+      >
+        Mentés
+      </button>
+    </label>
   );
 }
 

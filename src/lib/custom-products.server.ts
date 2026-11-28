@@ -40,6 +40,7 @@ const MAX_PRICE = 10_000_000;
 export type CustomProductInfo = {
   slug: string;
   name: string;
+  nameEn: string | null;
   categoryKey: string;
   position: number;
   tiers: CustomTier[];
@@ -68,12 +69,13 @@ export async function listCustomProducts(): Promise<CustomProductInfo[]> {
   const { data } = await supabaseAdmin
     .from("custom_products")
     .select(
-      "slug, name, category_key, position, tiers, download_file_name, image_path, intro_en, stripe_error, updated_at",
+      "slug, name, name_en, category_key, position, tiers, download_file_name, image_path, intro_en, stripe_error, updated_at",
     )
     .order("updated_at", { ascending: false });
   return (data ?? []).map((row) => ({
     slug: row.slug,
     name: row.name,
+    nameEn: row.name_en ?? null,
     categoryKey: row.category_key,
     position: row.position,
     tiers: parseTiers(row.tiers),
@@ -213,6 +215,7 @@ export type CustomProductDraft = {
 export async function publishCustomProduct(input: {
   slug: string;
   name: string;
+  nameEn: string | null;
   categoryKey: string;
   position: number;
   tiers: CustomTier[];
@@ -292,6 +295,7 @@ export async function publishCustomProduct(input: {
   const { error } = await supabaseAdmin.from("custom_products").insert({
     slug,
     name,
+    name_en: input.nameEn?.trim() ? withXlntPrefix(input.nameEn.trim()) : null,
     status: "available",
     category_key: input.categoryKey,
     position: Math.max(0, input.position),
@@ -367,6 +371,35 @@ export async function publishCustomProduct(input: {
     fileUpload: { path: fileUrl.data.path, token: fileUrl.data.token },
     imageUpload,
   };
+}
+
+/**
+ * Stores or clears the English name of an admin-created product. The "XLNT"
+ * brand prefix is added the same way as for the Hungarian name, and an empty
+ * input clears the field so the English pages fall back to the Hungarian name.
+ */
+export async function setCustomProductNameEn(
+  slug: string,
+  nameEn: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const trimmed = nameEn.trim();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: row } = await supabaseAdmin
+    .from("custom_products")
+    .select("slug")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (!row) return { ok: false, error: "Nincs ilyen saját termék." };
+
+  const { error } = await supabaseAdmin
+    .from("custom_products")
+    .update({ name_en: trimmed ? withXlntPrefix(trimmed) : null })
+    .eq("slug", slug);
+  if (error) return { ok: false, error: error.message };
+
+  const { ensureProductOverrides } = await import("./product-overrides.server");
+  await ensureProductOverrides(true);
+  return { ok: true };
 }
 
 /** Removes an admin-created product from the site. */

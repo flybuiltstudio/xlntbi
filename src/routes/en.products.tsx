@@ -7,6 +7,7 @@ import kalkulatorImg from "@/assets/online-kalkulator.jpg";
 import { aamText } from "@/lib/aam";
 import { priceFrom, formatPrice } from "@/lib/products";
 import { productSummaryEn } from "@/lib/products-en";
+import { englishProductName } from "@/lib/product-overrides";
 import { applyPlacements, categoryProducts, getCategory } from "@/lib/product-categories";
 import { getProductPlacements } from "@/lib/product-placements.functions";
 import heroVideo from "@/assets/termekek-hero.mp4.asset.json";
@@ -273,12 +274,14 @@ function EnglishProducts() {
                 >
                   <img
                     src={product.image}
-                    alt={`${product.name} – illustration`}
+                    alt={`${englishProductName(product.slug) ?? product.name} – illustration`}
                     loading="lazy"
                     className="h-48 w-full object-cover"
                   />
                   <div className="flex flex-1 flex-col p-6">
-                    <h4 className="text-lg font-semibold text-foreground">{product.name}</h4>
+                    <h4 className="text-lg font-semibold text-foreground">
+                      {englishProductName(product.slug) ?? product.name}
+                    </h4>
                     <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
                       {aamText(productSummaryEn(product.slug, product.intro[0] ?? ""))}
                     </p>

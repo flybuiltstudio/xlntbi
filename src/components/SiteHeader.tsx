@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
 import logoAsset from "@/assets/xlntbi-logo.webp.asset.json";
 import { productCategories, categoryProducts } from "@/lib/product-categories";
+import { englishProductName } from "@/lib/product-overrides";
 import type { CalculatorCard } from "@/lib/calculators/order";
 import {
   LanguageSwitcher,
@@ -166,7 +167,7 @@ export function SiteHeader({ calculatorCards }: { calculatorCards: Record<"hu" |
                             )}
                             className="block rounded-md px-3 py-2 text-sm text-popover-foreground transition-colors hover:bg-accent"
                           >
-                            {p.name}
+                            {lang === "en" ? englishProductName(p.slug) ?? p.name : p.name}
                           </Link>
                         ))}
                       </div>
@@ -350,7 +351,7 @@ export function SiteHeader({ calculatorCards }: { calculatorCards: Record<"hu" |
                             aria-expanded={catOpen}
                             className="flex min-h-11 w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-foreground hover:bg-accent"
                           >
-                            {cat.title}
+                            {lang === "en" ? cat.titleEn : cat.title}
                             <ChevronDown
                               className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
                                 catOpen ? "rotate-180" : ""
@@ -363,12 +364,13 @@ export function SiteHeader({ calculatorCards }: { calculatorCards: Record<"hu" |
                               {items.map((p) => (
                                 <li key={p.slug}>
                                   <Link
-                                    to="/termek/$slug"
-                                    params={{ slug: p.slug }}
+                                    to={asPath(
+                                      lang === "en" ? `/en/product/${p.slug}` : `/termek/${p.slug}`,
+                                    )}
                                     onClick={closeMenu}
                                     className="block rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent"
                                   >
-                                    {p.name}
+                                    {lang === "en" ? englishProductName(p.slug) ?? p.name : p.name}
                                   </Link>
                                 </li>
                               ))}

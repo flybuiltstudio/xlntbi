@@ -18,6 +18,8 @@ export type CustomTier = {
 export type CustomProductRow = {
   slug: string;
   name: string;
+  /** English product name shown on the English pages; null falls back to `name`. */
+  nameEn: string | null;
   tagline: string | null;
   status: "available" | "coming_soon";
   categoryKey: string;

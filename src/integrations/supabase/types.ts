@@ -491,6 +491,7 @@ export type Database = {
           meta_title: string | null
           meta_title_en: string | null
           name: string
+          name_en: string | null
           position: number
           slug: string
           source_file_name: string
@@ -522,6 +523,7 @@ export type Database = {
           meta_title?: string | null
           meta_title_en?: string | null
           name: string
+          name_en?: string | null
           position?: number
           slug: string
           source_file_name?: string
@@ -553,6 +555,7 @@ export type Database = {
           meta_title?: string | null
           meta_title_en?: string | null
           name?: string
+          name_en?: string | null
           position?: number
           slug?: string
           source_file_name?: string

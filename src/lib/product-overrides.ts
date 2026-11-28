@@ -179,6 +179,22 @@ function applyCategories(
 
 let fingerprint = "";
 
+/**
+ * Visitor-facing copy of the override data: private storage paths and Stripe
+ * error text never leave the server. The download marker stays truthy so the
+ * browser still knows a download exists.
+ */
+export function redactProductOverrides(data: ProductOverrideData): ProductOverrideData {
+  return {
+    ...data,
+    custom: data.custom.map((row) => ({
+      ...row,
+      downloadStoragePath: row.downloadStoragePath ? "protected" : null,
+      stripeError: null,
+    })),
+  };
+}
+
 /** Serialized page data belongs only in the browser's catalog, never the worker's. */
 export function applyPublicProductOverrides(data: ProductOverrideData): void {
   if (typeof window === "undefined") return;
@@ -300,6 +316,16 @@ export function englishProductContent(
   if (!row) return null;
   if (!row.introEn.length && !row.featuresEn.length && !row.whyEn) return null;
   return { intro: row.introEn, features: row.featuresEn, why: row.whyEn };
+}
+
+/**
+ * English name of an admin-created product, when the admin gave one.
+ * `null` means "no English name stored" — the caller falls back to the
+ * Hungarian name, so the English page is never left without a title.
+ */
+export function englishProductName(slug: string): string | null {
+  const nameEn = customBySlug.get(slug)?.nameEn?.trim();
+  return nameEn ? nameEn : null;
 }
 
 /** English meta title / description for a product, when a translation exists. */

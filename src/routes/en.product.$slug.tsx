@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { aamText } from "@/lib/aam";
 import { formatPrice, getProduct, priceFrom, resolveProductSlug } from "@/lib/products";
 import { productSummaryEn } from "@/lib/products-en";
-import { englishProductContent, englishProductMeta } from "@/lib/product-overrides";
+import { englishProductContent, englishProductMeta, englishProductName } from "@/lib/product-overrides";
 import { isKnowledgeProduct } from "@/lib/product-categories";
 import { SITE_ORIGIN } from "@/lib/i18n/routes";
 import { getProductOverrides } from "@/lib/product-overrides.functions";
@@ -28,9 +28,10 @@ export const Route = createFileRoute("/en/product/$slug")({
 
     const english = englishProductContent(product.slug);
     const meta = englishProductMeta(product.slug);
+    const nameEn = englishProductName(product.slug);
     return {
       slug: product.slug,
-      name: product.name,
+      name: nameEn ?? product.name,
       tagline: product.tagline ?? null,
       image: product.image,
       status: product.status,
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/en/product/$slug")({
         : [productSummaryEn(product.slug, product.intro[0] ?? "")],
       features: english?.features.length ? english.features : product.features,
        why: english?.why ?? product.why ?? null,
-      metaTitle: meta.title ?? `${product.name} | XLNTBI`,
+      metaTitle: meta.title ?? `${nameEn ?? product.name} | XLNTBI`,
       metaDescription:
         meta.description ?? productSummaryEn(product.slug, product.metaDescription).slice(0, 300),
       translated: Boolean(english?.features.length),

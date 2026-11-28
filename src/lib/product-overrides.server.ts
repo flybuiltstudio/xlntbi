@@ -125,6 +125,7 @@ export async function readProductOverrides(): Promise<ProductOverrideData> {
         (row): CustomProductRow => ({
           slug: row.slug,
           name: row.name,
+          nameEn: row.name_en ?? null,
           tagline: row.tagline,
           status: row.status === "coming_soon" ? "coming_soon" : "available",
           categoryKey: row.category_key,

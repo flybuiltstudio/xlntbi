@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { applyProductOverrides, type ProductOverrideData } from "./product-overrides";
+import {
+  applyProductOverrides,
+  redactProductOverrides,
+  type ProductOverrideData,
+} from "./product-overrides";
 
 /**
  * Public, read-only fetch of the product description and price overrides.
@@ -14,14 +18,6 @@ export const getProductOverrides = createServerFn({ method: "GET" }).handler(
     const data = await readProductOverrides();
     // The server catalog must retain real paths; only the returned DTO is redacted.
     applyProductOverrides(data);
-    return {
-      ...data,
-      custom: data.custom.map((row) => ({
-        ...row,
-        // Keep a truthy marker so the client still knows a download exists.
-        downloadStoragePath: row.downloadStoragePath ? "protected" : null,
-        stripeError: null,
-      })),
-    };
+    return redactProductOverrides(data);
   },
 );
