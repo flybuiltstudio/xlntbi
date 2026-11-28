@@ -164,7 +164,8 @@ export async function subscribe(data: SubscribeInput) {
   let id: string | undefined = existing?.id;
   if (existing) {
     if (existing.status === "confirmed") {
-      return { ok: true as const, pending: false, already: true as const };
+      // Same response as a new sign-up so subscriber status cannot be probed.
+      return { ok: true as const, pending: true };
     }
     const { error } = await db
       .from("newsletter_subscribers")
