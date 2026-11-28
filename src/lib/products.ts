@@ -299,7 +299,7 @@ export const products: Product[] = [
     image: auditImg,
     metaTitle: "XLNT Adófolyószámla egyeztető | EXCELlent",
     metaDescription:
-      "NAV- és önkormányzati adófolyószámla egyeztetése a főkönyvvel Excelben, XML- és XLSX-importtal, felhő és telepítés nélkül.",
+      "NAV- és önkormányzati adófolyószámla egyeztetése a főkönyvvel Excelben, XML-, XLSX- és PDF-importtal, fordulónapi korrekcióval, felhő és telepítés nélkül.",
     intro: [
       "A zárás egyik visszatérő, időrabló feladata az adófolyószámla és a főkönyv összevetése. Ez az eszköz beolvassa a NAV kivonatot, kigyűjti a főkönyvi egyenlegeket, és adónemenként megmutatja, hol tér el a kettő – egyetlen Excel munkafüzetben, telepítés és felhő nélkül.",
       "A NAV folyószámla mellett az önkormányzati (helyi iparűzési adó, késedelmi pótlék) egyeztetést is támogatja. Nincs havidíjas platform, nincs adatfeltöltés idegen szerverre: a fájl az Ön gépén marad, a saját könyvelési adataival dolgozik.",
