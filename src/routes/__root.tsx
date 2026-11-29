@@ -20,7 +20,7 @@ import { initAnalytics } from "@/lib/analytics";
 import { installCountedHistoryNavigation } from "@/lib/page-view-navigation";
 import { langFromPath, useLanguagePersistence } from "@/lib/i18n";
 import { translate } from "@/lib/i18n/dictionary";
-import { getProductOverrides } from "@/lib/product-overrides.functions";
+import { productOverridesQueryOptions } from "@/lib/product-overrides-query";
 import { applyPublicProductOverrides } from "@/lib/product-overrides";
 import { getCalculatorCards } from "@/lib/custom-calculators.functions";
 
@@ -101,8 +101,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // Parent beforeLoad hooks finish before child route loaders start. Waiting
   // for the overrides here prevents a dynamic product loader from returning
   // 404 before the server catalog has learned about an admin-created slug.
-  beforeLoad: async () => {
-    const productOverrides = await getProductOverrides();
+  beforeLoad: async ({ context }) => {
+    const productOverrides = await context.queryClient.fetchQuery(productOverridesQueryOptions);
     applyPublicProductOverrides(productOverrides);
     return { productOverrides };
   },
@@ -165,9 +165,13 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
-  const { productOverrides, calculatorCards } = Route.useLoaderData();
+  const { queryClient, productOverrides } = Route.useRouteContext();
+  const { calculatorCards } = Route.useLoaderData();
   const router = useRouter();
+  // Seed the browser cache from SSR without extending an existing snapshot's TTL.
+  if (!queryClient.getQueryData(productOverridesQueryOptions.queryKey)) {
+    queryClient.setQueryData(productOverridesQueryOptions.queryKey, productOverrides);
+  }
   // The server and browser have separate module instances. Apply the loader's
   // serialized snapshot in the browser before child routes render as well.
   applyPublicProductOverrides(productOverrides);

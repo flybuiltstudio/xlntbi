@@ -20,6 +20,25 @@ const EMPTY: ProductOverrideData = { content: [], prices: [], custom: [], catego
  * admin-created products.
  */
 let lastGood: ProductOverrideData | null = null;
+let lastRead = 0;
+let pendingRead: Promise<ProductOverrideData> | null = null;
+
+/** Short-lived optimization only; cold workers still read the database. */
+export async function readProductOverrides(force = false): Promise<ProductOverrideData> {
+  if (pendingRead) {
+    if (!force) return pendingRead;
+    // A mutation refresh must not reuse a read that began before the mutation.
+    await pendingRead;
+  }
+  if (!force && lastGood && Date.now() - lastRead < 30_000) return lastGood;
+  const read = readFreshProductOverrides();
+  pendingRead = read;
+  try {
+    return await read;
+  } finally {
+    if (pendingRead === read) pendingRead = null;
+  }
+}
 
 /** Parses the stored licence tiers, dropping anything malformed. */
 export function parseTiers(value: unknown): CustomTier[] {
@@ -43,7 +62,7 @@ export function parseTiers(value: unknown): CustomTier[] {
 }
 
 /** Reads every override table. Never throws — falls back to the catalog. */
-export async function readProductOverrides(): Promise<ProductOverrideData> {
+async function readFreshProductOverrides(): Promise<ProductOverrideData> {
   try {
     // These tables carry sync/audit bookkeeping, so they are not exposed to
     // anonymous readers: this server-side read uses the trusted client and
@@ -164,6 +183,7 @@ export async function readProductOverrides(): Promise<ProductOverrideData> {
       })),
     };
     lastGood = data;
+    lastRead = Date.now();
     return data;
   } catch (error) {
     console.error("[product-overrides] read failed, falling back to catalog", error);
@@ -173,18 +193,13 @@ export async function readProductOverrides(): Promise<ProductOverrideData> {
 }
 
 
-let lastLoad = 0;
-
 /**
  * Makes sure the catalog in this worker instance carries the current
  * overrides. Used by server-side flows (order creation, e-mails, Stripe)
  * that do not go through the root route loader. Cached for 30 seconds.
  */
 export async function ensureProductOverrides(force = false): Promise<void> {
-  const now = Date.now();
-  if (!force && now - lastLoad < 30_000) return;
-  lastLoad = now;
-  applyProductOverrides(await readProductOverrides());
+  applyProductOverrides(await readProductOverrides(force));
 }
 
 /**

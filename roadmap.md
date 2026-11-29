@@ -40,3 +40,4 @@
 - [x] Minden meglévő beépített és adminból feltöltött termék angol nevének megadása
 - [x] Beépített termékek angol nevének külön admin-szerkesztése; új termékes mező ellenőrzése
 - [x] HU/EN menük, listák, termékoldalak és regressziós tesztek ellenőrzése
+- [x] Ismételt termékkatalógus-lekérések megszüntetése, HU/EN és letöltési regressziós ellenőrzés
