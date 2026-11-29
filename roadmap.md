@@ -41,3 +41,5 @@
 - [x] Beépített termékek angol nevének külön admin-szerkesztése; új termékes mező ellenőrzése
 - [x] HU/EN menük, listák, termékoldalak és regressziós tesztek ellenőrzése
 - [x] Ismételt termékkatalógus-lekérések megszüntetése, HU/EN és letöltési regressziós ellenőrzés
+- [x] Könyvvizsgálat termék: csatolt Word alapján magyar és angol leírás frissítése, árak és termékkép megtartása
+- [ ] Könyvvizsgálat termékfájl cseréje és visszaolvasási ellenőrzése — a WeTransfer letöltése elakad; közvetlen ZIP-feltöltés szükséges
