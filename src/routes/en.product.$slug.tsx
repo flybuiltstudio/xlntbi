@@ -8,11 +8,13 @@ import { englishProductContent, englishProductMeta, englishProductName } from "@
 import { isKnowledgeProduct } from "@/lib/product-categories";
 import { SITE_ORIGIN } from "@/lib/i18n/routes";
 import { applyPublicProductOverrides } from "@/lib/product-overrides";
+import { refreshOverridesForMissingSlug } from "@/lib/product-overrides-query";
 
 export const Route = createFileRoute("/en/product/$slug")({
   loader: async ({ params, context }) => {
     // Root beforeLoad has already awaited this snapshot, including dynamic slugs.
     applyPublicProductOverrides(context.productOverrides);
+    await refreshOverridesForMissingSlug(context.queryClient, params.slug);
     const canonical = resolveProductSlug(params.slug);
     if (canonical !== params.slug) {
       throw redirect({

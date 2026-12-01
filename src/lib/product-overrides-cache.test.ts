@@ -34,17 +34,31 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("catalog read reuse", () => {
-  it("shares simultaneous reads and reuses a successful server snapshot for 30 seconds", async () => {
+  it("reuses a finished snapshot for 5 seconds", async () => {
     const { readProductOverrides } = await import("./product-overrides.server");
-    const [first, second] = await Promise.all([readProductOverrides(), readProductOverrides()]);
-    expect(second).toBe(first);
+    const first = await readProductOverrides();
     expect(mock.reads).toHaveBeenCalledTimes(5);
-    vi.advanceTimersByTime(29_999);
+    vi.advanceTimersByTime(4_999);
     expect(await readProductOverrides()).toBe(first);
-    expect(mock.reads).toHaveBeenCalledTimes(5);
     vi.advanceTimersByTime(1);
     await readProductOverrides();
     expect(mock.reads).toHaveBeenCalledTimes(10);
+  });
+
+  it("refetches the browser snapshot when a slug is missing or after admin invalidation", async () => {
+    const { productOverridesQueryOptions: options, refreshOverridesForMissingSlug, invalidateProductOverrides } =
+      await import("./product-overrides-query");
+    const client = new QueryClient();
+    const snapshot = { content: [], prices: [], custom: [], categories: [], names: [] };
+    client.setQueryData(options.queryKey, snapshot);
+    mock.publicRead.mockResolvedValue(snapshot);
+    expect(await refreshOverridesForMissingSlug(client, "beszamolo")).toBe(false);
+    expect(await refreshOverridesForMissingSlug(client, "uj-termek-nincs")).toBe(true);
+    expect(mock.publicRead).toHaveBeenCalledTimes(1);
+    await invalidateProductOverrides(client);
+    await client.fetchQuery(options);
+    expect(mock.publicRead).toHaveBeenCalledTimes(2);
+    client.clear();
   });
 
   it("forced admin refresh bypasses the server TTL and applies updated names", async () => {
@@ -61,7 +75,7 @@ describe("catalog read reuse", () => {
   it("failed refresh preserves the last good snapshot without marking it fresh", async () => {
     const { readProductOverrides } = await import("./product-overrides.server");
     const first = await readProductOverrides();
-    vi.advanceTimersByTime(30_000);
+    vi.advanceTimersByTime(5_000);
     mock.error = true;
     const failed = readProductOverrides();
     await vi.runAllTimersAsync();

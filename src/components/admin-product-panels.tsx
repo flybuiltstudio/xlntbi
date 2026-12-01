@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateProductOverrides } from "@/lib/product-overrides-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { BackToTop } from "@/components/admin-toc";
@@ -175,7 +177,9 @@ export function ProductDescriptionPanel() {
   const [warning, setWarning] = useState("");
   const [error, setError] = useState("");
 
+  const queryClient = useQueryClient();
   async function refresh() {
+    void invalidateProductOverrides(queryClient);
     try {
       const result = await loadOverrides();
       setOverrides(result.overrides);
@@ -473,7 +477,9 @@ export function ProductEnglishNamesPanel() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const queryClient = useQueryClient();
   async function refresh() {
+    void invalidateProductOverrides(queryClient);
     try {
       const result = await loadNames();
       setRows(result.products);
@@ -599,7 +605,9 @@ export function ProductPricePanel() {
   const [sync, setSync] = useState<PriceSyncRow[]>([]);
   const [error, setError] = useState("");
 
+  const queryClient = useQueryClient();
   async function refresh() {
+    void invalidateProductOverrides(queryClient);
     try {
       const result = await loadPrices();
       setRows(result.rows);

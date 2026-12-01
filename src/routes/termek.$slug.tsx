@@ -2,11 +2,13 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { ProductDetail } from "@/components/ProductDetail";
 import { getProduct, priceFrom, resolveProductSlug } from "@/lib/products";
 import { applyPublicProductOverrides } from "@/lib/product-overrides";
+import { refreshOverridesForMissingSlug } from "@/lib/product-overrides-query";
 
 export const Route = createFileRoute("/termek/$slug")({
   loader: async ({ params, context }) => {
     // Root beforeLoad has already awaited this snapshot, including dynamic slugs.
     applyPublicProductOverrides(context.productOverrides);
+    await refreshOverridesForMissingSlug(context.queryClient, params.slug);
     const canonical = resolveProductSlug(params.slug);
     if (canonical !== params.slug) {
       throw redirect({ to: "/termek/$slug", params: { slug: canonical }, statusCode: 301 });

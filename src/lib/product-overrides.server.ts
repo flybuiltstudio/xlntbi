@@ -21,23 +21,16 @@ const EMPTY: ProductOverrideData = { content: [], prices: [], custom: [], catego
  */
 let lastGood: ProductOverrideData | null = null;
 let lastRead = 0;
-let pendingRead: Promise<ProductOverrideData> | null = null;
 
-/** Short-lived optimization only; cold workers still read the database. */
+/**
+ * Short-lived optimization only; cold workers still read the database.
+ * In-flight reads are never shared between requests: a Workers promise can
+ * only settle inside the request that created it, so a disconnecting visitor
+ * would otherwise fail every other request awaiting the same read.
+ */
 export async function readProductOverrides(force = false): Promise<ProductOverrideData> {
-  if (pendingRead) {
-    if (!force) return pendingRead;
-    // A mutation refresh must not reuse a read that began before the mutation.
-    await pendingRead;
-  }
-  if (!force && lastGood && Date.now() - lastRead < 30_000) return lastGood;
-  const read = readFreshProductOverrides();
-  pendingRead = read;
-  try {
-    return await read;
-  } finally {
-    if (pendingRead === read) pendingRead = null;
-  }
+  if (!force && lastGood && Date.now() - lastRead < 5_000) return lastGood;
+  return readFreshProductOverrides();
 }
 
 /** Parses the stored licence tiers, dropping anything malformed. */

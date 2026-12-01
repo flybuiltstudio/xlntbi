@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateProductOverrides } from "@/lib/product-overrides-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 
@@ -197,7 +199,9 @@ export function NewProductPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
 
+  const queryClient = useQueryClient();
   const refresh = async () => {
+    void invalidateProductOverrides(queryClient);
     const [p, c] = await Promise.all([listProducts(), listCategories()]);
     setRows(p.products);
     setCategories(c.categories);
@@ -645,7 +649,11 @@ export function CategoryPanel() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const refresh = async () => setRows((await list()).categories);
+  const queryClient = useQueryClient();
+  const refresh = async () => {
+    void invalidateProductOverrides(queryClient);
+    setRows((await list()).categories);
+  };
 
   useEffect(() => {
     void refresh();
