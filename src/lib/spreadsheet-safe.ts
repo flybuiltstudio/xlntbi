@@ -58,7 +58,8 @@ export function safeCellKeepPhones<T extends string | number | null | undefined>
   if (value == null) return "";
   if (typeof value === "number") return value;
   const text = String(value);
-  if (FORMULA_START.test(text) || FORMULA_SIGN.test(text)) return `'${text}`;
+  if (/^\+?[\d\s()/-]+$/.test(text)) return text; // pure phone number
+  if (FORMULA_START.test(text) || /^[+-]/.test(text)) return `'${text}`;
   return text;
 }
 

@@ -6,7 +6,7 @@ const inputSchema = z.object({ taxNumber: z.string().trim().max(40) });
 /**
  * Live NAV (Online Számla) taxpayer check for the order form. Public on
  * purpose: it only forwards a Hungarian tax number to NAV and returns whether
- * it belongs to a valid taxpayer. Never blocks on its own — the answer can be
+ * it belongs to a valid taxpayer (status only, no taxpayer details). Never blocks on its own — the answer can be
  * "unknown", in which case the order proceeds.
  */
 export const checkNavTax = createServerFn({ method: "POST" })
@@ -14,9 +14,7 @@ export const checkNavTax = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { checkNavTaxNumber } = await import("./nav-taxpayer.server");
     const result = await checkNavTaxNumber(data.taxNumber);
-    return {
-      status: result.status,
-      name: result.name ?? null,
-      address: result.address ?? null,
-    };
+    // Only the validity verdict: taxpayer name/address stay server-side so the
+    // public endpoint cannot be used to look up NAV records.
+    return { status: result.status };
   });

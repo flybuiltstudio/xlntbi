@@ -169,7 +169,9 @@ export async function subscribe(data: SubscribeInput) {
     }
     const { error } = await db
       .from("newsletter_subscribers")
-      .update({ ...row, status: "pending", confirm_token: token, unsubscribed_at: null })
+      // Anonymous callers must not rewrite an existing subscriber's details or
+      // status: only issue a fresh confirmation link to the address itself.
+      .update({ confirm_token: token })
       .eq("id", existing.id);
     if (error) {
       console.error("Newsletter update failed:", error.message);

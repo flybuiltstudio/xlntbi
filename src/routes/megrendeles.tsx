@@ -356,7 +356,7 @@ function OrderPage() {
                 setNavState({ state: "checking" });
                 verifyNavTax({ data: { taxNumber: value } })
                   .then((r) => {
-                    if (r.status === "valid") setNavState({ state: "valid", name: r.name });
+                    if (r.status === "valid") setNavState({ state: "valid", name: null });
                     else if (r.status === "invalid") setNavState({ state: "invalid" });
                     else setNavState({ state: "unknown" });
                   })
