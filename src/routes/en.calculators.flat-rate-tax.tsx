@@ -12,7 +12,7 @@ const overrideQueryOptions = queryOptions({
   staleTime: 60_000,
 });
 
-const TITLE = "Flat-rate tax calculator 2026 for sole traders | EXCELlent Business Intelligence";
+const TITLE = "Flat-rate tax calculator 2027 for sole traders | EXCELlent Business Intelligence";
 const DESCRIPTION = "Calculate the tax and contributions of a flat-rate taxed sole trader based on the Hungarian rules in force.";
 
 export const Route = createFileRoute("/en/calculators/flat-rate-tax")({

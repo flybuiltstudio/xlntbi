@@ -82,7 +82,7 @@ function AtalanyadoPage() {
       </PageHero>
       <div className="mx-auto max-w-6xl px-4 py-14 md:py-16">
         <p className="max-w-3xl text-base text-muted-foreground">
-          Átalányadózó egyéni vállalkozók kalkulátora a 2026-os szabályok szerint: költséghányad
+          Átalányadózó egyéni vállalkozók kalkulátora a 2027-es szabályok szerint: költséghányad
           szerinti adóköteles jövedelem, SZJA, TB, szocho és HIPA. A kalkuláció tájékoztató jellegű.
         </p>
         <div className="mt-8">
