@@ -332,7 +332,10 @@ export type OrderStatRow = {
  * Test orders (TESZT- prefix / payment_provider "test") are excluded unless
  * includeTests is true — the stats page exposes that as an admin-only toggle.
  */
-export async function orderStats(includeTests = false): Promise<{ rows: OrderStatRow[] }> {
+export async function orderStats(
+  includeTests = false,
+  includeContact = false,
+): Promise<{ rows: OrderStatRow[] }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   let query = supabaseAdmin
     .from("orders")
@@ -361,8 +364,9 @@ export async function orderStats(includeTests = false): Promise<{ rows: OrderSta
       paymentStatus: o.payment_status,
       createdAt: o.created_at,
       orderNumber: o.order_number,
-      billingName: o.billing_name,
-      email: o.email,
+      // Buyer contact details are admin-only; statistics-only users get blanks.
+      billingName: includeContact ? o.billing_name : "",
+      email: includeContact ? o.email : "",
     })),
   };
 }

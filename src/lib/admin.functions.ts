@@ -33,7 +33,7 @@ export const adminOrderStats = createServerFn({ method: "GET" })
     const role = await gateStats(context as any);
     const { orderStats } = await import("./admin.server");
     // Only admins may include TESZT- orders; plain users always get the clean stats.
-    return orderStats(role === "admin" ? data.includeTests : false);
+    return orderStats(role === "admin" ? data.includeTests : false, role === "admin");
   });
 
 export const adminDemoStats = createServerFn({ method: "GET" })

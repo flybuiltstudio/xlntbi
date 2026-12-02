@@ -12,7 +12,8 @@ const MAX_DOWNLOADS = 10;
 // letöltést; ha közben lejár a signed URL, a fájl csonkán érkezik meg.
 const SIGNED_URL_SECONDS = 2 * 60 * 60;
 // DEMO access can be revoked by admins; signed URL only needs to be valid when the download starts.
-const DEMO_SIGNED_URL_SECONDS = 30 * 60;
+// DEMO files are streamed through our route, so this URL never reaches the requester.
+const DEMO_SIGNED_URL_SECONDS = 60;
 
 export const DOWNLOAD_BUCKET = BUCKET;
 
@@ -168,7 +169,7 @@ export async function issueDownload(order: OrderRow): Promise<void> {
 }
 
 export type ResolvedDownload =
-  | { ok: true; url: string }
+  | { ok: true; url: string; proxy?: boolean }
   | { ok: false; reason: "not_found" | "expired" | "limit" | "error" };
 
 /** Validates a download token and returns a short-lived signed storage URL. */
@@ -223,7 +224,7 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
         download_count: demoRow.download_count + 1,
         last_downloaded_at: new Date().toISOString(),
       }).eq("id", demoRow.id);
-      return { ok: true, url: demoSigned.signedUrl };
+      return { ok: true, url: demoSigned.signedUrl, proxy: true };
     }
     if (new Date(freeRow.expires_at).getTime() < Date.now()) return { ok: false, reason: "expired" };
     if (freeRow.download_count >= freeRow.max_downloads) return { ok: false, reason: "limit" };
