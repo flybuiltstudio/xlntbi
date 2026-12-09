@@ -1,3 +1,4 @@
+import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
 import { DesktopVideo } from "@/components/DesktopVideo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
@@ -150,6 +151,7 @@ function Index() {
           </div>
         </div>
       </section>
+      <DashboardPromo lang="hu" />
 
       <section className="mx-auto max-w-6xl px-4 pt-7 pb-8 md:pt-8 md:pb-10">
         <div className="grid items-start gap-10 md:grid-cols-2 md:items-stretch">

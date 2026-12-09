@@ -26,6 +26,7 @@ export const ROUTE_PAIRS: RoutePair[] = [
   { hu: "/konyveloiroda-audit", en: "/en/accounting-firm-audit" },
   { hu: "/digitalis-idomegtakaritasi-audit", en: "/en/digital-time-saving-audit" },
   { hu: "/kalkulatorok", en: "/en/calculators" },
+  { hu: "/kalkulatorok/dashboard-generator", en: "/en/calculators/dashboard-generator" },
   ...STATIC_CALCULATORS.map(({ huPath, enPath }) => ({ hu: huPath, en: enPath })),
   { hu: "/termekeim", en: "/en/products" },
   { hu: "/oktatas", en: "/en/training" },

@@ -86,6 +86,7 @@ import { Route as KalkulatorokIndexRouteImport } from './routes/kalkulatorok.ind
 import { Route as KalkulatorokSlugRouteImport } from './routes/kalkulatorok.$slug'
 import { Route as KalkulatorokAtalanyadoRouteImport } from './routes/kalkulatorok.atalanyado'
 import { Route as KalkulatorokBertesztRouteImport } from './routes/kalkulatorok.berteszt'
+import { Route as KalkulatorokDashboardGeneratorRouteImport } from './routes/kalkulatorok.dashboard-generator'
 import { Route as KalkulatorokInvoiceDatesRouteImport } from './routes/kalkulatorok.invoice-dates'
 import { Route as KalkulatorokJovedelemadoRouteImport } from './routes/kalkulatorok.jovedelemado'
 import { Route as KalkulatorokKataAtalanyadoOsszehasonlitoRouteImport } from './routes/kalkulatorok.kata-atalanyado-osszehasonlito'
@@ -131,6 +132,7 @@ import { Route as TermekWifiJelszoNezoRouteImport } from './routes/termek.wifi-j
 import { Route as ApiPublicHwidDownloadRouteImport } from './routes/api/public/hwid-download'
 import { Route as EnCalculatorsIndexRouteImport } from './routes/en.calculators.index'
 import { Route as EnCalculatorsSlugRouteImport } from './routes/en.calculators.$slug'
+import { Route as EnCalculatorsDashboardGeneratorRouteImport } from './routes/en.calculators.dashboard-generator'
 import { Route as EnCalculatorsFlatRateTaxRouteImport } from './routes/en.calculators.flat-rate-tax'
 import { Route as EnCalculatorsIncomeTaxRouteImport } from './routes/en.calculators.income-tax'
 import { Route as EnCalculatorsInvoiceDatesRouteImport } from './routes/en.calculators.invoice-dates'
@@ -542,6 +544,12 @@ const KalkulatorokBertesztRoute = KalkulatorokBertesztRouteImport.update({
   path: '/kalkulatorok/berteszt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KalkulatorokDashboardGeneratorRoute =
+  KalkulatorokDashboardGeneratorRouteImport.update({
+    id: '/kalkulatorok/dashboard-generator',
+    path: '/kalkulatorok/dashboard-generator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const KalkulatorokInvoiceDatesRoute =
   KalkulatorokInvoiceDatesRouteImport.update({
     id: '/kalkulatorok/invoice-dates',
@@ -798,6 +806,12 @@ const EnCalculatorsSlugRoute = EnCalculatorsSlugRouteImport.update({
   path: '/calculators/$slug',
   getParentRoute: () => EnRoute,
 } as any)
+const EnCalculatorsDashboardGeneratorRoute =
+  EnCalculatorsDashboardGeneratorRouteImport.update({
+    id: '/calculators/dashboard-generator',
+    path: '/calculators/dashboard-generator',
+    getParentRoute: () => EnRoute,
+  } as any)
 const EnCalculatorsFlatRateTaxRoute =
   EnCalculatorsFlatRateTaxRouteImport.update({
     id: '/calculators/flat-rate-tax',
@@ -993,6 +1007,7 @@ export interface FileRoutesByFullPath {
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
+  '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
@@ -1040,6 +1055,7 @@ export interface FileRoutesByFullPath {
   '/kalkulatorok/': typeof KalkulatorokIndexRoute
   '/api/public/hwid-download': typeof ApiPublicHwidDownloadRoute
   '/en/calculators/$slug': typeof EnCalculatorsSlugRoute
+  '/en/calculators/dashboard-generator': typeof EnCalculatorsDashboardGeneratorRoute
   '/en/calculators/flat-rate-tax': typeof EnCalculatorsFlatRateTaxRoute
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
@@ -1136,6 +1152,7 @@ export interface FileRoutesByTo {
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
+  '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
@@ -1183,6 +1200,7 @@ export interface FileRoutesByTo {
   '/kalkulatorok': typeof KalkulatorokIndexRoute
   '/api/public/hwid-download': typeof ApiPublicHwidDownloadRoute
   '/en/calculators/$slug': typeof EnCalculatorsSlugRoute
+  '/en/calculators/dashboard-generator': typeof EnCalculatorsDashboardGeneratorRoute
   '/en/calculators/flat-rate-tax': typeof EnCalculatorsFlatRateTaxRoute
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
@@ -1282,6 +1300,7 @@ export interface FileRoutesById {
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
+  '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
@@ -1329,6 +1348,7 @@ export interface FileRoutesById {
   '/kalkulatorok/': typeof KalkulatorokIndexRoute
   '/api/public/hwid-download': typeof ApiPublicHwidDownloadRoute
   '/en/calculators/$slug': typeof EnCalculatorsSlugRoute
+  '/en/calculators/dashboard-generator': typeof EnCalculatorsDashboardGeneratorRoute
   '/en/calculators/flat-rate-tax': typeof EnCalculatorsFlatRateTaxRoute
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
@@ -1429,6 +1449,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/$slug'
     | '/kalkulatorok/atalanyado'
     | '/kalkulatorok/berteszt'
+    | '/kalkulatorok/dashboard-generator'
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
@@ -1476,6 +1497,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/'
     | '/api/public/hwid-download'
     | '/en/calculators/$slug'
+    | '/en/calculators/dashboard-generator'
     | '/en/calculators/flat-rate-tax'
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
@@ -1572,6 +1594,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/$slug'
     | '/kalkulatorok/atalanyado'
     | '/kalkulatorok/berteszt'
+    | '/kalkulatorok/dashboard-generator'
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
@@ -1619,6 +1642,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok'
     | '/api/public/hwid-download'
     | '/en/calculators/$slug'
+    | '/en/calculators/dashboard-generator'
     | '/en/calculators/flat-rate-tax'
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
@@ -1717,6 +1741,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/$slug'
     | '/kalkulatorok/atalanyado'
     | '/kalkulatorok/berteszt'
+    | '/kalkulatorok/dashboard-generator'
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
@@ -1764,6 +1789,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/'
     | '/api/public/hwid-download'
     | '/en/calculators/$slug'
+    | '/en/calculators/dashboard-generator'
     | '/en/calculators/flat-rate-tax'
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
@@ -1827,6 +1853,7 @@ export interface RootRouteChildren {
   KalkulatorokSlugRoute: typeof KalkulatorokSlugRoute
   KalkulatorokAtalanyadoRoute: typeof KalkulatorokAtalanyadoRoute
   KalkulatorokBertesztRoute: typeof KalkulatorokBertesztRoute
+  KalkulatorokDashboardGeneratorRoute: typeof KalkulatorokDashboardGeneratorRoute
   KalkulatorokInvoiceDatesRoute: typeof KalkulatorokInvoiceDatesRoute
   KalkulatorokJovedelemadoRoute: typeof KalkulatorokJovedelemadoRoute
   KalkulatorokKataAtalanyadoOsszehasonlitoRoute: typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
@@ -2429,6 +2456,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KalkulatorokBertesztRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kalkulatorok/dashboard-generator': {
+      id: '/kalkulatorok/dashboard-generator'
+      path: '/kalkulatorok/dashboard-generator'
+      fullPath: '/kalkulatorok/dashboard-generator'
+      preLoaderRoute: typeof KalkulatorokDashboardGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kalkulatorok/invoice-dates': {
       id: '/kalkulatorok/invoice-dates'
       path: '/kalkulatorok/invoice-dates'
@@ -2744,6 +2778,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnCalculatorsSlugRouteImport
       parentRoute: typeof EnRoute
     }
+    '/en/calculators/dashboard-generator': {
+      id: '/en/calculators/dashboard-generator'
+      path: '/calculators/dashboard-generator'
+      fullPath: '/en/calculators/dashboard-generator'
+      preLoaderRoute: typeof EnCalculatorsDashboardGeneratorRouteImport
+      parentRoute: typeof EnRoute
+    }
     '/en/calculators/flat-rate-tax': {
       id: '/en/calculators/flat-rate-tax'
       path: '/calculators/flat-rate-tax'
@@ -2957,6 +2998,7 @@ interface EnRouteChildren {
   EnTrainingRoute: typeof EnTrainingRoute
   EnIndexRoute: typeof EnIndexRoute
   EnCalculatorsSlugRoute: typeof EnCalculatorsSlugRoute
+  EnCalculatorsDashboardGeneratorRoute: typeof EnCalculatorsDashboardGeneratorRoute
   EnCalculatorsFlatRateTaxRoute: typeof EnCalculatorsFlatRateTaxRoute
   EnCalculatorsIncomeTaxRoute: typeof EnCalculatorsIncomeTaxRoute
   EnCalculatorsInvoiceDatesRoute: typeof EnCalculatorsInvoiceDatesRoute
@@ -2991,6 +3033,7 @@ const EnRouteChildren: EnRouteChildren = {
   EnTrainingRoute: EnTrainingRoute,
   EnIndexRoute: EnIndexRoute,
   EnCalculatorsSlugRoute: EnCalculatorsSlugRoute,
+  EnCalculatorsDashboardGeneratorRoute: EnCalculatorsDashboardGeneratorRoute,
   EnCalculatorsFlatRateTaxRoute: EnCalculatorsFlatRateTaxRoute,
   EnCalculatorsIncomeTaxRoute: EnCalculatorsIncomeTaxRoute,
   EnCalculatorsInvoiceDatesRoute: EnCalculatorsInvoiceDatesRoute,
@@ -3042,6 +3085,7 @@ const rootRouteChildren: RootRouteChildren = {
   KalkulatorokSlugRoute: KalkulatorokSlugRoute,
   KalkulatorokAtalanyadoRoute: KalkulatorokAtalanyadoRoute,
   KalkulatorokBertesztRoute: KalkulatorokBertesztRoute,
+  KalkulatorokDashboardGeneratorRoute: KalkulatorokDashboardGeneratorRoute,
   KalkulatorokInvoiceDatesRoute: KalkulatorokInvoiceDatesRoute,
   KalkulatorokJovedelemadoRoute: KalkulatorokJovedelemadoRoute,
   KalkulatorokKataAtalanyadoOsszehasonlitoRoute:

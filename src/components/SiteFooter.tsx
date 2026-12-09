@@ -15,7 +15,7 @@ const pages: FooterLink[] = [
   { to: "/szolgaltatasaim", key: "nav.services" },
   { to: "/kalkulatorok", key: "nav.calculators" },
   { to: "/termekeim", key: "nav.products" },
-  { to: "/oktatas", key: "nav.training" },
+  { to: "/kalkulatorok/dashboard-generator", key: "nav.dashboard" },
   { to: "/rolam", key: "nav.about" },
   { to: "/kapcsolat", key: "nav.contact" },
   { to: "/konzultacio", key: "footer.consultation" },

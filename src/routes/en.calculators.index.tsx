@@ -1,3 +1,4 @@
+import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import invoiceDatesImg from "@/assets/kalkulator-invoice-dates.jpg";
 import salaryTestImg from "@/assets/kalkulator-salary-test.jpg";
@@ -36,6 +37,7 @@ function EnglishCalculators() {
       <PageHero>
         <h1 className="text-3xl font-bold text-primary-foreground md:text-4xl">Calculators</h1>
       </PageHero>
+      <DashboardPromo lang="en" />
 
       <div className="mx-auto max-w-6xl px-4 pt-7 pb-14 md:pt-8 md:pb-16">
         <div className="mt-2 grid gap-6 sm:grid-cols-2">

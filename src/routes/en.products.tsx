@@ -1,3 +1,4 @@
+import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
 import { DesktopVideo } from "@/components/DesktopVideo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -96,6 +97,7 @@ function EnglishProducts() {
           Products
         </h1>
       </PageHero>
+      <DashboardPromo lang="en" />
 
       <section className="mx-auto max-w-6xl px-4 pt-7 pb-10 md:pt-8 md:pb-12">
         <div className="grid items-start gap-10 md:grid-cols-2">

@@ -19,3 +19,6 @@
 - Route navigation into product and service detail pages uses document delivery at the shared router boundary and after history/bfcache restoration, while same-page and uncounted navigation stays client-side — this counts internal clicks and returns without restoring a public counter RPC.
 - Service view recording, navigation classification and admin reports use servicePageItems derived from the HU/EN route pairs — this keeps English service counters visible without changing their stored keys.
 - English product names are read through englishProductName(): admin-created products use custom_products.name_en, bundled products use product_name_overrides with PRODUCT_NAME_EN defaults, and Hungarian names remain unchanged — this keeps every HU/EN menu, list and detail page consistent.
+
+- The dashboard generator reads workbooks only in browser event handlers and exports self-contained HTML with the shared pure aggregation logic; no uploaded workbook data leaves the device.
+- Dashboard generator routes share a bilingual component and an explicit route pair used by navigation and sitemap generation; this keeps all entry points consistent.

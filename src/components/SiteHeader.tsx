@@ -25,10 +25,11 @@ const services: ReadonlyArray<{ hu: string; key: TranslationKey }> = [
   { hu: "/konyvvizsgalat", key: "service.statutoryAudit" },
   { hu: "/konyveloiroda-audit", key: "service.firmAudit" },
   { hu: "/digitalis-idomegtakaritasi-audit", key: "service.timeAudit" },
+  { hu: "/oktatas", key: "nav.training" },
 ];
 
 const mainLinks: ReadonlyArray<{ hu: string; key: TranslationKey }> = [
-  { hu: "/oktatas", key: "nav.training" },
+  { hu: "/kalkulatorok/dashboard-generator", key: "nav.dashboard" },
   { hu: "/rolam", key: "nav.about" },
   { hu: "/kapcsolat", key: "nav.contact" },
 ];
@@ -46,6 +47,7 @@ export function SiteHeader({ calculatorCards }: { calculatorCards: Record<"hu" |
   const lp = useLocalPath();
   const calculators = [
     { path: lp("/kalkulatorok"), name: t("nav.allCalculators") },
+    { path: lp("/kalkulatorok/dashboard-generator"), name: t("nav.dashboard") },
     ...calculatorCards[lang],
   ];
 
@@ -75,7 +77,7 @@ export function SiteHeader({ calculatorCards }: { calculatorCards: Record<"hu" |
         </Link>
 
         <nav
-          className="hidden items-center gap-0.5 md:flex lg:gap-1"
+          className="hidden items-center gap-0.5 xl:flex xl:gap-1"
           aria-label={t("nav.mainMenu")}
         >
           <Link
@@ -199,7 +201,7 @@ export function SiteHeader({ calculatorCards }: { calculatorCards: Record<"hu" |
           </Link>
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 md:hidden">
+        <div className="ml-auto flex items-center gap-1 xl:hidden">
           <Link
             to={asPath(lp("/konzultacio"))}
             className="inline-flex min-h-10 items-center whitespace-nowrap rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-brand-dark"
@@ -220,7 +222,7 @@ export function SiteHeader({ calculatorCards }: { calculatorCards: Record<"hu" |
       </div>
 
       {open ? (
-        <div className="absolute inset-x-0 top-full z-10 max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-t border-border bg-background shadow-lg md:hidden">
+        <div className="absolute inset-x-0 top-full z-10 max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-t border-border bg-background shadow-lg xl:hidden">
           <nav className="mx-auto max-w-6xl px-4 py-4" aria-label={t("nav.mainMenu")}>
             <div className="flex items-center justify-between pb-2">
               <span className="text-sm font-semibold text-muted-foreground">

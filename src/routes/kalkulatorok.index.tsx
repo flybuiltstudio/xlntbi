@@ -1,3 +1,4 @@
+import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHero } from "@/components/PageHero";
 import bertesztImg from "@/assets/berteszt.jpg";
@@ -81,6 +82,7 @@ function KalkulatorokPage() {
           Kalkulátorok
         </h1>
       </PageHero>
+      <DashboardPromo lang="hu" />
 
       <div className="mx-auto max-w-6xl px-4 pt-7 pb-14 md:pt-8 md:pb-16">
         <div className="mt-2 grid gap-6 sm:grid-cols-2">

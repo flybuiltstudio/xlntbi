@@ -43,3 +43,7 @@
 - [x] Ismételt termékkatalógus-lekérések megszüntetése, HU/EN és letöltési regressziós ellenőrzés
 - [x] Könyvvizsgálat termék: csatolt Word alapján magyar és angol leírás frissítése, árak és termékkép megtartása
 - [x] Könyvvizsgálat termékfájl cseréje az új WeTransfer-linkből; teljes visszaolvasás, SHA-256, mind a 6 ZIP-bejegyzés, admin és alkalmazásbeli sértetlenségvizsgálat ellenőrizve
+
+- [x] Dashboard generátor: magyar/angol alkalmazás helyi Excel-beolvasással és önálló HTML-exporttal
+- [x] Felső és alsó HU/EN menük: Oktatás a Szolgáltatások alatt, önálló generátormenü
+- [x] Generátor kiemelése a főoldalon, a kalkulátor- és terméklistában; nyelvváltás és böngészős próba
