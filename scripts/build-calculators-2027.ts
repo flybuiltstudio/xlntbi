@@ -30,13 +30,14 @@ async function build(src: string, out: string, reps: Rep[]) {
 const bertesztCommon: Rep[] = [
   ["MB: 322800, GBM: 373200", "MB: 347000, GBM: 396000", 1],
   ["SZEMELYI: 107600", "SZEMELYI: 115700", 1],
-  ["MENT_CAP: 693700", "MENT_CAP: 745500", 1],
+  ["MENT_CAP: 715765", "MENT_CAP: 745500", 1],
+  ["ESZJ: 12300, ", "ESZJ: 12400, ", 1],
   ["P2026", "P2027", 2],
   ['value="322 800"', 'value="347 000"', 1],
 ];
 await build("berteszt", "berteszt-2027", [
   ...bertesztCommon,
-  ["693 700", "745 500"],
+  ["715 765", "745 500"],
   ["107 600", "115 700"],
   ["322 800", "347 000"],
   ["373 200", "396 000"],
@@ -50,7 +51,7 @@ await build("berteszt", "berteszt-2027", [
 ]);
 await build("berteszt-en", "berteszt-en-2027", [
   ...bertesztCommon,
-  ["693,700", "745,500"],
+  ["715,765", "745,500"],
   ["107,600", "115,700"],
   ["322,800", "347,000"],
   ["373,200", "396,000"],
