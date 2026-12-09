@@ -22,3 +22,4 @@
 
 - The dashboard generator reads workbooks only in browser event handlers and exports self-contained HTML with the shared pure aggregation logic; no uploaded workbook data leaves the device.
 - Dashboard generator routes share a bilingual component and an explicit route pair used by navigation and sitemap generation; this keeps all entry points consistent.
+- Year-dependent calculators register one bundled version per tax year in src/lib/calculators/yearly.ts; pages pick the latest year ≤ the current Budapest year in the loader and put it in titles/texts, and admin overrides apply only if uploaded in that year or later — this switches rules at midnight on 1 January and keeps last year's version until the new one is added.

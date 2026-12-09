@@ -2,7 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { EmbeddedCalculator } from "@/components/EmbeddedCalculator";
 import { PageHero } from "@/components/PageHero";
-import { html, script } from "@/lib/calculators/berteszt";
+import {
+  activeCalculatorYear,
+  huYear,
+  calculatorVersion,
+  overrideApplies,
+} from "@/lib/calculators/yearly";
 import { getCalculatorOverride } from "@/lib/calculator.functions";
 
 const overrideQueryOptions = queryOptions({
@@ -12,14 +17,22 @@ const overrideQueryOptions = queryOptions({
 });
 
 
-const TITLE = "Bérkalkulátor, béreszt vállalkozóknak | EXCELlent Business Intelligence";
-const DESCRIPTION = "Számold ki gyorsan a bruttó bérből a nettó bért, és fordítva, a 2026-os adó- és járulékszabályok szerint.";
+const KEY = "berteszt" as const;
+const title = (year: number) => `Bérkalkulátor ${year}, béreszt vállalkozóknak | EXCELlent Business Intelligence`;
+const description = (year: number) => `Számold ki gyorsan a bruttó bérből a nettó bért, és fordítva, a ${huYear(year, "adj")} adó- és járulékszabályok szerint.`;
 const CANONICAL = "https://xlntbi.hu/kalkulatorok/berteszt";
 const OG_IMAGE = "https://xlntbi.hu/og/berteszt.jpg";
 
 export const Route = createFileRoute("/kalkulatorok/berteszt")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(overrideQueryOptions),
-  head: () => ({
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(overrideQueryOptions);
+    return { year: activeCalculatorYear(KEY) };
+  },
+  head: ({ loaderData }) => {
+    const year = loaderData?.year ?? activeCalculatorYear(KEY);
+    const TITLE = title(year);
+    const DESCRIPTION = description(year);
+    return {
     meta: [
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
@@ -69,12 +82,16 @@ export const Route = createFileRoute("/kalkulatorok/berteszt")({
       }),
       },
     ],
-  }),
+  };
+  },
   component: BertesztPage,
 });
 
 function BertesztPage() {
   const { data: override } = useSuspenseQuery(overrideQueryOptions);
+  const { year } = Route.useLoaderData();
+  const bundled = calculatorVersion(KEY, year);
+  const active = override && overrideApplies(override.updatedAt, year) ? override : null;
   return (
     <>
       <PageHero>
@@ -82,14 +99,14 @@ function BertesztPage() {
       </PageHero>
       <div className="mx-auto max-w-6xl px-4 py-14 md:py-16">
         <p className="max-w-3xl text-base text-muted-foreground">
-          Havi bérszámfejtő kalkulátor a 2026-os szabályok szerint, 30 jogviszonytípusra, a fő
+          Havi bérszámfejtő kalkulátor a {huYear(year, "adj")} szabályok szerint, 30 jogviszonytípusra, a fő
           adóalap- és szocho-kedvezményekkel. A kalkuláció tájékoztató jellegű.
         </p>
         <div className="mt-8">
           <EmbeddedCalculator
-            key={override ? override.updatedAt : "beepitett"}
-            html={override?.html ?? html}
-            script={override?.script ?? script}
+            key={active ? active.updatedAt : `${year}-` + "beepitett"}
+            html={active?.html ?? bundled.html}
+            script={active?.script ?? bundled.script}
           />
         </div>
       </div>

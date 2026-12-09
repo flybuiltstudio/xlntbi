@@ -2,7 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { EmbeddedCalculator } from "@/components/EmbeddedCalculator";
 import { PageHero } from "@/components/PageHero";
-import { html, script } from "@/lib/calculators/atalanyado";
+import {
+  activeCalculatorYear,
+  huYear,
+  calculatorVersion,
+  overrideApplies,
+} from "@/lib/calculators/yearly";
 import { getCalculatorOverride } from "@/lib/calculator.functions";
 
 const overrideQueryOptions = queryOptions({
@@ -12,14 +17,22 @@ const overrideQueryOptions = queryOptions({
 });
 
 
-const TITLE = "Átalányadó kalkulátor | EXCELlent Business Intelligence";
-const DESCRIPTION = "Számold ki, mennyire éri meg neked az átalányadózás, és mennyi adót és járulékot kell fizetned átalányadósként.";
+const KEY = "atalanyado" as const;
+const title = (year: number) => `Átalányadó kalkulátor ${year} | EXCELlent Business Intelligence`;
+const description = (_year: number) => "Számold ki, mennyire éri meg neked az átalányadózás, és mennyi adót és járulékot kell fizetned átalányadósként.";
 const CANONICAL = "https://xlntbi.hu/kalkulatorok/atalanyado";
 const OG_IMAGE = "https://xlntbi.hu/og/account-assets-audit-bank-bookkeeping-finance-concept.jpg";
 
 export const Route = createFileRoute("/kalkulatorok/atalanyado")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(overrideQueryOptions),
-  head: () => ({
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(overrideQueryOptions);
+    return { year: activeCalculatorYear(KEY) };
+  },
+  head: ({ loaderData }) => {
+    const year = loaderData?.year ?? activeCalculatorYear(KEY);
+    const TITLE = title(year);
+    const DESCRIPTION = description(year);
+    return {
     meta: [
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
@@ -69,12 +82,16 @@ export const Route = createFileRoute("/kalkulatorok/atalanyado")({
       }),
       },
     ],
-  }),
+  };
+  },
   component: AtalanyadoPage,
 });
 
 function AtalanyadoPage() {
   const { data: override } = useSuspenseQuery(overrideQueryOptions);
+  const { year } = Route.useLoaderData();
+  const bundled = calculatorVersion(KEY, year);
+  const active = override && overrideApplies(override.updatedAt, year) ? override : null;
   return (
     <>
       <PageHero>
@@ -82,14 +99,14 @@ function AtalanyadoPage() {
       </PageHero>
       <div className="mx-auto max-w-6xl px-4 py-14 md:py-16">
         <p className="max-w-3xl text-base text-muted-foreground">
-          Átalányadózó egyéni vállalkozók kalkulátora a 2027-es szabályok szerint: költséghányad
+          Átalányadózó egyéni vállalkozók kalkulátora a {huYear(year, "adj")} szabályok szerint: költséghányad
           szerinti adóköteles jövedelem, SZJA, TB, szocho és HIPA. A kalkuláció tájékoztató jellegű.
         </p>
         <div className="mt-8">
           <EmbeddedCalculator
-            key={override ? override.updatedAt : "beepitett"}
-            html={override?.html ?? html}
-            script={override?.script ?? script}
+            key={active ? active.updatedAt : `${year}-` + "beepitett"}
+            html={active?.html ?? bundled.html}
+            script={active?.script ?? bundled.script}
           />
         </div>
       </div>
