@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { runInNewContext } from "node:vm";
 import {
   activeCalculatorYear,
   calculatorVersion,
@@ -8,6 +9,46 @@ import {
 } from "./yearly";
 
 describe("tax-year calculator versions", () => {
+  const revisedKeys = ["atalanyado", "atalanyado-en", "kata-atalanyado-osszehasonlito", "kata-flat-rate-tax-comparison"] as const;
+  it.each(revisedKeys)("keeps %s on 2026 until the last second of December", (key) => {
+    expect(activeCalculatorYear(key, new Date("2026-12-31T22:59:59Z"))).toBe(2026);
+    expect(activeCalculatorYear(key, new Date("2026-12-31T23:00:00Z"))).toBe(2027);
+    expect(activeCalculatorYear(key, new Date("2028-01-01T00:00:00Z"))).toBe(2027);
+  });
+  it.each(["atalanyado", "atalanyado-en"] as const)("calculates %s with its selected year's wage and exemption", (key) => {
+    for (const [year, wage, exemption] of [[2026, 322800, 1936800], [2027, 347000, 2082000]]) {
+      if (year === undefined || wage === undefined || exemption === undefined) throw new Error("Missing test case");
+      const source = calculatorVersion(key, year).script.split("(function(){")[0];
+      if (!source) throw new Error("Missing calculation script");
+      const result = runInNewContext(source + "; apCompute({revenueM:100000,khRatio:0.45,fo:true,szakkepzett:false,hipaRate:2,hipaMod:'savos'})") as { minBaseY: number; mentes: number; szocho: number };
+      expect(result.minBaseY).toBe(wage * 12);
+      expect(result.mentes).toBe(660000);
+      expect(result.szocho).toBe(Math.round(wage * 12 * 0.13));
+      expect(source).toContain(`MENTES:${exemption}`);
+    }
+  });
+  it.each(["kata-atalanyado-osszehasonlito", "kata-flat-rate-tax-comparison"] as const)("uses 2026 KATA eligibility and fixed tax for %s", (key) => {
+    const elements: Record<string, { value: string; checked: boolean; innerText: string; innerHTML: string; classList: { add: () => void; remove: () => void } }> = {};
+    const getElementById = (id: string) => elements[id] ?? (elements[id] = { value: "0", checked: false, innerText: "", innerHTML: "", classList: { add() {}, remove() {} } });
+    getElementById("status").value = "full";
+    getElementById("qualification").value = "min";
+    getElementById("costRatio").value = "45";
+    getElementById("annualRevenue").value = "12000000";
+    const context = { document: { getElementById } };
+    const script = calculatorVersion(key, 2026).script;
+    runInNewContext(script, context);
+    expect(getElementById("kataTetes").innerText.replace(/[^0-9]/g, "")).toBe("600000");
+    getElementById("annualRevenue").value = "19000000";
+    runInNewContext(script, context);
+    expect(getElementById("kata40").innerText.replace(/[^0-9]/g, "")).toBe("400000");
+    getElementById("status").value = "side";
+    runInNewContext("document.getElementById('status').onchange()", context);
+    expect(getElementById("kataTotal").innerText).toBe("–");
+    getElementById("status").value = "full";
+    getElementById("corporateRevenue").value = "1";
+    runInNewContext("document.getElementById('corporateRevenue').oninput()", context);
+    expect(getElementById("kataTotal").innerText).toBe("–");
+  });
   it("runs the 2026 rules until 31 Dec 2026 23:59 Budapest time", () => {
     expect(activeCalculatorYear("berteszt", new Date("2026-12-31T22:59:00Z"))).toBe(2026);
     expect(activeCalculatorYear("jovedelemado-en", new Date("2026-12-31T22:59:00Z"))).toBe(2026);

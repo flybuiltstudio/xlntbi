@@ -1,16 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EmbeddedCalculator } from "@/components/EmbeddedCalculator";
 import { PageHero } from "@/components/PageHero";
-import { htmlHu, scriptHu } from "@/lib/calculators/kata-atalanyado-osszehasonlito";
+import { activeCalculatorYear, calculatorVersion } from "@/lib/calculators/yearly";
 
-const TITLE = "KATA és Átalányadó összehasonlító | EXCELlent Business Intelligence";
-const DESCRIPTION =
-  "Hasonlítsd össze a 2027-es KATA és átalányadó várható adóterheit a vállalkozásod bevételei és jogállása alapján.";
+const KEY = "kata-atalanyado-osszehasonlito" as const;
+const title = (year: number) => `KATA és Átalányadó összehasonlító ${year} | EXCELlent Business Intelligence`;
+const description = (year: number) =>
+  `Hasonlítsd össze a ${year}-${year === 2026 ? "os" : "es"} KATA és átalányadó várható adóterheit a vállalkozásod bevételei és jogállása alapján.`;
 const CANONICAL = "https://xlntbi.hu/kalkulatorok/kata-atalanyado-osszehasonlito";
 const EN_URL = "https://xlntbi.hu/en/calculators/kata-flat-rate-tax-comparison";
 
 export const Route = createFileRoute("/kalkulatorok/kata-atalanyado-osszehasonlito")({
-  head: () => ({
+  loader: () => ({ year: activeCalculatorYear(KEY) }),
+  head: ({ loaderData }) => {
+    const year = loaderData?.year ?? activeCalculatorYear(KEY);
+    const TITLE = title(year);
+    const DESCRIPTION = description(year);
+    return ({
     meta: [
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
@@ -29,20 +35,23 @@ export const Route = createFileRoute("/kalkulatorok/kata-atalanyado-osszehasonli
       { rel: "alternate", hrefLang: "en", href: EN_URL },
       { rel: "alternate", hrefLang: "x-default", href: CANONICAL },
     ],
-  }),
+    });
+  },
   component: KataComparisonPage,
 });
 
 function KataComparisonPage() {
+  const { year } = Route.useLoaderData();
+  const { html, script } = calculatorVersion(KEY, year);
   return (
     <>
       <PageHero>
         <h1 className="text-3xl font-bold text-primary-foreground md:text-4xl">
-          KATA és Átalányadó összehasonlító
+          KATA és Átalányadó összehasonlító {year}
         </h1>
       </PageHero>
       <div className="mx-auto max-w-6xl px-4 pt-7 pb-14 md:pt-8 md:pb-16">
-        <EmbeddedCalculator html={htmlHu} script={scriptHu} />
+        <EmbeddedCalculator key={year} html={html} script={script} />
       </div>
     </>
   );

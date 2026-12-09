@@ -6,6 +6,9 @@ import * as jovedelemado2026 from "./jovedelemado";
 import * as jovedelemado2027 from "./jovedelemado-2027";
 import * as jovedelemadoEn2026 from "./jovedelemado-en";
 import * as jovedelemadoEn2027 from "./jovedelemado-en-2027";
+import * as atalanyado2026 from "./atalanyado-2026";
+import * as atalanyadoEn2026 from "./atalanyado-en-2026";
+import * as kata2026 from "./kata-atalanyado-osszehasonlito-2026";
 import * as atalanyado2027 from "./atalanyado";
 import * as atalanyadoEn2027 from "./atalanyado-en";
 import * as kata2027 from "./kata-atalanyado-osszehasonlito";
@@ -22,10 +25,10 @@ export const YEARLY_CALCULATORS = {
   "berteszt-en": { 2026: bertesztEn2026, 2027: bertesztEn2027 },
   jovedelemado: { 2026: jovedelemado2026, 2027: jovedelemado2027 },
   "jovedelemado-en": { 2026: jovedelemadoEn2026, 2027: jovedelemadoEn2027 },
-  atalanyado: { 2027: atalanyado2027 },
-  "atalanyado-en": { 2027: atalanyadoEn2027 },
-  "kata-atalanyado-osszehasonlito": { 2027: { html: kata2027.htmlHu, script: kata2027.scriptHu } },
-  "kata-flat-rate-tax-comparison": { 2027: { html: kata2027.htmlEn, script: kata2027.scriptEn } },
+  atalanyado: { 2026: atalanyado2026, 2027: atalanyado2027 },
+  "atalanyado-en": { 2026: atalanyadoEn2026, 2027: atalanyadoEn2027 },
+  "kata-atalanyado-osszehasonlito": { 2026: { html: kata2026.htmlHu, script: kata2026.scriptHu }, 2027: { html: kata2027.htmlHu, script: kata2027.scriptHu } },
+  "kata-flat-rate-tax-comparison": { 2026: { html: kata2026.htmlEn, script: kata2026.scriptEn }, 2027: { html: kata2027.htmlEn, script: kata2027.scriptEn } },
 } satisfies Record<string, Record<number, Version>>;
 
 export type YearlyCalculatorKey = keyof typeof YEARLY_CALCULATORS;
@@ -52,6 +55,16 @@ export function calculatorVersion(key: YearlyCalculatorKey, year: number): Versi
   const versions = YEARLY_CALCULATORS[key] as Record<number, Version>;
   const found = versions[year] ?? versions[pickVersionYear(Object.keys(versions).map(Number), year)];
   if (!found) throw new Error(`No calculator version for ${key}`);
+  if (key === "kata-atalanyado-osszehasonlito" || key === "kata-flat-rate-tax-comparison") {
+    return {
+      html: found.html,
+      // Sanitization removes inline handlers; restore them from the trusted script.
+      script: found.script + `\n['status', 'qualification', 'costRatio', 'annualRevenue', 'corporateRevenue', 'maxSingleRevenue', 'oldKata'].forEach(function(id) {
+        var element = document.getElementById(id);
+        if (element) { element.oninput = calculate; element.onchange = calculate; }
+      });`,
+    };
+  }
   return found;
 }
 
