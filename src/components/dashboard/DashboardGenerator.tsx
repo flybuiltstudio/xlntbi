@@ -20,9 +20,10 @@ import {
 } from "@/lib/dashboard/model";
 import { buildReportHTML } from "@/lib/dashboard/export";
 import { workbookRows } from "@/lib/dashboard/workbook";
+import { LedgerReports } from "./LedgerReports";
 import reportCSS from "./report.css?inline";
 
-export function DashboardGenerator({ lang }: { lang: "hu" | "en" }) {
+function SalesGenerator({ lang }: { lang: "hu" | "en" }) {
   const en = lang === "en";
   const text = (hu: string, english: string) => (en ? english : hu);
   const input = useRef<HTMLInputElement>(null);
@@ -121,7 +122,7 @@ export function DashboardGenerator({ lang }: { lang: "hu" | "en" }) {
   const fieldClass =
     "h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground";
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <div>
       <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-foreground">
@@ -427,6 +428,45 @@ export function DashboardGenerator({ lang }: { lang: "hu" | "en" }) {
               </Button>
             </div>
           </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+type Template = "sales" | "ledger" | "finance";
+
+export function DashboardGenerator({ lang }: { lang: "hu" | "en" }) {
+  const en = lang === "en";
+  const [template, setTemplate] = useState<Template>("sales");
+  const tabs: [Template, string][] = [
+    ["sales", en ? "Sales report" : "Értékesítési riport"],
+    ["ledger", en ? "Trial balance" : "Főkönyvi kivonat"],
+    ["finance", en ? "Financial analysis" : "Pénzügyi elemzés"],
+  ];
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+      <div role="tablist" aria-label={en ? "Report type" : "Riport típusa"} className="mb-6 flex flex-wrap gap-2">
+        {tabs.map(([key, label]) => (
+          <Button
+            key={key}
+            role="tab"
+            aria-selected={template === key}
+            variant={template === key ? "default" : "outline"}
+            onClick={() => setTemplate(key)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      {template === "sales" ? (
+        <SalesGenerator lang={lang} />
+      ) : (
+        <>
+          <h1 className="mb-6 text-3xl font-bold text-foreground">
+            {en ? "Dashboard generator" : "Dashboard generátor"}
+          </h1>
+          <LedgerReports key={template} kind={template} lang={lang} />
         </>
       )}
     </main>
