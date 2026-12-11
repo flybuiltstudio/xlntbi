@@ -1,4 +1,8 @@
 import type { DataRow } from "./model";
+/** Some exporters use Kod as the account number and leave TKod empty. */
+export function auditAccountCode(kod: string, tkod: string): string {
+  return (tkod.trim() || kod.trim()).replace(/[\s./-]/g, "");
+}
 /** Browser-only XML parsing; records remain local and field mapping is always editable. */
 export function auditXMLRows(xml: string): DataRow[] {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error("XML DTD / ENTITY");
@@ -23,7 +27,10 @@ export function auditXMLRows(xml: string): DataRow[] {
     const accountMap = new Map(
       all
         .filter((e) => e.localName === "Szamlaszam" && children(e, "Kod").length)
-        .map((e) => [value(e, "Kod"), { code: value(e, "TKod"), name: value(e, "Nev") }]),
+        .map((e) => [
+          value(e, "Kod"),
+          { code: auditAccountCode(value(e, "Kod"), value(e, "TKod")), name: value(e, "Nev") },
+        ]),
     );
     const rows: DataRow[] = [];
     for (const tx of transactions) {

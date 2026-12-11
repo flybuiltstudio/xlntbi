@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Az új AuditXML-minta Kod számlaszámainak támogatása és a HU/EN havi kimutatások, valamint HTML-export ellenőrzése.
+
 - [x] Dashboard generátor: két új modul a lista végére, főkönyvi kivonatból és havi karton/AuditXML adatokból mérleg, eredménykimutatás és cash-flow egyeztetés, HU/EN és önálló HTML-export.
 - [x] A csatolt MKVK AuditXML-minta BizID-kapcsolatának, nyitó naplójának, Windows-1250 kódolásának, belső számlaazonosítóinak és könyvelési időszakainak támogatása és ellenőrzése.
 
