@@ -15,8 +15,8 @@ export const submitFreeDownload = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => schema.parse(data))
   .handler(async ({ data }) => {
     const request = getRequest();
-    const forwarded = request.headers.get("x-forwarded-for") ?? "";
-    const ipAddress = forwarded.split(",")[0]?.trim() || "unknown";
+    const { trustedClientIp } = await import("./request-throttle.server");
+    const ipAddress = trustedClientIp();
     const { requestFreeDownload } = await import("./free-download.server");
     return requestFreeDownload({
       ...data,

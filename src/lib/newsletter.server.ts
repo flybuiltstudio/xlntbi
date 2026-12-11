@@ -46,9 +46,9 @@ export async function newsletterSettings(): Promise<{
   const raw = await getSetting(NEWSLETTER_SETTINGS_KEY);
   const mode = NEWSLETTER_MODE_IDS.includes(raw["mode"]) ? (raw["mode"] as NewsletterMode) : "own";
   const providers =
-    raw["providers"] && typeof raw["providers"] === "object" ?
-      (raw["providers"] as Record<string, Record<string, string>>)
-    : {};
+    raw["providers"] && typeof raw["providers"] === "object"
+      ? (raw["providers"] as Record<string, Record<string, string>>)
+      : {};
   return { mode, providers };
 }
 
@@ -109,7 +109,13 @@ export async function blockedEmailSet(): Promise<Set<string>> {
     .from("newsletter_blocklist")
     .select("email")
     .limit(5000);
-  return new Set((data ?? []).map((r: any) => String(r.email ?? "").trim().toLowerCase()));
+  return new Set(
+    (data ?? []).map((r: any) =>
+      String(r.email ?? "")
+        .trim()
+        .toLowerCase(),
+    ),
+  );
 }
 
 /** Public sign-up: stores the person as `pending` and sends the opt-in email. */
@@ -137,10 +143,8 @@ export async function subscribe(data: SubscribeInput) {
   const email = data.email.trim().toLowerCase();
 
   if (await isBlockedEmail(email)) {
-    return {
-      ok: false as const,
-      error: "Ezt a címet nem tudom felvenni a hírlevél listára.",
-    };
+    // Never disclose whether an address belongs to the private blocklist.
+    return { ok: true as const, pending: true };
   }
 
   const token = newToken();

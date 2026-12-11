@@ -31,11 +31,13 @@ export function CouponCodeChecker({
   priceId,
   email,
   orderNumber,
+  checkoutToken,
 }: {
   amount: number;
   priceId?: string;
   email?: string;
   orderNumber?: string;
+  checkoutToken?: string;
 }) {
   const [code, setCode] = useState("");
   const [state, setState] = useState<CheckState>({ status: "idle" });
@@ -52,6 +54,7 @@ export function CouponCodeChecker({
           ...(priceId ? { priceId } : {}),
           ...(email ? { email } : {}),
           ...(orderNumber ? { orderNumber } : {}),
+          ...(checkoutToken ? { checkoutToken } : {}),
         },
       });
       setState({

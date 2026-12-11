@@ -113,6 +113,13 @@
       "when": 1795903851901,
       "tag": "0015_add_product_english_name_overrides",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797029974820,
+      "tag": "0016_protect_security_results_and_checkout_bindings",
+      "breakpoints": true
     }
   ]
 }

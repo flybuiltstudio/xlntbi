@@ -35,14 +35,12 @@ export async function requestFreeDownload(input: {
   }
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count } = await supabaseAdmin
-    .from("free_download_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("ip_address", input.ipAddress)
-    .gte("created_at", since);
-  if ((count ?? 0) >= 5) {
-    return { ok: false, error: "Túl sok igénylés érkezett. Kérlek, próbáld újra egy óra múlva." };
+  const { consumeRequestAttempt } = await import("./request-throttle.server");
+  if (!(await consumeRequestAttempt("free-download", 3600, 5))) {
+    return {
+      ok: false,
+      error: "Túl sok beküldési kísérlet történt. Kérlek, próbáld újra egy óra múlva.",
+    };
   }
 
   const token = newToken();

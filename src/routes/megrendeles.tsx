@@ -18,12 +18,7 @@ import { checkNavTax } from "@/lib/nav-taxpayer.functions";
 import { handleHwidDownload } from "@/lib/hwid-download";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info } from "lucide-react";
 
 const TITLE = "Megrendelés | EXCELlent digitális termékek";
@@ -66,17 +61,13 @@ function OrderPage() {
   const initialSlug =
     termek && getProduct(termek)?.status === "available" ? termek : orderable[0]!.slug;
   const [slug, setSlug] = useState(initialSlug);
-  const [tierId, setTierId] = useState(
-    () => getTier(getProduct(initialSlug)!, csomag).id,
-  );
+  const [tierId, setTierId] = useState(() => getTier(getProduct(initialSlug)!, csomag).id);
   const [quantity, setQuantity] = useState(1);
   const cardAvailable = isCardPaymentAvailable();
   const [paymentMethod, setPaymentMethod] = useState<"card" | "transfer">(
     cardAvailable ? "card" : "transfer",
   );
-  const [status, setStatus] = useState<
-    "idle" | "sending" | "done" | "paying" | "error"
-  >("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "done" | "paying" | "error">("idle");
   const [customerEmail, setCustomerEmail] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
@@ -97,7 +88,6 @@ function OrderPage() {
     | { state: "invalid" }
     | { state: "unknown" }
   >({ state: "idle" });
-
 
   const product = getProduct(slug) ?? orderable[0]!;
   const tier = getTier(product, tierId);
@@ -179,9 +169,9 @@ function OrderPage() {
         <PaymentTestModeBanner />
         <h1 className="mt-4 text-3xl font-bold text-foreground">Bankkártyás fizetés</h1>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-          A rendelésed rögzítettem (<strong className="text-foreground">{orderNumber}</strong>).
-          A fizetés befejezéséhez töltsd ki az alábbi biztonságos fizetési űrlapot. A
-          visszaigazolást és a számlát a sikeres fizetés után küldöm e-mailben.
+          A rendelésed rögzítettem (<strong className="text-foreground">{orderNumber}</strong>). A
+          fizetés befejezéséhez töltsd ki az alábbi biztonságos fizetési űrlapot. A visszaigazolást
+          és a számlát a sikeres fizetés után küldöm e-mailben.
         </p>
         <PaymentEnvironmentNotice className="mt-6" />
         <CouponCodeChecker
@@ -189,6 +179,7 @@ function OrderPage() {
           priceId={tier.priceId}
           email={customerEmail}
           orderNumber={orderNumber}
+          checkoutToken={checkoutToken}
         />
         <StripeOrderCheckout
           priceId={tier.priceId}
@@ -236,8 +227,7 @@ function OrderPage() {
       <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
         Digitális termékről van szó, ezért csak számlázási adatokra van szükség – szállítási címre
         nincs. A megrendelés leadása után visszaigazoló e-mailt kapsz, és elküldöm a számlát, majd a
-        letöltés részleteit. Fizethetsz bankkártyával azonnal, vagy választhatsz banki
-        átutalást.
+        letöltés részleteit. Fizethetsz bankkártyával azonnal, vagy választhatsz banki átutalást.
       </p>
 
       <form onSubmit={onSubmit} className="mt-8 rounded-xl border border-border bg-card p-6 md:p-8">
@@ -298,8 +288,7 @@ function OrderPage() {
           </label>
           <div className="flex items-end">
             <p className="text-sm text-muted-foreground">
-              Fizetendő:{" "}
-              <strong className="text-lg text-foreground">{formatPrice(total)}</strong>
+              Fizetendő: <strong className="text-lg text-foreground">{formatPrice(total)}</strong>
               <span className="block text-xs text-muted-foreground">{AAM_PRICE_NOTE_SHORT}</span>
             </p>
           </div>
@@ -311,7 +300,13 @@ function OrderPage() {
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           <label className="block text-sm font-medium text-foreground">
             Számlázási név *
-            <input name="billingName" required minLength={2} maxLength={160} className={inputClass} />
+            <input
+              name="billingName"
+              required
+              minLength={2}
+              maxLength={160}
+              className={inputClass}
+            />
           </label>
           <label className="block text-sm font-medium text-foreground">
             Cégnév
@@ -382,8 +377,8 @@ function OrderPage() {
               </span>
             ) : euVatPrefix(taxValue) && euVatPrefix(taxValue) !== "HU" ? (
               <span className="mt-1.5 block text-xs font-normal text-muted-foreground">
-                EU-s adószámot adtál meg – a számla fordított adózással (reverse charge) készül,
-                az áfát a vevő rendezi a saját országában.
+                EU-s adószámot adtál meg – a számla fordított adózással (reverse charge) készül, az
+                áfát a vevő rendezi a saját országában.
                 {viesState.state === "unknown"
                   ? " (A VIES nyilvántartás most nem elérhető, ezért a szám érvényességét nem tudtuk ellenőrizni – a rendelés így is leadható.)"
                   : ""}
@@ -413,8 +408,6 @@ function OrderPage() {
                 országkóddal: pl. DE123456789, ATU12345678, SK2020123456
               </span>
             )}
-
-
           </label>
 
           <label className="block text-sm font-medium text-foreground">
@@ -437,7 +430,13 @@ function OrderPage() {
           </label>
           <label className="block text-sm font-medium text-foreground sm:col-span-2">
             Utca, házszám *
-            <input name="addressLine" required minLength={3} maxLength={200} className={inputClass} />
+            <input
+              name="addressLine"
+              required
+              minLength={3}
+              maxLength={200}
+              className={inputClass}
+            />
           </label>
           <label className="block text-sm font-medium text-foreground">
             E-mail *
@@ -445,7 +444,14 @@ function OrderPage() {
           </label>
           <label className="block text-sm font-medium text-foreground">
             Telefonszám *
-            <input name="phone" type="tel" required minLength={6} maxLength={30} className={inputClass} />
+            <input
+              name="phone"
+              type="tel"
+              required
+              minLength={6}
+              maxLength={30}
+              className={inputClass}
+            />
           </label>
         </div>
 

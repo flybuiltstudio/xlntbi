@@ -85,11 +85,8 @@ export async function requestDemo(input: {
     .eq("email", input.email)
     .gt("expires_at", new Date().toISOString());
   if ((emailCount ?? 0) >= 2) {
-    return {
-      ok: false,
-      error:
-        "Ehhez az e-mail címhez már két aktív DEMO-letöltés tartozik. Kérlek, használd fel a meglévő letöltési linket.",
-    };
+    // Keep the limit without revealing another person's existing requests.
+    return { ok: true };
   }
 
   const token = newToken();
@@ -149,9 +146,7 @@ export async function requestDemo(input: {
 
   // 2) Owner notification email with CSAK DEMO markings, sent as raw HTML
   //    so the subject can start with "CSAK DEMO" and the first line is red.
-  const testUntilText = input.testUntil
-    ? formatDate(new Date(input.testUntil))
-    : "nem megadott";
+  const testUntilText = input.testUntil ? formatDate(new Date(input.testUntil)) : "nem megadott";
 
   const licenseSubject = `${productName} – DEMO – beírandó licenc`;
   const licenseBody = [

@@ -8,12 +8,9 @@ const OWNER_EMAIL = "xllentac@gmail.com";
 const BUCKET = "termekfajlok";
 const EXPIRY_DAYS = 14;
 const MAX_DOWNLOADS = 10;
-// Nagy exe fájloknál a böngésző/vírusírtó Range-kérésekkel folytathatja a
-// letöltést; ha közben lejár a signed URL, a fájl csonkán érkezik meg.
-const SIGNED_URL_SECONDS = 2 * 60 * 60;
-// DEMO access can be revoked by admins; signed URL only needs to be valid when the download starts.
-// DEMO files are streamed through our route, so this URL never reaches the requester.
-const DEMO_SIGNED_URL_SECONDS = 60;
+// Storage links are only used internally to begin a streamed response.
+const SIGNED_URL_SECONDS = 60;
+const DEMO_SIGNED_URL_SECONDS = SIGNED_URL_SECONDS;
 
 export const DOWNLOAD_BUCKET = BUCKET;
 
@@ -112,10 +109,7 @@ export async function issueDownload(order: OrderRow): Promise<void> {
     ? new Date(existing.expires_at as string)
     : new Date(Date.now() + EXPIRY_DAYS * 24 * 60 * 60 * 1000);
 
-  const currentFileName = await downloadFileName(
-    order.product_slug,
-    product.download.fileName,
-  );
+  const currentFileName = await downloadFileName(order.product_slug, product.download.fileName);
 
   if (!token) {
     token = newToken();
@@ -169,7 +163,7 @@ export async function issueDownload(order: OrderRow): Promise<void> {
 }
 
 export type ResolvedDownload =
-  | { ok: true; url: string; proxy?: boolean }
+  | { ok: true; url: string; proxy: true }
   | { ok: false; reason: "not_found" | "expired" | "limit" | "error" };
 
 /** Validates a download token and returns a short-lived signed storage URL. */
@@ -180,7 +174,9 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
 
   const { data: row, error } = await supabaseAdmin
     .from("order_downloads")
-    .select("id, storage_path, file_name, product_slug, download_count, max_downloads, expires_at")
+    .select(
+      "id, storage_path, file_name, product_slug, download_count, max_downloads, expires_at, closed_at",
+    )
     .eq("token", token)
     .maybeSingle();
 
@@ -191,7 +187,7 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
   if (!row) {
     const { data: freeRow, error: freeError } = await supabaseAdmin
       .from("free_download_requests")
-      .select("id, storage_path, file_name, download_count, max_downloads, expires_at")
+      .select("id, storage_path, file_name, download_count, max_downloads, expires_at, closed_at")
       .eq("token", token)
       .maybeSingle();
     if (freeError) {
@@ -202,7 +198,7 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
       // Try DEMO requests table.
       const { data: demoRow, error: demoError } = await supabaseAdmin
         .from("demo_requests")
-        .select("id, product_slug, token, download_count, max_downloads, expires_at")
+        .select("id, product_slug, token, download_count, max_downloads, expires_at, closed_at")
         .eq("token", token)
         .maybeSingle();
       if (demoError) {
@@ -210,35 +206,60 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
         return { ok: false, reason: "error" };
       }
       if (!demoRow) return { ok: false, reason: "not_found" };
-      if (new Date(demoRow.expires_at).getTime() < Date.now()) return { ok: false, reason: "expired" };
+      if (demoRow.closed_at || new Date(demoRow.expires_at).getTime() <= Date.now())
+        return { ok: false, reason: "expired" };
       if (demoRow.download_count >= demoRow.max_downloads) return { ok: false, reason: "limit" };
       await ensureProductOverrides();
       const demoProduct = getProduct(demoRow.product_slug);
       if (!demoProduct?.download) return { ok: false, reason: "error" };
-      const demoFileName = await downloadFileName(demoRow.product_slug, demoProduct.download.fileName);
+      const demoFileName = await downloadFileName(
+        demoRow.product_slug,
+        demoProduct.download.fileName,
+      );
       const { data: demoSigned, error: demoSignError } = await supabaseAdmin.storage
         .from(BUCKET)
-        .createSignedUrl(demoProduct.download.storagePath, DEMO_SIGNED_URL_SECONDS, { download: demoFileName });
+        .createSignedUrl(demoProduct.download.storagePath, DEMO_SIGNED_URL_SECONDS, {
+          download: demoFileName,
+        });
       if (demoSignError || !demoSigned?.signedUrl) return { ok: false, reason: "error" };
-      await supabaseAdmin.from("demo_requests").update({
-        download_count: demoRow.download_count + 1,
-        last_downloaded_at: new Date().toISOString(),
-      }).eq("id", demoRow.id);
+      const { data: consumed, error: consumeError } = await supabaseAdmin
+        .from("demo_requests")
+        .update({
+          download_count: demoRow.download_count + 1,
+          last_downloaded_at: new Date().toISOString(),
+        })
+        .eq("id", demoRow.id)
+        .eq("download_count", demoRow.download_count)
+        .is("closed_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .select("id")
+        .maybeSingle();
+      if (consumeError || !consumed) return { ok: false, reason: "limit" };
       return { ok: true, url: demoSigned.signedUrl, proxy: true };
     }
-    if (new Date(freeRow.expires_at).getTime() < Date.now()) return { ok: false, reason: "expired" };
+    if (freeRow.closed_at || new Date(freeRow.expires_at).getTime() <= Date.now())
+      return { ok: false, reason: "expired" };
     if (freeRow.download_count >= freeRow.max_downloads) return { ok: false, reason: "limit" };
     const { data: freeSigned, error: freeSignError } = await supabaseAdmin.storage
       .from(BUCKET)
       .createSignedUrl(freeRow.storage_path, SIGNED_URL_SECONDS, { download: freeRow.file_name });
     if (freeSignError || !freeSigned?.signedUrl) return { ok: false, reason: "error" };
-    await supabaseAdmin.from("free_download_requests").update({
-      download_count: freeRow.download_count + 1,
-      last_downloaded_at: new Date().toISOString(),
-    }).eq("id", freeRow.id);
-    return { ok: true, url: freeSigned.signedUrl };
+    const { data: consumed, error: consumeError } = await supabaseAdmin
+      .from("free_download_requests")
+      .update({
+        download_count: freeRow.download_count + 1,
+        last_downloaded_at: new Date().toISOString(),
+      })
+      .eq("id", freeRow.id)
+      .eq("download_count", freeRow.download_count)
+      .is("closed_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .select("id")
+      .maybeSingle();
+    if (consumeError || !consumed) return { ok: false, reason: "limit" };
+    return { ok: true, url: freeSigned.signedUrl, proxy: true };
   }
-  if (new Date(row.expires_at as string).getTime() < Date.now()) {
+  if (row.closed_at || new Date(row.expires_at as string).getTime() <= Date.now()) {
     return { ok: false, reason: "expired" };
   }
   if ((row.download_count as number) >= (row.max_downloads as number)) {
@@ -246,10 +267,7 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
   }
 
   // Always serve the newest uploaded name, even for tokens issued earlier.
-  const serveName = await downloadFileName(
-    row.product_slug as string,
-    row.file_name as string,
-  );
+  const serveName = await downloadFileName(row.product_slug as string, row.file_name as string);
 
   const { data: signed, error: signError } = await supabaseAdmin.storage
     .from(BUCKET)
@@ -262,13 +280,19 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
     return { ok: false, reason: "error" };
   }
 
-  await supabaseAdmin
+  const { data: consumed, error: consumeError } = await supabaseAdmin
     .from("order_downloads")
     .update({
       download_count: (row.download_count as number) + 1,
       last_downloaded_at: new Date().toISOString(),
     })
-    .eq("id", row.id as string);
+    .eq("id", row.id as string)
+    .eq("download_count", row.download_count)
+    .is("closed_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .select("id")
+    .maybeSingle();
+  if (consumeError || !consumed) return { ok: false, reason: "limit" };
 
-  return { ok: true, url: signed.signedUrl };
+  return { ok: true, url: signed.signedUrl, proxy: true };
 }

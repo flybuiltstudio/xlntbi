@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] 15 kijelölt biztonsági hiba: privát ellenőrző eredmények, kuponnapló és fizetési kapcsolás, exportok, űrlapválaszok, letöltések védelme; 25 teszt, böngészős és adatbázis-ellenőrzés, találatállapotok frissítve.
+- [ ] NAV előzetes lekérdezés korlátozása: vár a rendelés előtti ellenőrzés megszüntetésének jóváhagyására.
+- [ ] Átutalás-jóváhagyás: vár a tulajdonosi vagy kétadminos ellenőrzési folyamat választására.
+
 - [x] Az új AuditXML-minta Kod számlaszámainak támogatása és a HU/EN havi kimutatások, valamint HTML-export ellenőrzése.
 
 - [x] Dashboard generátor: két új modul a lista végére, főkönyvi kivonatból és havi karton/AuditXML adatokból mérleg, eredménykimutatás és cash-flow egyeztetés, HU/EN és önálló HTML-export.

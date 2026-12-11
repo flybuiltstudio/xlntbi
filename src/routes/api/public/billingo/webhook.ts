@@ -18,8 +18,7 @@ function authorized(request: Request): boolean {
     return false;
   }
   const url = new URL(request.url);
-  const provided =
-    request.headers.get("x-webhook-secret") ?? url.searchParams.get("secret") ?? "";
+  const provided = request.headers.get("x-webhook-secret") ?? url.searchParams.get("secret") ?? "";
   if (provided.length !== expected.length) return false;
   // Constant-time-ish compare over equal-length strings.
   let diff = 0;
@@ -44,12 +43,12 @@ export const Route = createFileRoute("/api/public/billingo/webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (!authorized(request)) {
+          return new Response("Unauthorized", { status: 401 });
+        }
         const { billingoWebhookEnabled } = await import("@/lib/app-settings.server");
         if (!(await billingoWebhookEnabled())) {
           return new Response("Billingo webhook disabled", { status: 410 });
-        }
-        if (!authorized(request)) {
-          return new Response("Unauthorized", { status: 401 });
         }
         try {
           const payload = await readPayload(request);

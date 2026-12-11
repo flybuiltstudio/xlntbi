@@ -26,3 +26,7 @@
 - Trial balance and financial analysis reports render one self-contained HTML string (src/lib/dashboard/ledger-html.ts) shown in a sandboxed iframe and reused as the export — this keeps the preview and the downloaded file identical.
 - Statement modules use local, editable account mapping and pure period aggregation; indirect cash-flow reconciliation exposes unmatched changes and requires opening balances — this prevents missing data from being presented as verified statutory statements.
 - AuditXML account mapping uses TKod when populated and otherwise Kod — exporters may store real account numbers in either field.
+- Public order/free-download throttles count dedicated request attempts, never private business rows; forwarded addresses are ignored — this prevents history probes.
+- Checkout returns use exact shop origins, and payment summaries require stored session/environment matches before provider calls — this prevents cross-shop redirects and unrelated lookups.
+- Download grants are consumed conditionally and files are streamed through the app, never redirected to storage — revocation and limits remain enforceable.
+- Security handler tests run without the Start RPC transform using the dedicated Vitest config — tests must execute real handlers, not generated RPC stubs.

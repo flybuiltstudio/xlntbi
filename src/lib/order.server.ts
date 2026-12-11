@@ -26,15 +26,6 @@ const OWNER_EMAIL = "xllentac@gmail.com";
 const RATE_LIMIT_WINDOW_MINUTES = 10;
 const RATE_LIMIT_MAX = 5;
 
-function clientIp() {
-  const header =
-    getRequestHeader("cf-connecting-ip") ??
-    getRequestHeader("x-forwarded-for") ??
-    getRequestHeader("x-real-ip") ??
-    "";
-  return header.split(",")[0]?.trim() || "unknown";
-}
-
 function orderNumber() {
   const now = new Date();
   const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(
@@ -43,7 +34,6 @@ function orderNumber() {
   const random = Math.floor(Math.random() * 9000 + 1000);
   return `XLNT-${stamp}-${random}`;
 }
-
 
 export async function handleOrder(data: Order) {
   // Make sure the admin-managed license prices are in effect before totals.
@@ -61,21 +51,12 @@ export async function handleOrder(data: Order) {
   }
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const ip = clientIp();
-  const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MINUTES * 60_000).toISOString();
-
-  const { count, error: countError } = await supabaseAdmin
-    .from("orders")
-    .select("id", { count: "exact", head: true })
-    .eq("ip_address", ip)
-    .gte("created_at", since);
-
-  if (countError) {
-    console.error("Order rate limit check failed:", countError.message);
-  } else if ((count ?? 0) >= RATE_LIMIT_MAX) {
+  const { trustedClientIp, consumeRequestAttempt } = await import("./request-throttle.server");
+  const ip = trustedClientIp();
+  if (!(await consumeRequestAttempt("order", RATE_LIMIT_WINDOW_MINUTES * 60, RATE_LIMIT_MAX))) {
     return {
       ok: false as const,
-      error: "Túl sok megrendelés történt rövid időn belül. Kérlek, próbáld újra pár perc múlva.",
+      error: "Túl sok beküldési kísérlet történt. Kérlek, próbáld újra pár perc múlva.",
     };
   }
 
@@ -113,12 +94,9 @@ export async function handleOrder(data: Order) {
       };
     }
     if (nav.status === "unknown") {
-      console.log(`NAV ellenőrzés nem volt elvégezhető (${data.taxNumber}): ${nav.reason ?? "-"}`);
+      console.log("NAV ellenőrzés átmenetileg nem elérhető.");
     }
   }
-
-
-
 
   const tier = getTier(product, data.tierId);
   const number = orderNumber();
@@ -188,43 +166,45 @@ export async function handleOrder(data: Order) {
   ]);
 
   const productLabel = `${product.name} – ${tier.label} (${data.quantity} db)`;
-  const emailsSent = await sendEmails([
-    {
-      template: "belso-rendeles-ertesito",
-      to: OWNER_EMAIL,
-      key: number,
-      data: {
-        orderNumber: number,
-        productName: productLabel,
-        tierLabel: tier.label,
-        total: formatPrice(total),
-        customerEmail: data.email,
-        customerName: data.billingName,
-        paymentStatus: "unpaid",
-        rows,
+  const emailsSent = await sendEmails(
+    [
+      {
+        template: "belso-rendeles-ertesito",
+        to: OWNER_EMAIL,
+        key: number,
+        data: {
+          orderNumber: number,
+          productName: productLabel,
+          tierLabel: tier.label,
+          total: formatPrice(total),
+          customerEmail: data.email,
+          customerName: data.billingName,
+          paymentStatus: "unpaid",
+          rows,
+        },
+        replyTo: data.email,
       },
-      replyTo: data.email,
-    },
-    {
-      template: "megrendeles-visszaigazolas",
-      to: data.email,
-      key: number,
-      data: {
-        name: data.billingName,
-        orderNumber: number,
-        productName: productLabel,
-        total: formatPrice(total),
-        paymentStatus: "unpaid",
-        // Free-text note is never echoed to the (unverified) buyer address.
-        rows: rows.filter(([key]) => key !== "Rendelésszám" && key !== "Megjegyzés"),
+      {
+        template: "megrendeles-visszaigazolas",
+        to: data.email,
+        key: number,
+        data: {
+          name: data.billingName,
+          orderNumber: number,
+          productName: productLabel,
+          total: formatPrice(total),
+          paymentStatus: "unpaid",
+          // Free-text note is never echoed to the (unverified) buyer address.
+          rows: rows.filter(([key]) => key !== "Rendelésszám" && key !== "Megjegyzés"),
+        },
+        replyTo: OWNER_EMAIL,
       },
-      replyTo: OWNER_EMAIL,
-    },
-  ].filter((job) =>
-    // Card orders get their customer confirmation from the paid webhook, so the
-    // buyer never receives a bank-transfer instruction for a card payment.
-    data.paymentMethod === "card" ? job.template !== "megrendeles-visszaigazolas" : true,
-  ));
+    ].filter((job) =>
+      // Card orders get their customer confirmation from the paid webhook, so the
+      // buyer never receives a bank-transfer instruction for a card payment.
+      data.paymentMethod === "card" ? job.template !== "megrendeles-visszaigazolas" : true,
+    ),
+  );
 
   return {
     ok: true as const,
@@ -234,4 +214,3 @@ export async function handleOrder(data: Order) {
     emailsSent,
   };
 }
-

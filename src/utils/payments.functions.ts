@@ -3,33 +3,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { AAM_MODE } from "@/lib/aam";
 import { promotionCodesEnabled } from "@/lib/coupons";
 import { withXlntPrefix } from "@/lib/product-name";
-import {
-  type StripeEnv,
-  createStripeClient,
-  getStripeErrorMessage,
-} from "@/lib/stripe.server";
+import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 
-const ALLOWED_RETURN_ORIGINS = [
-  "https://xlntbi.hu",
-  "https://www.xlntbi.hu",
-  "https://xlntbi.lovable.app",
-];
-
-/** Return URL is always built server-side on a trusted origin and fixed path. */
-function buildReturnUrl(requested: string, orderNumber: string, token: string): string {
-  let origin = ALLOWED_RETURN_ORIGINS[0]!;
-  try {
-    const url = new URL(requested);
-    const allowed =
-      ALLOWED_RETURN_ORIGINS.includes(url.origin) ||
-      /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(url.origin) ||
-      /^http:\/\/localhost(:\d+)?$/.test(url.origin);
-    if (allowed) origin = url.origin;
-  } catch {
-    // fall back to the production origin
-  }
-  return `${origin}/megrendeles/koszonjuk?rendeles=${encodeURIComponent(orderNumber)}&t=${encodeURIComponent(token)}&session_id={CHECKOUT_SESSION_ID}`;
-}
+import { buildReturnUrl, checkoutSessionMatches } from "@/lib/checkout-security";
 
 type CheckoutSessionResult = { clientSecret: string } | { error: string };
 
@@ -43,10 +19,13 @@ export const validatePromotionCode = createServerFn({ method: "POST" })
       priceId?: string;
       email?: string;
       orderNumber?: string;
+      checkoutToken?: string;
     }) => {
       if (typeof data.code !== "string" || data.code.length > 60) {
         throw new Error("Invalid code");
       }
+      if (data.environment !== "sandbox" && data.environment !== "live")
+        throw new Error("Invalid environment");
       return data;
     },
   )
@@ -58,13 +37,16 @@ export const validatePromotionCode = createServerFn({ method: "POST" })
     if (
       typeof data.orderNumber === "string" &&
       /^[A-Za-z0-9-]{1,40}$/.test(data.orderNumber) &&
-      typeof data.email === "string"
+      typeof data.email === "string" &&
+      typeof data.checkoutToken === "string" &&
+      /^[a-f0-9]{48}$/.test(data.checkoutToken)
     ) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: order } = await supabaseAdmin
         .from("orders")
         .select("email, payment_status")
         .eq("order_number", data.orderNumber)
+        .eq("checkout_token", data.checkoutToken)
         .maybeSingle();
       bound =
         !!order &&
@@ -85,6 +67,8 @@ export const createOrderCheckoutSession = createServerFn({ method: "POST" })
       returnUrl: string;
       environment: StripeEnv;
     }) => {
+      if (data.environment !== "sandbox" && data.environment !== "live")
+        throw new Error("Invalid environment");
       if (!/^[a-zA-Z0-9_-]+$/.test(data.priceId)) throw new Error("Invalid priceId");
       if (!/^[A-Za-z0-9-]+$/.test(data.orderNumber)) throw new Error("Invalid orderNumber");
       if (typeof data.checkoutToken !== "string" || !/^[a-f0-9]{48}$/.test(data.checkoutToken)) {
@@ -170,6 +154,15 @@ export const createOrderCheckoutSession = createServerFn({ method: "POST" })
         },
       });
 
+      const { error: bindingError } = await supabaseAdmin
+        .from("orders")
+        .update({ checkout_session_id: session.id, checkout_environment: data.environment })
+        .eq("order_number", data.orderNumber)
+        .eq("checkout_token", data.checkoutToken);
+      if (bindingError) {
+        await stripe.checkout.sessions.expire(session.id);
+        return { error: "A fizetés indítása nem sikerült. Próbáld újra később." };
+      }
       return { clientSecret: session.client_secret ?? "" };
     } catch (error) {
       console.error("Checkout session failed:", getStripeErrorMessage(error));
@@ -183,21 +176,23 @@ export const createOrderCheckoutSession = createServerFn({ method: "POST" })
  * checkout session id, so no order data is exposed by guessing order numbers.
  */
 export const getCheckoutSummary = createServerFn({ method: "POST" })
-  .inputValidator((data: { sessionId: string; orderNumber: string; token: string; environment: StripeEnv }) => {
-    if (typeof data.token !== "string" || !/^[a-f0-9]{48}$/.test(data.token)) {
-      throw new Error("Invalid token");
-    }
-    if (typeof data.orderNumber !== "string" || !/^[A-Za-z0-9-]{1,40}$/.test(data.orderNumber)) {
-      throw new Error("Invalid orderNumber");
-    }
-    if (!/^cs_[A-Za-z0-9_-]{10,200}$/.test(data.sessionId)) {
-      throw new Error("Invalid sessionId");
-    }
-    if (data.environment !== "sandbox" && data.environment !== "live") {
-      throw new Error("Invalid environment");
-    }
-    return data;
-  })
+  .inputValidator(
+    (data: { sessionId: string; orderNumber: string; token: string; environment: StripeEnv }) => {
+      if (typeof data.token !== "string" || !/^[a-f0-9]{48}$/.test(data.token)) {
+        throw new Error("Invalid token");
+      }
+      if (typeof data.orderNumber !== "string" || !/^[A-Za-z0-9-]{1,40}$/.test(data.orderNumber)) {
+        throw new Error("Invalid orderNumber");
+      }
+      if (!/^cs_[A-Za-z0-9_-]{10,200}$/.test(data.sessionId)) {
+        throw new Error("Invalid sessionId");
+      }
+      if (data.environment !== "sandbox" && data.environment !== "live") {
+        throw new Error("Invalid environment");
+      }
+      return data;
+    },
+  )
   .handler(
     async ({
       data,
@@ -216,12 +211,13 @@ export const getCheckoutSummary = createServerFn({ method: "POST" })
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: order } = await supabaseAdmin
           .from("orders")
-          .select("id")
+          .select("id, checkout_session_id, checkout_environment")
           .eq("order_number", data.orderNumber)
           .eq("checkout_token", data.token)
           .eq("payment_provider", "stripe")
           .maybeSingle();
-        if (!order) return { ok: false };
+        if (!order || !checkoutSessionMatches(order, data.sessionId, data.environment))
+          return { ok: false };
         const stripe = createStripeClient(data.environment);
         const session = await stripe.checkout.sessions.retrieve(data.sessionId, {
           expand: ["total_details.breakdown"],
