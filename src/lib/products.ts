@@ -750,7 +750,7 @@ export const products: Product[] = [
       "Automatikus kontírozás: a költségtípusból a T/K főkönyvi számok maguktól kitöltődnek; taxi, parkolás és autópálya külön (a nem levonható ÁFA jelezve).",
       "Könyvelési összesítő + RLB vegyes CSV export: gombnyomásra RLB-be importálható vegyes tétel, a költségek soronkénti dátummal és árfolyammal.",
       "PDF-mentés gomb mind a 4 főlapon; hónap-legördülő és automatikus elszámolási dátum (a hónap utolsó napja).",
-      "Élő adatok: a NAV üzemanyagár és az MNB-árfolyam a beépített lekérdezésekből frissül; minden a 2026-os hatályos értékekre ellenőrizve.",
+      "Élő adatok: a NAV üzemanyagár és az MNB-árfolyam a beépített lekérdezésekből frissül.",
       "Kétnyelvű: magyar Kiküldetési rendelvény és angol „Travel Expense report”, azonos számítási logikával.",
     ],
     tiers: [
@@ -2003,8 +2003,8 @@ export const products: Product[] = [
     priceId: "ingyenes_e_nyugta_utmutato",
     name: "XLNT E-nyugta és e-pénztárgép útmutató",
     status: "available", price: 0, currency: "HUF", image: knowledgeReceiptImg,
-    metaTitle: "Ingyenes e-nyugta és e-pénztárgép útmutató 2026 | XLNT BI",
-    metaDescription: "Ingyenes, 12 oldalas gyakorlati útmutató a 2026-os e-nyugta, e-pénztárgép és adatszolgáltatási kötelezettségekről.",
+    metaTitle: "Ingyenes e-nyugta és e-pénztárgép útmutató | XLNT BI",
+    metaDescription: "Ingyenes, 12 oldalas gyakorlati útmutató az e-nyugta, e-pénztárgép és adatszolgáltatási kötelezettségekről.",
     intro: [
       "A 12 oldalas, díjmentesen letölthető összefoglaló lépésről lépésre bemutatja a 2026. szeptember 1-jétől alkalmazandó nyugtaadási és adatszolgáltatási szabályokat.",
       "Gyakorlati segítséget ad vállalkozóknak és könyvelőknek a NAV ePénztárgép alkalmazás, az e-nyugta átadása, a módosítás, a sztornó és az offline működés megértéséhez.",
