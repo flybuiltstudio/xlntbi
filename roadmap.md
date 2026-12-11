@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Mintaadat-gomb a két utolsó Dashboard riporthoz, HU/EN, három kimutatás és HTML-export ellenőrzésével; NAV és átutalás-jóváhagyási lehetőségek részletezése, módosítás nélkül. 13 teszt és böngészős ellenőrzés sikeres.
+
 - [x] 15 kijelölt biztonsági hiba: privát ellenőrző eredmények, kuponnapló és fizetési kapcsolás, exportok, űrlapválaszok, letöltések védelme; 25 teszt, böngészős és adatbázis-ellenőrzés, találatállapotok frissítve.
 - [ ] NAV előzetes lekérdezés korlátozása: vár a rendelés előtti ellenőrzés megszüntetésének jóváhagyására.
 - [ ] Átutalás-jóváhagyás: vár a tulajdonosi vagy kétadminos ellenőrzési folyamat választására.

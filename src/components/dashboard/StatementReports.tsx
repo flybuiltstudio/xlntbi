@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Download, FileSpreadsheet, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, Play, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { workbookRows } from "@/lib/dashboard/workbook";
 import { inferLedgerColumns, parseLedger, type LedgerColumns } from "@/lib/dashboard/ledger";
@@ -17,6 +17,7 @@ import {
   type JournalColumns,
 } from "@/lib/dashboard/statements";
 import { statementsHTML } from "@/lib/dashboard/statements-html";
+import { sampleStatementRows } from "@/lib/dashboard/statement-samples";
 
 export function StatementReports({ monthly, lang }: { monthly: boolean; lang: "hu" | "en" }) {
   const en = lang === "en",
@@ -223,6 +224,23 @@ export function StatementReports({ monthly, lang }: { monthly: boolean; lang: "h
           <span className="text-sm text-muted-foreground">
             {monthly ? ".xlsx · .xls · .xlsm · .csv · .xml" : ".xlsx · .xls · .xlsm · .csv"}
           </span>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              const name = t("Minta", "Sample");
+              const data = { [name]: sampleStatementRows(monthly, lang) };
+              setSheets(data);
+              choose(name, data);
+              setTitle(t("Minta Kft.", "Sample Ltd."));
+              setCurrency("HUF");
+              setError("");
+              setConfirmed(true);
+            }}
+          >
+            <Play aria-hidden="true" />
+            {t("Kipróbálom mintaadatokkal", "Try sample data")}
+          </Button>
         </div>
       ) : (
         <>
