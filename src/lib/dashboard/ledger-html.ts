@@ -18,7 +18,7 @@ td:nth-child(2){white-space:normal;min-width:220px}tr.d0{background:#e3eee8;font
 details{border-top:1px solid #e6ece9;padding:8px 0}summary{cursor:pointer;display:flex;justify-content:space-between;font-weight:600;gap:8px}
 .tot{display:flex;justify-content:space-between;font-weight:700;border-top:2px solid #14532d;padding-top:8px;margin-top:8px}.foot{color:#5b6b64;font-size:12px;margin-top:16px}`;
 
-function shell(title: string, lang: string, body: string, script = "") {
+export function shell(title: string, lang: string, body: string, script = "") {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body><div class="wrap">${body}<p class="foot">XLNT BI · xlntbi.hu</p></div>${script}</body></html>`;
 }
 

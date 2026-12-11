@@ -8,7 +8,7 @@ export const Route = createFileRoute("/kalkulatorok/dashboard-generator")({
       lang: "hu",
       title: "Dashboard generátor – Excelből interaktív riport | XLNT BI",
       description:
-        "Excel- és CSV-adatokból készülő interaktív riport, helyi feldolgozással és önálló HTML-exporttal.",
+        "Excel, CSV és AuditXML adatokból interaktív riportok, mérleg, eredménykimutatás és cash-flow egyeztetés, havi bontással, helyi feldolgozással és önálló HTML-exporttal.",
     }),
   component: () => <DashboardGenerator lang="hu" />,
 });

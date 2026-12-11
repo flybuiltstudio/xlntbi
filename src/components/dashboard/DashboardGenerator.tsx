@@ -21,6 +21,7 @@ import {
 import { buildReportHTML } from "@/lib/dashboard/export";
 import { workbookRows } from "@/lib/dashboard/workbook";
 import { LedgerReports } from "./LedgerReports";
+import { StatementReports } from "./StatementReports";
 import reportCSS from "./report.css?inline";
 
 function SalesGenerator({ lang }: { lang: "hu" | "en" }) {
@@ -434,7 +435,7 @@ function SalesGenerator({ lang }: { lang: "hu" | "en" }) {
   );
 }
 
-type Template = "sales" | "ledger" | "finance";
+type Template = "sales" | "ledger" | "finance" | "statements" | "monthly";
 
 export function DashboardGenerator({ lang }: { lang: "hu" | "en" }) {
   const en = lang === "en";
@@ -443,10 +444,21 @@ export function DashboardGenerator({ lang }: { lang: "hu" | "en" }) {
     ["sales", en ? "Sales report" : "Értékesítési riport"],
     ["ledger", en ? "Trial balance" : "Főkönyvi kivonat"],
     ["finance", en ? "Financial analysis" : "Pénzügyi elemzés"],
+    ["statements", en ? "Statements from trial balance" : "Kimutatások főkönyvi kivonatból"],
+    [
+      "monthly",
+      en
+        ? "Monthly statements from ledger / AuditXML"
+        : "Havi kimutatások kartonból / AuditXML-ből",
+    ],
   ];
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 md:py-12">
-      <div role="tablist" aria-label={en ? "Report type" : "Riport típusa"} className="mb-6 flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label={en ? "Report type" : "Riport típusa"}
+        className="mb-6 flex flex-wrap gap-2"
+      >
         {tabs.map(([key, label]) => (
           <Button
             key={key}
@@ -454,6 +466,7 @@ export function DashboardGenerator({ lang }: { lang: "hu" | "en" }) {
             aria-selected={template === key}
             variant={template === key ? "default" : "outline"}
             onClick={() => setTemplate(key)}
+            className="h-auto min-h-10 max-w-full whitespace-normal text-left"
           >
             {label}
           </Button>
@@ -466,7 +479,11 @@ export function DashboardGenerator({ lang }: { lang: "hu" | "en" }) {
           <h1 className="mb-6 text-3xl font-bold text-foreground">
             {en ? "Dashboard generator" : "Dashboard generátor"}
           </h1>
-          <LedgerReports key={template} kind={template} lang={lang} />
+          {template === "statements" || template === "monthly" ? (
+            <StatementReports key={template} monthly={template === "monthly"} lang={lang} />
+          ) : (
+            <LedgerReports key={template} kind={template} lang={lang} />
+          )}
         </>
       )}
     </main>

@@ -8,7 +8,7 @@ export const Route = createFileRoute("/en/calculators/dashboard-generator")({
       lang: "en",
       title: "Dashboard generator – Excel to interactive reports | XLNT BI",
       description:
-        "Create interactive reports from Excel and CSV data with local processing and standalone HTML export.",
+        "Create interactive reports, balance sheets, income statements and cash-flow reconciliations from Excel, CSV and AuditXML, with monthly views, local processing and standalone HTML export.",
     }),
   component: () => <DashboardGenerator lang="en" />,
 });

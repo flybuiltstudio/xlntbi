@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Dashboard generátor: két új modul a lista végére, főkönyvi kivonatból és havi karton/AuditXML adatokból mérleg, eredménykimutatás és cash-flow egyeztetés, HU/EN és önálló HTML-export.
+- [x] A csatolt MKVK AuditXML-minta BizID-kapcsolatának, nyitó naplójának, Windows-1250 kódolásának, belső számlaazonosítóinak és könyvelési időszakainak támogatása és ellenőrzése.
+
 - [x] Új XLNT AI-jelölés kereső termék: Egyebek kategória végén, HU/EN leírás, védett programfájl, termékkép és fizetés; jóváhagyott angol névvel és 7 900 / 29 900 Ft-os bevezető árakkal.
 
 - [ ] 2028-ra: a következő adóév kalkulátor-változatait felvenni a src/lib/calculators/yearly.ts-be (addig a 2027-es fut). Vár: a 2028-as szabályok átnézésére.
