@@ -26,7 +26,8 @@ export function statementsHTML(o: {
   const table = (title: string, items: Row[]) =>
     `<section class="card"><h2>${title}</h2><table class="st"><thead><tr><th>${t("Sor", "Line")}</th>${o.periods.map((p) => `<th>${esc(p.label)}</th>`).join("")}</tr></thead><tbody>${items
       .map(([label, value, kind = "item"]) => {
-        if (!value) return `<tr class="head"><td colspan="${o.periods.length + 1}">${label}</td></tr>`;
+        if (!value)
+          return `<tr class="head"><td colspan="${o.periods.length + 1}">${label}</td></tr>`;
         const vals = o.periods.map((p) => value(p.data));
         const bad = kind === "check" && vals.some((v) => v !== null && Math.abs(v) > 0.01);
         return `<tr class="${kind}${bad ? " neg-row" : ""}"><td>${label}</td>${vals
@@ -135,7 +136,7 @@ export function statementsHTML(o: {
     )
     .join(
       "",
-    )}<button id="print">${t("Nyomtatás", "Print")}</button></div><div id="income">${table(t("Eredménykimutatás", "Income statement"), income)}</div><div id="balance" hidden>${table(t("Mérleg", "Balance sheet"), balance)}</div><div id="cash" hidden>${table(t("Cash-flow egyeztetés", "Cash flow reconciliation"), cash)}</div>`;
-  const script = `<script>document.querySelectorAll('[data-panel]').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('[data-panel]').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on));document.getElementById(x.dataset.panel).hidden=!on;});});});function fit(){var ps=['income','balance','cash'].map(function(i){return document.getElementById(i);}),h=ps.map(function(e){return e.hidden;});ps.forEach(function(e){e.hidden=false;});document.querySelectorAll('table.st').forEach(function(t){t.style.zoom='';var w=1040,s=t.scrollWidth;if(s>w)t.style.zoom=String(w/s);});ps.forEach(function(e,i){e.hidden=h[i];});}function unfit(){document.querySelectorAll('table.st').forEach(function(t){t.style.zoom='';});}window.addEventListener('beforeprint',fit);window.addEventListener('afterprint',unfit);document.getElementById('print').addEventListener('click',function(){window.print();});</script>`;
+    )}</div><div id="income" data-print-panel>${table(t("Eredménykimutatás", "Income statement"), income)}</div><div id="balance" data-print-panel hidden>${table(t("Mérleg", "Balance sheet"), balance)}</div><div id="cash" data-print-panel hidden>${table(t("Cash-flow egyeztetés", "Cash flow reconciliation"), cash)}</div>`;
+  const script = `<script>document.querySelectorAll('[data-panel]').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('[data-panel]').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on));document.getElementById(x.dataset.panel).hidden=!on;});});});document.addEventListener('xlnt-capture',function(){var b=document.querySelector('[data-panel][aria-selected="true"]');document.dispatchEvent(new CustomEvent('xlnt-state',{detail:{panel:b?b.dataset.panel:'income'}}));});document.addEventListener('xlnt-restore',function(ev){if(!ev.detail)return;document.querySelectorAll('[data-panel]').forEach(function(b){if(b.dataset.panel===ev.detail.panel)b.click();});});</script>`;
   return shell(o.title, o.lang, body, script);
 }

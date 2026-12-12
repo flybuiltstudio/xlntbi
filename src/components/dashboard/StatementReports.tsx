@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Download, FileSpreadsheet, Play, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ReportFilePicker, ReportWorkspace } from "./ReportWorkspace";
 import { workbookRows } from "@/lib/dashboard/workbook";
 import { inferLedgerColumns, parseLedger, type LedgerColumns } from "@/lib/dashboard/ledger";
 import { monthValue, type DataRow } from "@/lib/dashboard/model";
@@ -166,14 +165,6 @@ export function StatementReports({ monthly, lang }: { monthly: boolean; lang: "h
         ["closeD", t("Záró T / előjeles záró", "Closing Dr / signed closing")],
         ["closeC", t("Záró K", "Closing Cr")],
       ];
-  function save() {
-    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${reportTitle.replace(/[^\p{L}\p{N}_-]/gu, "_")}.html`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   return (
     <>
       <input
@@ -205,55 +196,38 @@ export function StatementReports({ monthly, lang }: { monthly: boolean; lang: "h
       )}
       {busy && <p role="status">{t("Fájl beolvasása…", "Reading file…")}</p>}
       {!sheet ? (
-        <div
-          className="flex min-h-80 flex-col items-center justify-center gap-5 border-2 border-dashed border-border bg-accent/30 px-5 py-12 text-center"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            const f = e.dataTransfer.files[0];
-            if (f && !busy) void read(f);
+        <ReportFilePicker
+          lang={lang}
+          title={
+            monthly
+              ? t("Karton vagy AuditXML kiválasztása", "Select ledger entries or AuditXML")
+              : t("Főkönyvi kivonat kiválasztása", "Select a trial balance")
+          }
+          formats={monthly ? ".xlsx · .xls · .xlsm · .csv · .xml" : ".xlsx · .xls · .xlsm · .csv"}
+          busy={busy}
+          onChoose={() => input.current?.click()}
+          onRead={(file) => {
+            void read(file);
           }}
-        >
-          <FileSpreadsheet className="h-14 w-14 text-primary" aria-hidden="true" />
-          <Button disabled={busy} onClick={() => input.current?.click()}>
-            <Upload />
-            {monthly
-              ? t("Karton vagy AuditXML kiválasztása", "Choose ledger entries or AuditXML")
-              : t("Főkönyvi kivonat kiválasztása", "Choose trial balance")}
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            {monthly ? ".xlsx · .xls · .xlsm · .csv · .xml" : ".xlsx · .xls · .xlsm · .csv"}
-          </span>
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => {
-              const name = t("Minta", "Sample");
-              const data = { [name]: sampleStatementRows(monthly, lang) };
-              setSheets(data);
-              choose(name, data);
-              setTitle(t("Minta Kft.", "Sample Ltd."));
-              setCurrency("HUF");
-              setError("");
-              setConfirmed(true);
-            }}
-          >
-            <Play aria-hidden="true" />
-            {t("Kipróbálom mintaadatokkal", "Try sample data")}
-          </Button>
-        </div>
+          onSample={() => {
+            const name = t("Minta", "Sample");
+            const data = { [name]: sampleStatementRows(monthly, lang) };
+            setSheets(data);
+            choose(name, data);
+            setTitle(t("Minta Kft.", "Sample Ltd."));
+            setCurrency("HUF");
+            setError("");
+            setConfirmed(true);
+          }}
+        />
       ) : (
-        <>
-          <div className="mb-4 flex flex-wrap justify-end gap-2">
-            <Button disabled={busy} variant="outline" onClick={() => input.current?.click()}>
-              <Upload />
-              {t("Új fájl", "New file")}
-            </Button>
-            <Button disabled={!html} onClick={save}>
-              <Download />
-              {t("Önálló HTML mentése", "Save standalone HTML")}
-            </Button>
-          </div>
+        <ReportWorkspace
+          lang={lang}
+          title={reportTitle}
+          html={html}
+          busy={busy}
+          onChoose={() => input.current?.click()}
+        >
           <div className="grid gap-4 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-4">
             <label className="space-y-2 text-sm">
               {t("Riport címe", "Report title")}
@@ -432,15 +406,7 @@ export function StatementReports({ monthly, lang }: { monthly: boolean; lang: "h
               "Cash flow is a balance-change reconciliation, not a final statutory statement. Non-cash entries and mapping differences require separate review.",
             )}
           </p>
-          {html && (
-            <iframe
-              title={reportTitle}
-              sandbox="allow-scripts allow-modals"
-              srcDoc={html}
-              className="mt-6 h-[85vh] w-full rounded-lg border border-border"
-            />
-          )}
-        </>
+        </ReportWorkspace>
       )}
     </>
   );

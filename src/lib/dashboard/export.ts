@@ -1,3 +1,4 @@
+import { reportDocument } from "./report-document";
 import {
   filterRows,
   groupRows,
@@ -25,6 +26,20 @@ function reportRuntime(
 ) {
   let filters = payload.filters;
   let page = 0;
+  let printing = false;
+  let sort = { key: "", direction: 1 };
+  document.addEventListener("xlnt-capture", () => {
+    document.dispatchEvent(new CustomEvent("xlnt-state", { detail: { filters, page, sort } }));
+  });
+  document.addEventListener("xlnt-restore", (event) => {
+    const state = (event as CustomEvent<{ filters: Filters; page: number; sort: typeof sort }>)
+      .detail;
+    if (!state) return;
+    filters = state.filters;
+    page = state.page;
+    sort = state.sort;
+    render();
+  });
   const en = payload.lang === "en";
   const root = document.getElementById("report");
   if (!root) return;
@@ -126,13 +141,42 @@ function reportRuntime(
     const wrap = element("div", "", "table-wrap");
     const table = element("table");
     const head = element("tr");
-    payload.headers.forEach((h) => head.append(element("th", h)));
-    table.append(head);
-    rows.slice(page * 50, (page + 1) * 50).forEach((row) => {
+    payload.headers.forEach((h) => {
+      const th = element("th");
+      const button = element(
+        "button",
+        h + (sort.key === h ? (sort.direction === 1 ? " ↑" : " ↓") : ""),
+      );
+      button.onclick = () => {
+        sort = { key: h, direction: sort.key === h ? -sort.direction : 1 };
+        page = 0;
+        render();
+      };
+      th.append(button);
+      head.append(th);
+    });
+    const thead = document.createElement("thead");
+    thead.append(head);
+    table.append(thead);
+    const tbody = document.createElement("tbody");
+    const sorted = !sort.key
+      ? rows
+      : [...rows].sort((a, b) => {
+          const left = a[sort.key] ?? "",
+            right = b[sort.key] ?? "";
+          return (
+            sort.direction *
+            (typeof left === "number" && typeof right === "number"
+              ? left - right
+              : String(left).localeCompare(String(right), en ? "en" : "hu", { numeric: true }))
+          );
+        });
+    (printing ? sorted : sorted.slice(page * 50, (page + 1) * 50)).forEach((row) => {
       const tr = element("tr");
       payload.headers.forEach((h) => tr.append(element("td", String(row[h] ?? ""))));
-      table.append(tr);
+      tbody.append(tr);
     });
+    table.append(tbody);
     wrap.append(table);
     root.append(wrap);
     const pagination = element("div", "", "toolbar");
@@ -157,6 +201,14 @@ function reportRuntime(
     );
     root.append(pagination);
   }
+  window.addEventListener("beforeprint", () => {
+    printing = true;
+    render();
+  });
+  window.addEventListener("afterprint", () => {
+    printing = false;
+    render();
+  });
   render();
 }
 
@@ -165,5 +217,8 @@ export function buildReportHTML(payload: Parameters<typeof reportRuntime>[0], cs
     .replace(/</g, "\\u003c")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
-  return `<!doctype html><html lang="${payload.lang === "en" ? "en" : "hu"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XLNT BI – Dashboard</title><style>${css}</style></head><body><main id="report"></main><script>const numberValue = ${numberValue.toString()};\nconst monthValue = ${monthValue.toString()};\nconst filterImpl = ${filterRows.toString()};\nconst groupImpl = ${groupRows.toString()};\nconst filterRows = (rows, mapping, filters) => filterImpl(rows, mapping, filters, monthValue);\nconst groupRows = (rows, mapping, kind) => groupImpl(rows, mapping, kind, monthValue, numberValue);\n(${reportRuntime.toString()})(${json}, filterRows, groupRows, numberValue);</script></body></html>`;
+  return reportDocument(
+    `<!doctype html><html lang="${payload.lang === "en" ? "en" : "hu"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XLNT BI – Dashboard</title><style>${css}</style></head><body><main id="report"></main><script>const numberValue = ${numberValue.toString()};\nconst monthValue = ${monthValue.toString()};\nconst filterImpl = ${filterRows.toString()};\nconst groupImpl = ${groupRows.toString()};\nconst filterRows = (rows, mapping, filters) => filterImpl(rows, mapping, filters, monthValue);\nconst groupRows = (rows, mapping, kind) => groupImpl(rows, mapping, kind, monthValue, numberValue);\n(${reportRuntime.toString()})(${json}, filterRows, groupRows, numberValue);</script></body></html>`,
+    payload.lang,
+  );
 }

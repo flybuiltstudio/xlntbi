@@ -5,7 +5,7 @@
   --accent: #eff6f2;
   --border: #dce7df;
   --muted: #64756d;
-  font-family: Arial, sans-serif;
+  font-family: Inter, system-ui, sans-serif;
   color: var(--foreground);
   background: var(--background);
 }
@@ -18,10 +18,10 @@ body {
 main {
   max-width: 1152px;
   margin: auto;
-  padding: 32px 20px;
+  padding: 20px;
 }
 h1 {
-  font-size: 28px;
+  font-size: 24px;
   overflow-wrap: anywhere;
 }
 h2 {
