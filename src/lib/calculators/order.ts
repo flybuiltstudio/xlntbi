@@ -23,18 +23,18 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     enPath: "/en/calculators/invoice-dates",
   },
   {
+    key: "adomatrix",
+    nameHu: "Jövedelem adó mátrix",
+    nameEn: "Income Tax Matrix",
+    huPath: "/kalkulatorok/adomatrix",
+    enPath: "/en/calculators/tax-matrix",
+  },
+  {
     key: "berteszt",
     nameHu: "Bérteszt",
     nameEn: "Salary test",
     huPath: "/kalkulatorok/berteszt",
     enPath: "/en/calculators/salary-test",
-  },
-  {
-    key: "atalanyado",
-    nameHu: "Átalányadó",
-    nameEn: "Flat-rate tax",
-    huPath: "/kalkulatorok/atalanyado",
-    enPath: "/en/calculators/flat-rate-tax",
   },
   {
     key: "jovedelemado",
@@ -51,11 +51,11 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     enPath: "/en/calculators/kata-flat-rate-tax-comparison",
   },
   {
-    key: "adomatrix",
-    nameHu: "XLNT AdóMátrix",
-    nameEn: "XLNT Tax Matrix",
-    huPath: "/kalkulatorok/adomatrix",
-    enPath: "/en/calculators/tax-matrix",
+    key: "atalanyado",
+    nameHu: "Átalányadó",
+    nameEn: "Flat-rate tax",
+    huPath: "/kalkulatorok/atalanyado",
+    enPath: "/en/calculators/flat-rate-tax",
   },
 ] as const;
 

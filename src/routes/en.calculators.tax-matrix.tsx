@@ -9,7 +9,7 @@ export const Route = createFileRoute("/en/calculators/tax-matrix")({
     buildHead({
       huPath: "/kalkulatorok/adomatrix",
       lang: "en",
-      title: `XLNT Tax Matrix ${loaderData?.year ?? activeCalculatorYear("tax-matrix")} | XLNT BI`,
+      title: `Income Tax Matrix ${loaderData?.year ?? activeCalculatorYear("tax-matrix")} | XLNT BI`,
       description:
         "Compare Hungarian KATA, flat-rate tax, entrepreneurial PIT, TAO, KIVA, EKHO and employment. Monthly breakdowns, detailed formulas and PDF export.",
     }),

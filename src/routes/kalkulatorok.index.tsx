@@ -1,5 +1,5 @@
 import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
-import { TaxMatrixCardArtwork } from "@/components/TaxMatrixCardArtwork";
+import taxMatrixImg from "@/assets/adomatrix-card-hu.jpg";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHero } from "@/components/PageHero";
 import bertesztImg from "@/assets/berteszt.jpg";
@@ -67,6 +67,7 @@ export const Route = createFileRoute("/kalkulatorok/")({
 });
 
 const staticImages: Record<string, string> = {
+  adomatrix: taxMatrixImg,
   "szamla-datumok": szamlaDatumokImg,
   berteszt: bertesztImg,
   atalanyado: atalanyadoImg,
@@ -93,7 +94,7 @@ function KalkulatorokPage() {
               to={card.path}
               className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary"
             >
-              {card.key === "adomatrix" ? <TaxMatrixCardArtwork /> : <img
+              <img
                 src={
                   card.kind === "static"
                     ? staticImages[card.key]
@@ -101,8 +102,8 @@ function KalkulatorokPage() {
                 }
                 alt={`${card.name} kalkulátor`}
                 loading="lazy"
-                className="h-56 w-full object-cover"
-              />}
+                className={`h-56 w-full object-cover ${card.key === "adomatrix" ? "object-top" : ""}`}
+              />
               <h2 className="p-6 text-xl font-semibold text-card-foreground">{card.name}</h2>
             </Link>
           ))}
