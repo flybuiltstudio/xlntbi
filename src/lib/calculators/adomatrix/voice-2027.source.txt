@@ -1,4 +1,4 @@
-/* FairConto XLNT AdóMátrix 2027 – hangvezérlés.
+/* XLNT AdóMátrix 2027 – hangvezérlés.
  * 1) parse(text): a kimondott (vagy begépelt) magyar mondatból kinyeri a kalkulátor paramétereit. Szabályalapú, szerver nélkül.
  * 2) A böngésző beszédfelismerője (Web Speech API, hu-HU) alakítja a beszédet szöveggé; a kalkulátor a szöveget nem küldi el és nem tárolja.
  */

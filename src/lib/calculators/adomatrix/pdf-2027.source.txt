@@ -1,4 +1,4 @@
-/* FairConto XLNT AdóMátrix 2027 – PDF-készítés a látogató böngészőjében.
+/* XLNT AdóMátrix 2027 – PDF-készítés a látogató böngészőjében.
  * Nincs külső könyvtár és szerveroldali szolgáltatás: az oldalakat vászonra (canvas) rajzoljuk,
  * JPEG-képként egy minimális PDF-be csomagoljuk, így az ékezetek (ő, ű) is hibátlanok.
  * Bemenet: a ui.js által összeállított, már formázott adat (doc). Kimenet: PDF Blob.

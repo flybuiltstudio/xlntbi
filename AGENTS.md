@@ -33,3 +33,4 @@
 - Security handler tests run without the Start RPC transform using the dedicated Vitest config — tests must execute real handlers, not generated RPC stubs.
 - Tax Matrix keeps immutable year-specific calculation sources and generates English string literals without altering numeric expressions; both language keys register in yearly.ts — prepared rules switch at Budapest New Year, and absent years retain the last prepared version.
 - Tax Matrix scripts register window listeners and observers through a disposable host wrapper — leaving or remounting a calculator must not retain stale print or speech callbacks.
+- Tax Matrix language navigation uses the shared header and STATIC_CALCULATORS route pairs, not an in-page switch — this keeps desktop and mobile language navigation consistent with other pages.

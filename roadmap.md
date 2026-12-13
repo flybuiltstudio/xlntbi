@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] AdóMátrix: külső márkajelzések, verziómagyarázat és külön nyelvváltó törlése; menüs HU/EN váltás, szimulált beszédadatok és gépelési tartalék ellenőrizve asztali/mobil nézetben; 32 teszt sikeres. Valódi mikrofont nem teszteltünk.
+
 - [x] XLNT AdóMátrix: FairConto 2027-es számítás és elrendezés, zöld arculat, magyar/angol oldal, katalógus/menü/nyelvváltás/sitemap, éves időzítés, PDF és mobil ellenőrzés. 32 teszt; HU/EN PDF, háromoldalas fekvő nyomtatás, oda-vissza nyelvváltás és SSR/sitemap ellenőrizve.
 
 - [x] Dashboard generátor: az öt riport egységes fájlbekérése, gombsora, HTML-előnézete és teljes nyomtatása; csak a riportot mutató teljes képernyő HU/EN, mobilon is. 29 teszt; mind az öt HU/EN export és PDF, mobil álló/fekvő nézet, valamint valódi 105 soros CSV, rendezés és mentett szűrés ellenőrizve.
