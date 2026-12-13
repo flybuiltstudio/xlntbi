@@ -1,0 +1,307 @@
+(function(root){'use strict';
+// 2027-es paraméterek
+const P={
+ min:347000,              // minimálbér (havi)
+ cap:24*347000,           // szocho felső határ: a minimálbér 24-szerese
+ oldLimit:18000000,       // régi KATA kerete
+ newLimit:22000000,       // új KATA kerete (2026. évi LXXVI. tv. 7. § (5))
+ credit:.06,              // adójóváírás mértéke munkaviszonyból származó bérre (2026. évi LXXVII. tv., 2027.01.01-től)
+ vat:.27,                 // általános áfakulcs
+ vatLimit:22000000        // alanyi adómentesség értékhatára 2027-ben
+};
+const pos=x=>Math.max(0,x), round=x=>Math.round(x);
+const HU=n=>round(n).toLocaleString('hu-HU');
+
+// Adójóváírás: havonta a minimálbérig a bér 6%-a, felette a minimálbér feletti rész 6%-ával csökken.
+// A bér egyenletes havi eloszlását feltételezzük a jogviszony hónapjaiban (alapesetben 12 hónap).
+function taxCredit(wage,months=12){const m=P.min*months;return pos(P.credit*Math.min(wage,m)-P.credit*pos(wage-m));}
+
+// Szabadon megadott kedvezmények: előbb az SZJA-t, a maradék a TB-járulékot csökkenti; a második mező a szochót / KIVA-t.
+// Visszaadja az érvényesített részeket; a fel nem használt rész a megadott és az érvényesített különbsége.
+function useDiscount(amount,first,second=0){const a=pos(amount||0),u1=Math.min(a,pos(first)),u2=Math.min(a-u1,pos(second));return [u1,u2];}
+
+// Az átalányadó negyedéves fizetési határideje: a negyedévet követő hónap 12. napja.
+const DUE=['2027. április 12.','2027. július 12.','2027. október 12.','2028. január 12.'];
+const QN=['I.','II.','III.','IV.'];
+
+function calculate(i){
+ const r=i.revenue,b=Math.min(r,i.b2bAmount!=null?i.b2bAmount:r*(i.b2b||0)/100),dis=i.status==='disabled',main=i.status==='main'||dis,kataMain=i.status==='main',ret=i.status==='retired';
+ // Rokkantsági ellátott (komplex minősítés legfeljebb 50%): a KATA-ban nem főfoglalkozású (Kevta tv. 2. § 2. f)),
+ // a Tbj. szerint viszont biztosított, a minimum járulékalap rá is vonatkozik. Szocho tv. 13. §: a saját maga után fizetett
+ // szochóból havonta legfeljebb a minimálbér kétszerese × 13% kedvezmény jár (egyéni vállalkozó, illetve munkaviszonyban a kifizető).
+ const mmk=(base,months)=>dis?round(Math.min(pos(base),2*P.min*months)*.13):0;
+ // Év közbeni kezdés: a kezdés hónapjától (1–12) számított hónapok száma.
+ const start=Math.min(12,Math.max(1,Math.round(i.start||1))),act=13-start,frac=act/12;
+ const salary=i.salary*act;
+ const dPit=pos(i.discPit||0),dSoc=pos(i.discSocial||0),hasDisc=dPit>0||dSoc>0;
+ // Költségek és áfa: az áfakörös vállalkozás az áfás költségek áfáját visszaigényli, így ott csak a nettó rész költség.
+ // Az alanyi adómentes vállalkozásnál a bruttó összeg a költség. A bevételt áfa nélkül adjuk meg; a felszámított áfa átfolyó tétel.
+ const vatForced=i.vat!=='vat'&&r>P.vatLimit, vatOn=i.vat==='vat'||vatForced;
+ const inputVat=vatOn?round(i.costVat*P.vat/(1+P.vat)):0, outputVat=vatOn?round(r*P.vat):0;
+ const costVatNet=i.costVat-inputVat, c=i.costFree+costVatNet;
+ const vat={on:vatOn,forced:vatForced,output:outputVat,input:inputVat,payable:outputVat-inputVat};
+ const fee={kata:i.feeKata,atalany:i.feeAtalany,ev:i.feeEv,kft:i.feeKft}; // éves összegek
+
+ // Helyi iparűzési adó: sávos egyszerűsített alap (2,5 / 6 / 8,5 millió), ha jogosult; különben bevétel − levonható tételek.
+ // Év közbeni kezdésnél a sávhatárokat és a sávos alapot a hónapok arányában vesszük figyelembe.
+ function hipa(retail=false){const lim=(retail?120000000:25000000)*frac;
+  return round((i.hipamode==='simple'&&r<=lim?(r<=12000000*frac?2500000:r<=18000000*frac?6000000:8500000)*frac:pos(r-i.hipaded))*i.hipa/100);}
+ function hipaStep(h,retail=false){const lim=(retail?120000000:25000000)*frac;
+  if(!i.hipa)return 'HIPA: 0 Ft (0%-os kulcs).';
+  if(i.hipamode==='simple'&&r<=lim){const b=(r<=12000000*frac?2500000:r<=18000000*frac?6000000:8500000)*frac;return `HIPA: egyszerűsített, sávos alap ${HU(b)} Ft × ${String(i.hipa).replace('.',',')}% = ${HU(h)} Ft.`;}
+  return `HIPA: (bevétel ${HU(r)} − levonható költség ${HU(i.hipaded)}) × ${String(i.hipa).replace('.',',')}% = ${HU(h)} Ft.`;}
+ const kHipa=String(i.hipa).replace('.',',')+'%';
+ function hipaF(h,retail=false){const lim=(retail?120000000:25000000)*frac;if(!i.hipa)return '0%-os kulcs';
+  if(i.hipamode==='simple'&&r<=lim){const b=(r<=12000000*frac?2500000:r<=18000000*frac?6000000:8500000)*frac;return `sávos alap ${HU(b)} × ${kHipa}`;}
+  return `(${HU(r)} bevétel − ${HU(i.hipaded)} levonható) × ${kHipa}`;}
+ // Soronkénti apró betűs képletek: a részletes táblázat minden száma alatt megjeleníthető.
+ function commonF(o){const f={costFree:'megadott összeg',
+   costVat:vatOn?`${HU(i.costVat)} bruttó − ${HU(inputVat)} levonható áfa`:`${HU(i.costVat)} bruttó (áfa nem vonható le)`,
+   admin:'megadott éves díj',hipa:hipaF(o.hipa),tax:'a fenti közterhek összege',ratio:`${HU(o.tax)} közteher / ${HU(r)} bevétel`,
+   net:`${HU(r)} − ${HU(o.costFree)} − ${HU(o.costVatNet)} − ${HU(o.admin)} − ${HU(o.tax)}`,month:`${HU(o.net)} / ${act} hó`,
+   vatOut:`${HU(r)} × 27%`,vatIn:`${HU(i.costVat)} × 27/127`,vatPay:`${HU(vat.output)} − ${HU(vat.input)}`};
+  if(o.t.disc)f.disc='a megadott kedvezményből érvényesített rész';
+  return Object.assign(f,o.f||{});}
+ function pack(name,kind,t,admin,h,notes,eligible=true,extra={}){const tax=Object.values(t).reduce((a,v)=>a+v,0)+h;const o=Object.assign({name,kind,t,admin,hipa:h,tax,net:r-c-admin-tax,notes,eligible,costFree:i.costFree,costVatNet,vat,act},extra);o.f=commonF(o);
+  if(o.steps)o.steps.push(`Nettó kihozatal: bevétel ${HU(r)} − költségek ${HU(c)} − könyvelés ${HU(admin)} − összes közteher ${HU(tax)} = ${HU(o.net)} Ft.`);return o;}
+ // Tbj. 34. § (6): vállalkozónál a családi járulékkedvezmény csak a tényleges jövedelmet (kivét, személyes közreműködői díj,
+ // átalányban megállapított jövedelem – átalánynál az adómentes részt is) terhelő TB-járulékot csökkenti; a minimum
+ // járulékalap miatti kiegészítés járulékát nem.
+ const tbCapOf=(tb,base,actual)=>Math.min(tb,round(Math.min(pos(base),pos(actual))*.185));
+ const capStep=(cap,tb,u1,given)=>given>u1&&cap<tb?[`A TB-járulékból legfeljebb ${HU(cap)} Ft kedvezmény érvényesíthető: a családi járulékkedvezmény csak a tényleges jövedelemre jutó járulékot csökkenti, a minimum járulékalap miatti kiegészítését (${HU(tb-cap)} Ft) nem (Tbj. 34. § (6)).`]:[];
+ const discStep=(u1,u2,lab1,lab2)=>(dPit||dSoc)?[`Megadott kedvezmény: SZJA/TB ${HU(dPit)} Ft, szocho/KIVA ${HU(dSoc)} Ft. Érvényesült: ${lab1} ${HU(u1)} Ft${lab2?`, ${lab2} ${HU(u2)} Ft`:''}.`]:[];
+ // Kedvezmény-összesítő a kártyához
+ const disc=(pitUsed,socUsed)=>({applicable:true,given:dPit+dSoc,pit:pitUsed,social:socUsed,used:pitUsed+socUsed,unused:pos(dPit-pitUsed)+pos(dSoc-socUsed)});
+ const noDisc={applicable:false,given:dPit+dSoc,pit:0,social:0,used:0,unused:dPit+dSoc};
+
+ // KATA – a tételes adó minden megkezdett hónapra jár, a keret a hónapok arányában (Kata tv. 7. § (2), (4)).
+ const newLimit=P.newLimit*frac, oldLimit=P.oldLimit*frac;
+ const fixed=(kataMain?100000:50000)*act, special=round(pos(r-newLimit)*.4), extra=round(pos(Math.min(b,pos(newLimit-(r-b)))*.15-fixed));
+ // Régi KATA (Kata tv.): aki 2026. december 31-én alany, 2027–2028-ban maradhat; csak főfoglalkozásúként, kifizetői bevétel nélkül.
+ // Szabadfoglalkozásúak: az Szja tv. 3. § 17. b)–f) szerint egyéni vállalkozók, de nem az Evectv. szerintiek,
+ // a KATA pedig csak az Evectv. szerinti egyéni vállalkozónak jár (Kevta tv. 2. § 1.; a régi Kata tv. is így szólt).
+ const PROF={lawyer:['Egyéni ügyvéd','e)','ügyvédi iroda'],notary:['Közjegyző','b)','közjegyzői iroda'],bailiff:['Önálló bírósági végrehajtó','c)','végrehajtói iroda'],patent:['Egyéni szabadalmi ügyvivő','d)','szabadalmi ügyvivői iroda'],vet:['Szolgáltató állatorvos','f)',null]}[i.profession]||null;
+ const profWhy=PROF?`${PROF[0]}ként nem választható: az Szja tv. 3. § 17. ${PROF[1]} pontja szerint egyéni vállalkozó, de nem az Evectv. szerinti, a KATA pedig csak annak jár (Kevta tv. 2. § 1. pont).`:'';
+ const oldOK=kataMain&&b===0&&!i.excluded&&!PROF;
+ const oldWhy=PROF?profWhy:!kataMain?'Csak főfoglalkozású kisadózó alkalmazhatja.':b>0?'Cégtől, kifizetőtől származó bevétel mellett nem alkalmazható.':'A megadott kizáró ok miatt nem alkalmazható.';
+ // Koncentráció: csak cégtől származó bevétel mellett értelmezhető; a megadott arány legfeljebb a kifizetői bevétel aránya lehet.
+ const concentration=b>0&&r>0&&Math.min(i.largest||0,b/r*100)>=50;
+ const rows=[
+  pack('Régi KATA','kata',{fixed:75000*act,special:round(pos(r-oldLimit)*.4)},fee.kata,hipa(),oldOK?'Havi 75 000 Ft, 18 millió Ft-os keret. Feltétel: 2026. december 31-én fennálló jelenlegi KATA (a választás határideje 2026. november 30. volt).':oldWhy,oldOK,{benefit:kataMain?161000:null,disc:noDisc,f:{fixed:`${act} hó × 75 000`,special:r>oldLimit?`(${HU(r)} − ${HU(oldLimit)} keret) × 40%`:`a bevétel a ${HU(oldLimit)} Ft-os kereten belül`,benefit:'fix összeg (Kata tv.)'},steps:[
+   `Tételes adó: ${act} hónap × 75 000 = ${HU(75000*act)} Ft.`,
+   `Keret: 18 000 000 × ${act}/12 = ${HU(oldLimit)} Ft; a keret feletti bevétel ${HU(pos(r-oldLimit))} Ft × 40% = ${HU(round(pos(r-oldLimit)*.4))} Ft különadó.`,
+   hipaStep(hipa()),(dPit||dSoc)?'Kedvezmény KATA mellett nem érvényesíthető.':''].filter(Boolean)}),
+  pack('Új KATA','kata',{fixed,special,extra},fee.kata,hipa(),PROF?profWhy:(kataMain?'':'Nem főfoglalkozásúként nem biztosított.'),!i.excluded&&!PROF,
+   Object.assign({benefit:kataMain?317000:null,disc:noDisc,f:{fixed:`${act} hó × ${HU(kataMain?100000:50000)}`,special:r>newLimit?`(${HU(r)} − ${HU(newLimit)} keret) × 40%`:`a bevétel a ${HU(newLimit)} Ft-os kereten belül`,extra:`${HU(Math.min(b,pos(newLimit-(r-b))))} kifizetői bevétel × 15% − ${HU(fixed)} tételes adó`,benefit:'fix összeg (Kata tv.)'},steps:[
+   `Tételes adó: ${act} hónap × ${HU(kataMain?100000:50000)} = ${HU(fixed)} Ft (${kataMain?'főfoglalkozású':'nem főfoglalkozású'}).`,
+   `Keret: 22 000 000 × ${act}/12 = ${HU(newLimit)} Ft; a keret feletti bevétel ${HU(pos(r-newLimit))} Ft × 40% = ${HU(special)} Ft különadó.`,
+   `Kiegészítő adó: a kifizetőtől származó bevételből a keretbe eső rész (a magánszemélytől származó ${HU(r-b)} Ft előbb tölti a keretet) ${HU(Math.min(b,pos(newLimit-(r-b))))} Ft × 15% = ${HU(round(Math.min(b,pos(newLimit-(r-b)))*.15))} Ft, ebből levonva a tételes adót (${HU(fixed)} Ft) = ${HU(extra)} Ft.`,
+   hipaStep(hipa()),(dPit||dSoc)?'Kedvezmény KATA mellett nem érvényesíthető.':''].filter(Boolean)},concentration?{noWin:true,warn:'Egy kifizetőtől származik a bevétel legalább 50%-a: az alanyiság az év végén megszűnik, a következő évben nem tartható fenn.'}:{}))
+ ];
+
+ // Átalányadó – negyedéves, az év elejétől halmozott járulékalap (Tbj.):
+ // a negyedév végéig halmozott adóköteles jövedelem, csökkentve a korábbi negyedévekben járulékalapként figyelembe vett összeggel,
+ // főfoglalkozásúnál a működés minden hónapjára legalább a minimálbér / garantált bérminimum.
+ // Az adómentes rész (az éves minimálbér fele) a halmozott jövedelemből fogy el, év közbeni kezdésnél sem arányosítjuk.
+ const months=Array.isArray(i.months)&&i.months.length===12?i.months.map((v,k)=>k<start-1?0:v):Array.from({length:12},(_,k)=>k<start-1?0:r/act);
+ const keep=1-i.ratio/100, income=r*keep, free=P.min*6, taxable=pos(income-free);
+ const quarters=[];let base=0,cumRev=0,cumPitBase=0;
+ for(let q=0;q<4;q++){
+  const rev=months.slice(q*3,q*3+3).reduce((a,v)=>a+v,0);cumRev+=rev;
+  const activeM=[0,1,2].filter(k=>q*3+k>=start-1).length;
+  const cumIncome=cumRev*keep, cumTaxable=pos(cumIncome-free);
+  const own=pos(cumTaxable-base), minBase=main?i.minimum*activeM:0;
+  const qBase=ret?0:Math.max(minBase,own);
+  base+=qBase;
+  const pitBase=cumTaxable-cumPitBase;cumPitBase=cumTaxable;
+  quarters.push({rev,cumIncome,cumTaxable,base:qBase,own,minBase,topUp:ret?0:pos(minBase-own),activeM,mmk:ret?0:mmk(qBase,activeM),pit:round(pitBase*.15),due:DUE[q]});
+ }
+ const extraBase=pos(base-taxable);
+ {
+  const mmkA=quarters.reduce((a,q)=>a+q.mmk,0);
+  const pit=round(taxable*.15),tb=ret?0:round(base*.185),social=ret?0:round(base*.13)-mmkA;
+  const tbCap=tbCapOf(tb,base,income);
+  const [uPit,uTb]=useDiscount(dPit,pit,tbCap),[uSoc]=useDiscount(dSoc,social);
+  const t={pit,tb,social};if(uPit+uTb+uSoc>0)t.disc=-(uPit+uTb+uSoc);
+  // Negyedéves fizetési naptár: a kedvezményt a negyedévek adójának arányában osztjuk el, így az összeg egyezik az éves értékkel.
+  const share=(used,tot,part)=>tot?used*part/tot:0;
+  quarters.forEach(q=>{q.tb=ret?0:round(q.base*.185);q.social=ret?0:round(q.base*.13)-q.mmk;
+   q.pitPay=round(pos(q.pit-share(uPit,pit,q.pit)));q.tbPay=round(pos(q.tb-share(uTb,tb,q.tb)));q.socPay=round(pos(q.social-share(uSoc,social,q.social)));
+   q.pay=q.pitPay+q.tbPay+q.socPay;});
+  // Figyelmeztetések a negyedéves számításhoz
+  const warnings=[];
+  const qFree=quarters.findIndex(q=>q.cumIncome>free);
+  if(qFree<0)warnings.push({level:'info',text:`Az adómentes rész (${HU(free)} Ft) az év végéig nem fogy el, ezért SZJA nem keletkezik.`});
+  else warnings.push({level:'info',text:`Az adómentes rész (${HU(free)} Ft) a(z) ${QN[qFree]} negyedévben elfogy, onnantól SZJA-t is kell fizetni.`});
+  const tops=ret?[]:quarters.map((q,k)=>q.topUp>0?`${QN[k]} (${HU(q.topUp)} Ft)`:null).filter(Boolean);
+  if(tops.length){
+   if(extraBase>0)warnings.push({level:'warn',text:`A minimum járulékalap miatt ezekben a negyedévekben a jövedelemnél magasabb alap után fizetsz járulékot: ${tops.join(', ')}. Év végére ebből ${HU(extraBase)} Ft többletalap marad`+(taxable<quarters.reduce((a,q)=>a+q.minBase,0)?', mert az éves adóköteles jövedelem sem éri el a minimum járulékalapot.':', mert a későbbi negyedévek jövedelme nem fedezi. Egyenletesebb bevétellel ez csökkenthető.')});
+   else warnings.push({level:'info',text:`A minimum járulékalap miatt ezekben a negyedévekben előre fizetsz járulékot: ${tops.join(', ')}. Ez a későbbi negyedévek jövedelmébe beszámít, így év végére nem keletkezik többletjárulék.`});
+  }
+  if(dis){
+   warnings.push({level:'info',text:`Rokkantsági ellátottként a szochóból a Szocho tv. 13. § szerinti kedvezmény jár: havonta legfeljebb 2 × ${HU(P.min)} Ft alap × 13%. Év végéig ${HU(mmkA)} Ft.`});
+   warnings.push({level:'warn',text:'Ellenőrizd a rokkantsági ellátás kereseti korlátját (Mmtv.): ha a keresőtevékenység jövedelme három egymást követő hónapban meghaladja a minimálbér 150%-át, az ellátás megszűnhet. A kalkulátor ezt nem vizsgálja.'});
+  }
+  const limit=P.min*12*(i.ratio===90?50:10)*frac;
+  if(r>limit)warnings.push({level:'warn',text:`A bevétel meghaladja az átalányadó ${HU(limit)} Ft-os értékhatárát${act<12?' (a működés hónapjaival arányosan)':''}: átalányadó nem választható.`});
+  rows.push(pack('Átalányadó','atalany',t,fee.atalany,hipa(i.ratio===90),
+   `Adóköteles átalányjövedelem: ${HU(taxable)} Ft.`+(extraBase>0&&!ret?` A minimum járulékalap miatt ${HU(extraBase)} Ft-tal magasabb a járulékalap.`:''),
+   r<=limit,{quarters,base,income,free,months,start,warnings,benefit:ret?null:base/act,disc:disc(uPit+uTb,uSoc),bases:{inc:income,pitBase:taxable,jb:ret?null:base},f:{b_inc:`${HU(r)} × (100% − ${i.ratio}% költséghányad)`,b_pitBase:`${HU(income)} − ${HU(free)} adómentes rész`,b_jb:quarters.map((q,k)=>`${QN[k]} ${HU(q.base)}${q.topUp>0?' (min.)':''}`).join(' + '),pit:`(${HU(income)} jövedelem − ${HU(free)} adómentes) × 15%`,tb:`${HU(base)} járulékalap × 18,5%`,social:`${HU(base)} járulékalap × 13%`+(mmkA?` − ${HU(mmkA)} kedvezmény (Szocho tv. 13. §)`:''),hipa:hipaF(hipa(i.ratio===90),i.ratio===90),benefit:`${HU(base)} járulékalap / ${act} hó`},steps:[
+   `Átalányban megállapított jövedelem: bevétel ${HU(r)} × (100% − ${i.ratio}% költséghányad) = ${HU(income)} Ft.`,
+   `Adómentes rész: az éves minimálbér fele, 6 × ${HU(P.min)} = ${HU(free)} Ft. Erre sem SZJA, sem járulék, sem szocho nem jár.`,
+   `Adóköteles jövedelem: ${HU(income)} − ${HU(free)} = ${HU(taxable)} Ft; SZJA 15% = ${HU(pit)} Ft.`,
+   ...(ret?['Saját jogú nyugdíjasként TB-járulék és szocho nincs.']:[
+    `Járulékalap negyedévente, az év elejétől halmozva: a halmozott adóköteles jövedelemből a korábban már figyelembe vett alap levonva, ${main?`de negyedévente legalább ${HU(i.minimum)} Ft × a működés hónapjai (minimum járulékalap)`:'minimum nélkül (nem főfoglalkozású)'}: `+quarters.map((q,k)=>`${QN[k]} ${HU(q.base)}${q.topUp>0?' (minimum)':''}`).join(', ')+` = ${HU(base)} Ft.`,
+    main?`A minimum alsó határ, nem pótlólagos teher: évente legalább ${HU(i.minimum*act)} Ft járulékalap (havi ${HU(i.minimum)} Ft × 31,5% = ${HU(i.minimum*.315)} Ft havi TB + szocho). Itt a számított alap ${HU(base)} Ft${extraBase>0?`, ebből ${HU(extraBase)} Ft a minimum miatti többlet`:base>i.minimum*act?', a minimumnál magasabb, ezért nincs pótlás':''}.`:'',
+    `TB-járulék: ${HU(base)} × 18,5% = ${HU(tb)} Ft; szocho: ${HU(base)} × 13% = ${HU(social)} Ft (együtt havonta ${HU((tb+social)/act)} Ft).`]).filter(Boolean),
+   hipaStep(hipa(i.ratio===90),i.ratio===90),...discStep(uPit+uTb,uSoc,'SZJA/TB','szocho'),...capStep(tbCap,tb,uPit+uTb,dPit)]}));
+ }
+
+ // Vállalkozói SZJA, TAO és KIVA
+ function business(kind){
+  const ev=kind==='ev',kiva=kind==='kiva',employee=!ev&&i.member==='employee';
+  const admin=ev?fee.ev:fee.kft;
+  // Járulékalap: főfoglalkozású egyéni vagy társas vállalkozónál legalább a minimálbér / garantált bérminimum;
+  // munkaviszonyban a tényleges bér, de legalább a minimálbér 30%-a.
+  const sb=employee?(ret?salary:Math.max(salary,P.min*act*.3)):main?Math.max(salary,i.minimum*act):salary;
+  const credit=employee?round(Math.min(salary*.15,taxCredit(salary,act))):0;
+  const pit0=round(salary*.15)-credit;
+  const tb=ret?0:round(sb*.185);
+  const mk=ret||kiva||!(ev||employee)?0:mmk(sb,act);
+  const employer=ret?0:round(sb*(kiva?.10:.13))-mk;
+  const tbCap=tbCapOf(tb,sb,salary);
+  const [uPit,uTb]=useDiscount(dPit,pit0,tbCap);
+  // Szocho-kedvezmény: a vállalkozó / a bér utáni szochót csökkenti, a megtakarítás a nyereséget növeli (TAO, vállalkozói SZJA).
+  const uSoc=kiva?0:useDiscount(dSoc,employer)[0];
+  // Szocho felső határ: a ténylegesen megszerzett, összevont adóalapba tartozó jövedelem számít bele (nem a minimum járulékalap).
+  const capLeft=pos(P.cap-salary-i.other);
+  // Nyugdíjas munkavállaló (pl. családtag): a bére költség, csak 15% SZJA terheli (adójóváírással), TB, szocho és KIVA nincs.
+  // A nettó bére a háztartásnál marad, ezért a kihozatal része.
+  const pens=i.pensioner||0, pensPit=pens?round(pens*.15-Math.min(pens*.15,taxCredit(pens))):0;
+
+  function settle(h){
+   const profit=r-c-admin-h-salary-(employer-uSoc)-pens, base=pos(profit);
+   let corporate,dividend;
+   if(kiva){dividend=base/1.1;corporate=round(base-dividend);}else{corporate=round(base*.09);dividend=pos(base-corporate);}
+   return {profit,corporate,dividend};
+  }
+  let h=hipa(), s=settle(h), hipaNote='';
+  if(kiva){ // KIVA-alanynál a HIPA alapja választhatóan a KIVA-alap 1,2-szerese – a kisebbiket vesszük
+   for(let k=0;k<4;k++){const kivaWage=ret?0:sb;const alt=round((kivaWage+s.dividend)*1.2*i.hipa/100);const nh=Math.min(hipa(),alt);if(nh===h)break;h=nh;s=settle(h);}
+   if(h<hipa())hipaNote=' HIPA a KIVA-alap 1,2-szereséből.';
+  }
+  // KIVA-kedvezmény: a fizetendő KIVA-t csökkenti; a megtakarítás osztalékként kerül kifizetésre.
+  let uKiva=0;
+  if(kiva){uKiva=useDiscount(dSoc,s.corporate+employer)[0];s.dividend+=uKiva;}
+  const dp=round(s.dividend*.15), ds=round(Math.min(s.dividend,capLeft)*.13);
+  const t={pit:pit0,tb,social:kiva?0:employer,ppit:pensPit,profit:s.corporate+(kiva?employer:0),dp,ds};
+  const used=uPit+uTb+uSoc+uKiva;if(used>0)t.disc=-used;
+  const name=ev?'Vállalkozói SZJA':kiva?'KIVA – Kft.':'TAO – Kft.';
+  let note=s.profit<0?'A kivét és a költségek meghaladják a bevételt.':'Teljes eredménykivét osztalékként.';
+  if(employee)note+=` A tag munkaviszonyban; adójóváírás: ${HU(credit)} Ft.`;
+  if(pens)note+=` Nyugdíjas munkavállaló bére: ${HU(pens)} Ft, ennek nettója a kihozatal része.`;
+  const steps=[
+   `Kivét / bér: ${act} hónap × ${HU(i.salary)} = ${HU(salary)} Ft; SZJA 15% = ${HU(round(salary*.15))} Ft${credit?` − adójóváírás ${HU(credit)} Ft = ${HU(pit0)} Ft`:''}.`,
+   ret?'Saját jogú nyugdíjasként TB-járulék és szocho nincs.':`Járulékalap: ${employee?'a bér, de legalább a minimálbér 30%-a':main?'a kivét, de főfoglalkozásúnál legalább a minimum járulékalap':'a kivét'} = ${HU(sb)} Ft; TB 18,5% = ${HU(tb)} Ft; ${kiva?'KIVA 10%':'szocho 13%'} = ${HU(employer)} Ft.`,
+   ...(pens?[`Nyugdíjas munkavállaló bére: ${HU(pens)} Ft; SZJA 15% adójóváírással = ${HU(pensPit)} Ft.`]:[]),
+   `Nyereség: bevétel ${HU(r)} − költségek ${HU(c)} − könyvelés ${HU(admin)} − HIPA ${HU(h)} − bér ${HU(salary)} − ${kiva?'bér utáni KIVA':'szocho'} ${HU(employer-uSoc)}${pens?` − nyugdíjas bére ${HU(pens)}`:''} = ${HU(s.profit)} Ft.`,
+   kiva?`KIVA: a nyereség teljes kifizetésénél az osztalék = nyereség / 1,1 = ${HU(s.dividend-uKiva)} Ft; KIVA = ${HU(s.corporate)} Ft (a bér utáni ${HU(employer)} Ft-tal együtt ${HU(s.corporate+employer)} Ft).`
+       :`${ev?'Vállalkozói SZJA':'Társasági adó'}: ${HU(pos(s.profit))} × 9% = ${HU(s.corporate)} Ft; kivehető ${ev?'vállalkozói osztalékalap':'osztalék'}: ${HU(s.dividend)} Ft.`,
+   `Osztalék SZJA: ${HU(s.dividend)} × 15% = ${HU(dp)} Ft; osztalék szocho 13% csak a 24 × minimálbér (${HU(P.cap)} Ft) plafonig, a bér és a más jövedelem után maradó ${HU(capLeft)} Ft-ra: ${HU(ds)} Ft.`,
+   hipaStep(hipa())+(hipaNote?' KIVA-alanyként a KIVA-alap 1,2-szerese a kisebb, ezért azzal számol.':''),
+   ...discStep(uPit+uTb,uSoc+uKiva,'SZJA/TB',kiva?'KIVA':'szocho'),...capStep(tbCap,tb,uPit+uTb,dPit)];
+  const bases={pitBase:salary,jb:ret?null:sb,profit:s.profit,dividend:s.dividend};
+  const f={b_pitBase:`${act} hó × ${HU(i.salary)} kivét / bér`,
+   b_jb:employee?`max(${HU(salary)} bér; ${HU(P.min*act*.3)} = minimálbér 30%-a)`:main?`max(${HU(salary)} kivét; ${HU(i.minimum*act)} minimum)`:`${HU(salary)} kivét`,
+   b_profit:`${HU(r)} − ${HU(c)} költség − ${HU(admin)} könyvelés − ${HU(h)} HIPA − ${HU(salary)} bér − ${HU(employer-uSoc)} ${kiva?'KIVA':'szocho'}${pens?` − ${HU(pens)} nyugdíjas bére`:''}`,
+   b_dividend:kiva?`${HU(pos(s.profit))} nyereség / 1,1${uKiva?` + ${HU(uKiva)} KIVA-kedvezmény`:''}`:`${HU(pos(s.profit))} nyereség − ${HU(s.corporate)} ${ev?'vállalkozói SZJA':'társasági adó'}`,
+   pit:`${HU(salary)} kivét × 15%`+(credit?` − ${HU(credit)} adójóváírás`:''),tb:`${HU(sb)} járulékalap × 18,5%`,
+   profit:kiva?`(${HU(pos(s.profit))} − ${HU(pos(s.profit))} / 1,1) + ${HU(employer)} bér utáni KIVA`:`${HU(pos(s.profit))} nyereség × 9%`,
+   dp:`${HU(s.dividend)} ${ev?'osztalékalap':'osztalék'} × 15%`,ds:`min(${HU(s.dividend)}; ${HU(capLeft)} plafon) × 13%`,
+   benefit:`${HU(sb)} járulékalap / ${act} hó`,hipa:hipaNote?`(${HU(ret?0:sb)} + ${HU(s.dividend-uKiva)}) × 1,2 × ${kHipa}`:hipaF(h)};
+  if(!kiva)f.social=`${HU(sb)} járulékalap × 13%`+(mk?` − ${HU(mk)} kedvezmény (Szocho tv. 13. §)`:'');
+  if(mk)steps.splice(2,0,`Megváltozott munkaképességű ${ev?'egyéni vállalkozó saját maga után':'munkavállaló után a kifizető'} szocho-kedvezményt érvényesít (Szocho tv. 13. §): legfeljebb havi 2 × ${HU(P.min)} Ft × 13% = ${HU(mk)} Ft.`);
+  if(!ev&&PROF&&PROF[2])steps.unshift(`${PROF[0]} társas formában ${PROF[2]}ban működhet (Kft.-ben nem); ${/^[aáeéiíoóöőuúüű]/.test(PROF[2])?'az':'a'} ${PROF[2]} TAO- és KIVA-alany is lehet (Katv. 16. § (1)), a számítás a Kft.-vel azonos.`);
+  if(dis&&!ev&&!employee&&!kiva)steps.splice(2,0,'Társas vállalkozó Kft.-tagnál a megváltozott munkaképességű szocho-kedvezmény nem jár; munkaviszonyban (Haladó beállítások) igen.');
+  if(pens)f.ppit=`${HU(pens)} × 15% − adójóváírás`;
+  return pack(name,kind,t,admin,h,note+hipaNote,true,{credit,benefit:ret?null:sb/act,disc:disc(uPit+uTb,uSoc+uKiva),steps,f,bases});
+ }
+ rows.push(business('ev'),business('tao'),business('kiva'));
+
+ // EKHO – a munkavállalói EKHO főszabálya: a bér (kivét) általános szabályok szerint adózik, a fennmaradó rész után
+ // csak a magánszemély fizet 15% EKHO-t (nyugdíjasnál 9,5%); kifizetőt terhelő EKHO 2023. augusztus 1. óta nincs.
+ // Feltétel: Ekho tv. szerinti tevékenység, évi 60 millió Ft-os keret, amely arányosan kisebb, ha az általános szabályok
+ // szerint adózó jövedelem nem éri el az éves minimálbért.
+ {
+  const employee=i.member==='employee';
+  const sb=employee?(ret?salary:Math.max(salary,P.min*act*.3)):main?Math.max(salary,i.minimum*act):salary;
+  const credit=employee?round(Math.min(salary*.15,taxCredit(salary,act))):0;
+  const mkE=ret?0:mmk(sb,act),social=ret?0:round(sb*.13)-mkE, tb=ret?0:round(sb*.185), pit=round(salary*.15)-credit;
+  const tbCap=tbCapOf(tb,sb,salary);
+  const [uPit,uTb]=useDiscount(dPit,pit,tbCap),[uSoc]=useDiscount(dSoc,social);
+  const ekhoBase=pos(r-salary-(social-uSoc)), ekho=round(ekhoBase*(ret?.095:.15));
+  const limit=60000000*Math.min(1,salary/(P.min*12));
+  const ok=i.ekhoOk==='yes'||i.ekhoOk===true, overLimit=ekhoBase>limit;
+  const t={pit,tb,social,ekho};const used=uPit+uTb+uSoc;if(used>0)t.disc=-used;
+  const o=pack('EKHO','ekho',t,i.feeEkho,0,PROF?`${PROF[0]}ként nem választható: az EKHO csak az Ekho tv. 3. §-ában felsorolt (főleg művészeti, sajtó- és sport-) foglalkozásokra vonatkozik.`:`EKHO-alap: ${HU(ekhoBase)} Ft.`,!PROF,{benefit:ret?null:sb/act,benefitNote:'a bér után; az EKHO-alap az ellátásokba eltérően számít',disc:disc(uPit+uTb,uSoc),bases:{pitBase:salary,jb:ret?null:sb,ekhoBase},f:{b_pitBase:`${HU(salary)} kivét / bér`,b_jb:main&&!employee?`max(${HU(salary)}; ${HU(i.minimum*act)} minimum)`:`${HU(sb)}`,b_ekhoBase:`${HU(r)} − ${HU(salary)} kivét − ${HU(social-uSoc)} szocho`,pit:`${HU(salary)} kivét × 15%`+(credit?` − ${HU(credit)} adójóváírás`:''),tb:`${HU(sb)} × 18,5%`,social:`${HU(sb)} × 13%`+(mkE?` − ${HU(mkE)} kedvezmény (Szocho tv. 13. §)`:''),ekho:`(${HU(r)} − ${HU(salary)} − ${HU(social-uSoc)}) × ${ret?'9,5%':'15%'}`,benefit:`${HU(sb)} járulékalap / ${act} hó`,hipa:'EKHO-nál nem számolt'},steps:[
+   `Általános szabályok szerint adózó kivét / bér: ${HU(salary)} Ft; SZJA 15% = ${HU(pit)} Ft${credit?` (adójóváírással)`:''}${ret?'':`; járulékalap ${HU(sb)} Ft: TB 18,5% = ${HU(tb)} Ft, szocho 13% = ${HU(social)} Ft`}.`,
+   `EKHO-alap: bevétel ${HU(r)} − kivét ${HU(salary)} − szocho ${HU(social-uSoc)} = ${HU(ekhoBase)} Ft; EKHO ${ret?'9,5%':'15%'} = ${HU(ekho)} Ft (kifizetőt terhelő EKHO 2023. augusztus 1. óta nincs).`,
+   `EKHO-keret: évi 60 000 000 Ft, arányosan kisebb, ha az általános szabályok szerint adózó jövedelem nem éri el az éves minimálbért: ${HU(limit)} Ft.`,
+   'Költség: csak az áfamentes költség és a bérszámfejtés; az áfás költséget és a HIPA-t ebben az oszlopban nem számolja.',
+   ...discStep(uPit+uTb,uSoc,'SZJA/TB','szocho'),...capStep(tbCap,tb,uPit+uTb,dPit)]});
+  o.costVatNet=0;o.vat={on:false,forced:vat.forced,output:0,input:0,payable:0};o.net=r-i.costFree-i.feeEkho-o.tax;
+  o.f.costVat='EKHO-nál nem számolt';o.f.net=`${HU(r)} − ${HU(i.costFree)} − ${HU(i.feeEkho)} bérszámfejtés − ${HU(o.tax)}`;o.f.month=`${HU(o.net)} / ${act} hó`;o.f.admin='bérszámfejtési díj';
+  o.steps[o.steps.length-1]=`Nettó kihozatal: bevétel ${HU(r)} − áfamentes költség ${HU(i.costFree)} − bérszámfejtés ${HU(i.feeEkho)} − összes közteher ${HU(o.tax)} = ${HU(o.net)} Ft.`;
+  if(overLimit){o.eligible=false;o.notes=`Az EKHO-alap (${HU(ekhoBase)} Ft) meghaladja a ${HU(limit)} Ft-os éves keretet.`;}
+  else if(!ok){o.noWin=true;o.warn='Csak az Ekho tv. szerinti tevékenységeknél (pl. művészeti, újságírói) választható – a „Haladó beállítások” alatt jelölhető.';}
+  rows.push(o);
+ }
+
+ // Munkaviszony – viszonyítási alap: a bevétel munkáltatói bérköltségként, ebből a bruttó bér és a nettó.
+ // Szocho-kedvezménynél ugyanabból a bérköltségből nagyobb bruttó bér fizethető.
+ {
+  const costs=i.costFree, budget=pos(r-costs), rate=ret?0:.13;
+  let gross=budget/(1+rate),uSoc=0;
+  if(rate&&dSoc>0){uSoc=Math.min(dSoc,rate*budget);gross=(budget+uSoc)/(1+rate);}
+  // Megváltozott munkaképességű munkavállaló után a kifizetőt is megilleti a szocho-kedvezmény (Szocho tv. 13. §).
+  let mkB=0;if(rate&&dis)for(let k=0;k<6;k++){mkB=.13*Math.min(gross,2*P.min*act);gross=(budget+uSoc+mkB)/(1+rate);}
+  mkB=round(mkB);
+  const social=ret?0:round(gross*rate)-mkB, tb=ret?0:round(gross*.185);
+  const credit=round(Math.min(gross*.15,taxCredit(gross,act))), pit=round(gross*.15)-credit;
+  const [uPit,uTb]=useDiscount(dPit,pit,tb);
+  const t={pit,tb,social};const used=uPit+uTb+round(uSoc);if(used>0)t.disc=-used;
+  const tax=Object.values(t).reduce((a,v)=>a+v,0);
+  rows.push({name:'Munkaviszony',kind:'employee',t,admin:0,hipa:0,tax,net:r-costs-tax,eligible:true,benchmark:true,benefit:ret?null:gross/act,act,
+   costFree:costs,costVatNet:0,vat:{on:false,forced:vat.forced,output:0,input:0,payable:0},disc:disc(uPit+uTb,round(uSoc)),
+   bases:{pitBase:gross,jb:ret?null:gross},
+   f:{b_pitBase:`(${HU(r)} − ${HU(costs)}${uSoc+mkB?` + ${HU(uSoc+mkB)} kedvezmény`:''}) / ${rate?'1,13':'1'} = bruttó bér`,b_jb:'a bruttó bér',costFree:'megadott összeg',costVat:'munkaviszonynál nincs',admin:'munkaviszonynál nincs',hipa:'munkaviszonynál nincs',
+    pit:`${HU(gross)} bruttó × 15% − ${HU(credit)} adójóváírás`,tb:`${HU(gross)} bruttó × 18,5%`,social:`${HU(gross)} bruttó × 13%`+(mkB?` − ${HU(mkB)} kedvezmény (Szocho tv. 13. §)`:'')+(uSoc?` − kedvezmény`:''),
+    tax:'a fenti közterhek összege',ratio:`${HU(tax)} / ${HU(r)}`,net:`${HU(r)} − ${HU(costs)} − ${HU(tax)}`,month:`${HU(r-costs-tax)} / ${act} hó`,
+    benefit:`${HU(gross)} bruttó / ${act} hó`,disc:'a megadott kedvezményből érvényesített rész'},
+   notes:`Ugyanekkora munkáltatói bérköltségből havi ${HU(gross/act)} Ft bruttó bér; adójóváírás: ${HU(credit)} Ft.`,steps:[
+   `Munkáltatói bérköltség: bevétel ${HU(r)} − áfamentes költség ${HU(costs)} = ${HU(budget)} Ft.`,
+   `Bruttó bér: ${HU(budget)}${rate?` / 1,13${uSoc||mkB?` (szocho-kedvezménnyel: (${HU(budget)} + ${HU(uSoc+mkB)}) / 1,13)`:''}`:''} = ${HU(gross)} Ft (havonta ${HU(gross/act)} Ft); szocho 13% = ${HU(social)} Ft${mkB?` (a Szocho tv. 13. § szerinti ${HU(mkB)} Ft kedvezmény után)`:''}.`,
+   ret?'Saját jogú nyugdíjasként TB-járulék és szocho nincs.':`TB-járulék: ${HU(gross)} × 18,5% = ${HU(tb)} Ft.`,
+   `SZJA: ${HU(gross)} × 15% = ${HU(round(gross*.15))} Ft − adójóváírás ${HU(credit)} Ft = ${HU(pit)} Ft. Adójóváírás: a minimálbérig a bér 6%-a, a minimálbér feletti rész 6%-ával csökkentve.`,
+   ...discStep(uPit+uTb,round(uSoc),'SZJA/TB','szocho'),
+   `Nettó bér: bevétel ${HU(r)} − áfamentes költség ${HU(costs)} − összes közteher ${HU(tax)} = ${HU(r-costs-tax)} Ft.`]});
+ }
+ return rows;
+}
+// Megjelenítés: a kiválasztott formák közül a választhatók, a legjobb (viszonyítási alap és figyelmeztetett forma nélkül),
+// valamint a táblázat oszlopai – ha a régi és az új KATA is választható, csak a kedvezőbb kerül a táblázatba.
+function summarize(rows,shown){
+ const visible=shown?rows.filter(x=>shown.includes(x.name)):rows;
+ const valid=visible.filter(x=>x.eligible);
+ const forms=valid.filter(x=>!x.benchmark&&!x.noWin);
+ const best=forms.length?forms.reduce((a,b)=>a.net>=b.net?a:b):null;
+ const katas=valid.filter(x=>x.kind==='kata');
+ let cols=valid,keptKata=null;
+ if(katas.length>1){keptKata=katas.reduce((a,c)=>a.net>=c.net?a:c);cols=valid.filter(x=>x.kind!=='kata'||x===keptKata);}
+ // Rangsor: választható formák nettó szerint csökkenőben; a viszonyítási alap a végén. Különbség a legjobbtól.
+ const rank=[...valid].sort((a,b)=>(a.benchmark-b.benchmark)||(b.net-a.net)).map(x=>({row:x,diff:best?x.net-best.net:0}));
+ return {visible,valid,best,cols,keptKata,rank,hidden:visible.filter(x=>!x.eligible).map(x=>x.name)};
+}
+const api={calculate,summarize,taxCredit,P};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.XLNTMatrixEngine=api;
+})(typeof window!=='undefined'?window:globalThis);

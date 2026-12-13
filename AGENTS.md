@@ -31,3 +31,5 @@
 - Checkout returns use exact shop origins, and payment summaries require stored session/environment matches before provider calls — this prevents cross-shop redirects and unrelated lookups.
 - Download grants are consumed conditionally and files are streamed through the app, never redirected to storage — revocation and limits remain enforceable.
 - Security handler tests run without the Start RPC transform using the dedicated Vitest config — tests must execute real handlers, not generated RPC stubs.
+- Tax Matrix keeps immutable year-specific calculation sources and generates English string literals without altering numeric expressions; both language keys register in yearly.ts — prepared rules switch at Budapest New Year, and absent years retain the last prepared version.
+- Tax Matrix scripts register window listeners and observers through a disposable host wrapper — leaving or remounting a calculator must not retain stale print or speech callbacks.

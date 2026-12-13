@@ -1,4 +1,5 @@
 import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
+import { TaxMatrixCardArtwork } from "@/components/TaxMatrixCardArtwork";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import invoiceDatesImg from "@/assets/kalkulator-invoice-dates.jpg";
 import salaryTestImg from "@/assets/kalkulator-salary-test.jpg";
@@ -47,7 +48,7 @@ function EnglishCalculators() {
               to={card.path}
               className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary"
             >
-              <img
+              {card.key === "adomatrix" ? <TaxMatrixCardArtwork /> : <img
                 src={
                   card.kind === "static"
                     ? staticImages[card.key]
@@ -63,7 +64,7 @@ function EnglishCalculators() {
                   img.src = fallbackImg;
                 }}
                 className="h-56 w-full object-cover"
-              />
+              />}
               <h2 className="p-6 text-xl font-semibold text-card-foreground">{card.name}</h2>
             </Link>
           ))}

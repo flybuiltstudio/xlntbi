@@ -1,0 +1,207 @@
+/* FairConto XLNT AdóMátrix 2027 – PDF-készítés a látogató böngészőjében.
+ * Nincs külső könyvtár és szerveroldali szolgáltatás: az oldalakat vászonra (canvas) rajzoljuk,
+ * JPEG-képként egy minimális PDF-be csomagoljuk, így az ékezetek (ő, ű) is hibátlanok.
+ * Bemenet: a ui.js által összeállított, már formázott adat (doc). Kimenet: PDF Blob.
+ */
+(function(root){'use strict';
+const K=2.5;                                  // pt → képpont szorzó (kb. 180 dpi)
+const FONT='-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const C={fc:'#216346',dark:'#164c35',text:'#164c35',muted:'#54637b',line:'#d4e5da',soft:'#f4f8f5',best:'#edf6f0',total:'#e0f0e5',
+         zebra:'#f4f8f5',red:'#d93025',green:'#1d8a4b',greenSoft:'#e6f6ec',amber:'#6b4a0c',amberSoft:'#fff6e5',track:'#d4e5da',na:'#7d4250'};
+const M=36;                                   // margó (pt)
+
+function page(w,h){
+ const cv=document.createElement('canvas');cv.width=Math.round(w*K);cv.height=Math.round(h*K);
+ const x=cv.getContext('2d');x.scale(K,K);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.textBaseline='alphabetic';
+ return {cv,x,w,h};
+}
+const font=(x,size,weight)=>{x.font=`${weight||400} ${size}px ${FONT}`;};
+function text(x,s,px,py,o){o=o||{};font(x,o.size||10,o.weight);x.fillStyle=o.color||C.text;x.textAlign=o.align||'left';x.fillText(s,px,py);x.textAlign='left';}
+function wrap(x,s,maxW,size,weight){
+ font(x,size,weight);const out=[];
+ for(const para of String(s).split('\n')){let line='';
+  for(const w of para.split(/\s+/).filter(Boolean)){const t=line?line+' '+w:w;
+   if(x.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;}
+  out.push(line);}
+ return out;
+}
+function rrect(x,px,py,w,h,r,fill,stroke){
+ x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();
+ if(fill){x.fillStyle=fill;x.fill();}if(stroke){x.strokeStyle=stroke;x.lineWidth=.8;x.stroke();}
+}
+
+function header(p,doc,logo,sub){
+ const {x,w}=p;let lh=0;
+ if(logo){lh=130*logo.naturalHeight/logo.naturalWidth;x.drawImage(logo,M,28,130,lh);}
+ else text(x,'XLNT BI',M,50,{size:20,weight:700,color:C.fc});
+ text(x,'XLNT AdóMátrix 2027',w-M,46,{size:20,weight:700,color:C.fc,align:'right'});
+ text(x,sub,w-M,61,{size:9,color:C.muted,align:'right'});
+ text(x,'Készült: '+doc.date,w-M,73,{size:8,color:C.muted,align:'right'});
+ text(x,'Jogszabályi állapot: 2026. december 1.',w-M,84,{size:8,color:C.muted,align:'right'});
+ const y=Math.max(28+lh,87)+10;x.fillStyle=C.fc;x.fillRect(M,y,w-2*M,2);
+ return y+18;
+}
+function footer(p,n,total,doc){
+ const {x,w,h}=p;x.fillStyle=C.line;x.fillRect(M,h-34,w-2*M,.8);
+ const L=wrap(x,doc.footer,w-2*M-80,7);L.forEach((l,k)=>text(x,l,M,h-22+(k-(L.length-1))*9+(L.length>1?4.5:0),{size:7,color:C.muted}));
+ text(x,`xlntbi.hu · ${n}/${total}`,w-M,h-22,{size:7,color:C.muted,align:'right'});
+}
+
+function inputsBox(p,y,doc){
+ const {x,w}=p,NC=w>700?3:2,colW=(w-2*M-12*NC)/NC,rows=Math.ceil(doc.inputs.length/NC),h=24+rows*14+6;
+ rrect(x,M,y,w-2*M,h,8,C.soft,C.line);
+ text(x,'Megadott adatok',M+12,y+16,{size:9.5,weight:700,color:C.fc});
+ doc.inputs.forEach(([k,v],n)=>{const col=Math.floor(n/rows),r=n%rows,px=M+12+col*(colW+12),py=y+32+r*14;
+  // A hosszú érték ne lógjon rá a címkére: kisebb betű, végső esetben rövidítés.
+  font(x,8.5);const lw=x.measureText(k).width,avail=colW-12-lw-8;let sz=8.5,val=String(v);
+  font(x,sz,650);while(sz>6.6&&x.measureText(val).width>avail){sz-=.3;font(x,sz,650);}
+  while(val.length>4&&x.measureText(val).width>avail)val=val.slice(0,-2).trimEnd()+'…',font(x,sz,650);
+  text(x,k,px,py,{size:8.5,color:C.muted});text(x,val,px+colW-12,py,{size:sz,weight:650,align:'right'});});
+ return y+h+12;
+}
+
+function cardHeight(x,c,cw){
+ let h=20;                                   // cím
+ if(!c.eligible)return h+wrap(x,'Nem választható a megadott adatokkal',cw-20,8.5).length*11+(c.why?wrap(x,c.why,cw-20,7.5).length*10+4:0)+14;
+ h+=22+10+10+12*3;                           // nettó, felirat, sáv, három adatsor
+ if(c.benefitNote)h+=wrap(x,c.benefitNote,cw-20,7.5).length*9.5;
+ if(c.disc)h+=wrap(x,c.disc,cw-20,7.5).length*9.5+3;
+ if(c.diff)h+=10;
+ if(c.best)h+=18;
+ if(c.warn)h+=wrap(x,c.warn,cw-28,7.5).length*9.5+12;
+ return h+10;
+}
+function card(p,c,px,py,cw,ch){
+ const {x}=p;
+ rrect(x,px,py,cw,ch,8,c.best?C.best:'#fff',c.best?C.fc:C.line);
+ if(c.best){x.fillStyle=C.fc;x.fillRect(px+1,py+8,3,ch-16);}
+ let y=py+16;text(x,c.name,px+10,y,{size:10.5,weight:700,color:C.dark});
+ if(!c.eligible){wrap(x,'Nem választható a megadott adatokkal',cw-20,8.5).forEach(l=>{y+=13;text(x,l,px+10,y,{size:8.5,color:C.na});});
+  if(c.why){y+=4;wrap(x,c.why,cw-20,7.5).forEach(l=>{y+=10;text(x,l,px+10,y,{size:7.5,color:C.muted});});}return;}
+ y+=21;text(x,c.net,px+10,y,{size:15,weight:750,color:C.fc});
+ y+=11;text(x,'éves nettó kihozatal',px+10,y,{size:7.5,color:C.muted});
+ if(c.diff){y+=10;text(x,c.diff,px+10,y,{size:7.5,weight:650,color:C.text});}
+ y+=6;rrect(x,px+10,y,cw-20,4,2,C.track);rrect(x,px+10,y,Math.max(4,(cw-20)*c.bar/100),4,2,C.fc);
+ y+=16;text(x,'Havonta',px+10,y,{size:8.5,color:C.muted});text(x,c.month,px+cw-10,y,{size:8.5,weight:650,align:'right'});
+ y+=12;text(x,'Közteher',px+10,y,{size:8.5,color:C.muted});
+ font(x,8.5,700);const pw=x.measureText(c.pct).width;
+ text(x,c.pct,px+cw-10,y,{size:8.5,weight:700,color:C.red,align:'right'});text(x,c.tax+'  ·',px+cw-14-pw,y,{size:8.5,weight:650,align:'right'});
+ y+=12;text(x,'Ellátási alap',px+10,y,{size:8.5,color:C.muted});text(x,c.benefit,px+cw-10,y,{size:8.5,weight:650,align:'right'});
+ if(c.benefitNote)wrap(x,c.benefitNote,cw-20,7.5).forEach(l=>{y+=9.5;text(x,l,px+cw-10,y,{size:7.5,color:C.muted,align:'right'});});
+ if(c.disc){y+=3;wrap(x,c.disc,cw-20,7.5).forEach(l=>{y+=9.5;text(x,l,px+10,y,{size:7.5,weight:600,color:C.green});});}
+ if(c.best){y+=7;rrect(x,px+10,y,cw-20,14,7,C.greenSoft);text(x,'Legnagyobb számított kihozatal',px+cw/2,y+10,{size:7.5,weight:700,color:C.green,align:'center'});y+=11;}
+ if(c.warn){y+=8;const L=wrap(x,c.warn,cw-28,7.5);rrect(x,px+10,y,cw-20,L.length*9.5+7,5,C.amberSoft);
+  L.forEach((l,k)=>text(x,l,px+14,y+10+k*9.5,{size:7.5,color:C.amber}));}
+}
+
+// Részletes táblázat: ha nem fér el, új oldalon folytatódik (ismételt fejléccel); képletnézetben a számok alatt a képlet.
+function detailTable(ctx,y,doc){
+ let p=ctx.p;const t=doc.table,n=t.head.length,labelW=158,FS=6.4,LH=7.6;
+ const colW=(p.w-2*M-labelW)/n;
+ function head(){const {x,w}=p;const heads=t.head.map(s=>wrap(x,s,colW-8,8,700)),hh=Math.max(...heads.map(l=>l.length))*10+10;
+  rrect(x,M,y,w-2*M,hh,6,C.dark);text(x,'Ft / év',M+8,y+hh/2+3,{size:8,weight:700,color:'#fff'});
+  heads.forEach((L,k)=>L.forEach((l,j)=>text(x,l,M+labelW+colW*(k+1)-6,y+14+j*10+(hh-10-L.length*10)/2,{size:8,weight:700,color:'#fff',align:'right'})));y+=hh;}
+ head();
+ t.rows.forEach((r,k)=>{
+  let {x,w}=p;
+  const nameL=wrap(x,r.name,labelW-12,8.3,/netrow|total|ratio/.test(r.cls)?700:400);
+  const fxL=r.fx?r.fx.map(f=>f?wrap(x,f,colW-8,FS):[]):[];
+  const extra=Math.max(0,...fxL.map(L=>L.length));
+  const rh=Math.max(15.5,4+nameL.length*10+1.5)+(extra?extra*LH+2:0);
+  if(y+rh>p.h-48){p=ctx.newPage();({x,w}=p);y=ctx.top;head();}
+  const bg=r.cls==='fcam-netrow'?C.total:r.cls==='fcam-total'?C.soft:r.cls==='fcam-baserow'?'#f1ecfc':k%2?C.zebra:null;
+  if(bg){x.fillStyle=bg;x.fillRect(M,y,w-2*M,rh);}
+  const strong=/netrow|total|ratio/.test(r.cls),col=r.cls==='fcam-ratio'?C.red:r.cls==='fcam-discrow'?C.green:r.cls==='fcam-netrow'?C.fc:r.cls==='fcam-vat'?C.muted:C.text;
+  nameL.forEach((l,j)=>text(x,l,M+8,y+11+j*10,{size:8.3,weight:strong?700:400,color:r.cls==='fcam-vat'?C.muted:C.text}));
+  r.cells.forEach((v,j)=>{const cx=M+labelW+colW*(j+1)-6;text(x,v,cx,y+11,{size:8.3,weight:strong?700:400,color:v==='—'?C.muted:col,align:'right'});
+   (fxL[j]||[]).forEach((l,m)=>text(x,l,cx,y+11+9+m*LH,{size:FS,color:C.muted,align:'right'}));});
+  if(extra){x.fillStyle=C.line;x.fillRect(M,y+rh-.4,w-2*M,.4);}
+  y+=rh;
+ });
+ p.x.fillStyle=C.line;p.x.fillRect(M,y,p.w-2*M,.8);
+ ctx.p=p;return y+12;
+}
+
+function paragraph(p,y,s,o){o=o||{};const L=wrap(p.x,s,p.w-2*M,o.size||8,o.weight);L.forEach(l=>{text(p.x,l,M,y,{size:o.size||8,color:o.color||C.muted,weight:o.weight});y+=(o.size||8)*1.35;});return y+4;}
+
+async function loadLogo(src){
+ if(!src)return null;const im=new Image();im.src=src;
+ try{await im.decode();return im;}catch(e){return null;}
+}
+
+// Minimális PDF: oldalanként egy JPEG kép (DCTDecode), oldalmérettel pontosan kitöltve.
+function pdf(pages,title){
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const put=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length;};
+ const obj=(id,body,stream)=>{offs[id]=len;put(`${id} 0 obj\n${body}\n`);if(stream){put('stream\n');put(stream);put('\nendstream\n');}put('endobj\n');};
+ put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+ const n=pages.length,kids=pages.map((_,k)=>`${3+k*3} 0 R`).join(' ');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ obj(2,`<< /Type /Pages /Count ${n} /Kids [${kids}] >>`);
+ pages.forEach((pg,k)=>{
+  const id=3+k*3,w=pg.w.toFixed(2),h=pg.h.toFixed(2),cs=enc.encode(`q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`);
+  obj(id,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im0 ${id+2} 0 R >> >> /Contents ${id+1} 0 R >>`);
+  obj(id+1,`<< /Length ${cs.length} >>`,cs);
+  obj(id+2,`<< /Type /XObject /Subtype /Image /Width ${pg.pw} /Height ${pg.ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>`,pg.jpg);
+ });
+ const info=3+n*3,hex=s=>'<FEFF'+[...s].map(c=>c.charCodeAt(0).toString(16).padStart(4,'0')).join('').toUpperCase()+'>';
+ obj(info,`<< /Title ${hex(title)} /Author ${hex('XLNT BI')} /Creator ${hex('XLNT AdóMátrix 2027')} >>`);
+ const xref=len;let t=`xref\n0 ${info+1}\n0000000000 65535 f \n`;
+ for(let k=1;k<=info;k++)t+=String(offs[k]).padStart(10,'0')+' 00000 n \n';
+ put(t+`trailer\n<< /Size ${info+1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+ return new Blob(parts,{type:'application/pdf'});
+}
+async function toJpeg(p){
+ const blob=await new Promise(r=>p.cv.toBlob(r,'image/jpeg',.9));
+ return {w:p.w,h:p.h,pw:p.cv.width,ph:p.cv.height,jpg:new Uint8Array(await blob.arrayBuffer())};
+}
+
+async function build(doc){
+ const logo=await loadLogo(doc.logo),pages=[],W=841.89,H=595.28;
+ const newPage=sub=>{const pg=page(W,H);pages.push(pg);return [pg,header(pg,doc,logo,sub)];};
+ // 1. oldal: bemenetek és kártyák (négy hasáb)
+ let [p,y]=newPage('Vállalkozói adózási formák összehasonlítása');
+ y=inputsBox(p,y,doc);
+ if(doc.vatNote)y=paragraph(p,y+2,doc.vatNote,{size:8,color:C.amber});
+ text(p.x,'Éves összehasonlítás',M,y+8,{size:13,weight:700,color:C.dark});
+ text(p.x,'nettó kihozatal · a piros szám az átlagos adóterhelés (összes közteher / bevétel)',p.w-M,y+8,{size:8,color:C.muted,align:'right'});y+=20;
+ const COLS=4,GAP=10,cw=(p.w-2*M-GAP*(COLS-1))/COLS;
+ for(let k=0;k<doc.cards.length;k+=COLS){
+  const row=doc.cards.slice(k,k+COLS),ch=Math.max(...row.map(c=>cardHeight(p.x,c,cw)));
+  if(y+ch>p.h-48)[p,y]=newPage('Éves összehasonlítás (folytatás)');
+  row.forEach((c,j)=>card(p,c,M+j*(cw+GAP),y,cw,ch));y+=ch+8;
+ }
+ // Részletes elszámolás (képletnézetben a képletekkel), szükség szerint több oldalon
+ if(doc.table&&doc.table.head.length){
+  [p,y]=newPage('Részletes elszámolás');
+  text(p.x,'Részletes elszámolás'+(doc.showF?' – képletekkel':''),M,y,{size:13,weight:700,color:C.dark});y+=8;
+  if(doc.headNote)y=paragraph(p,y+8,doc.headNote);else y+=8;
+  const ctx={p,top:0,newPage:()=>{const [pg,yy]=newPage('Részletes elszámolás (folytatás)');ctx.top=yy;return pg;}};
+  y=detailTable(ctx,y,doc);p=ctx.p;
+  if(y+30>p.h-48)[p,y]=newPage('Részletes elszámolás');
+  y=paragraph(p,y+4,doc.disclaimer,{size:7.5});
+ }
+ // Levezetés lépésenként: két hasábban, formánként számozott lépések
+ if(doc.derive&&doc.derive.length){
+  const sub='Levezetés lépésenként';
+  [p,y]=newPage(sub);text(p.x,sub,M,y,{size:13,weight:700,color:C.dark});y+=16;
+  const GAPC=24,colW=(W-2*M-GAPC)/2;let col=0,top=y;
+  const X=()=>M+col*(colW+GAPC);
+  const room=need=>{if(y+need<=p.h-48)return;if(col===0){col=1;y=top;}else{[p,y]=newPage(sub+' (folytatás)');col=0;top=y;}};
+  for(const f of doc.derive){
+   const blocks=f.steps.map((t,k)=>({n:k+1,L:wrap(p.x,t,colW-14,7.4)}));
+   room(14+Math.min(60,blocks.reduce((a,b2)=>a+b2.L.length*9.2+2,0)));
+   text(p.x,f.name,X(),y,{size:9.5,weight:700,color:C.fc});y+=12;
+   for(const b2 of blocks){
+    room(b2.L.length*9.2);
+    text(p.x,b2.n+'.',X(),y,{size:7.4,weight:700,color:C.muted});
+    b2.L.forEach(l=>{text(p.x,l,X()+14,y,{size:7.4,color:C.text});y+=9.2;});y+=2;
+   }
+   y+=8;
+  }
+ }
+ const out=[];for(let k=0;k<pages.length;k++){footer(pages[k],k+1,pages.length,doc);out.push(await toJpeg(pages[k]));}
+ return pdf(out,doc.title);
+}
+root.XLNTMatrixPDF={build};
+})(typeof window!=='undefined'?window:this);

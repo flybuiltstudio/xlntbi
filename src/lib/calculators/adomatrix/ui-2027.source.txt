@@ -1,0 +1,356 @@
+(function(){'use strict';
+const num=n=>Math.round(n).toLocaleString('hu-HU');
+const fmt=n=>num(n)+' Ft';
+const pct=n=>n.toLocaleString('hu-HU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+const signed=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
+const MONTHS=['Január','Február','Március','Április','Május','Június','Július','Augusztus','Szeptember','Október','November','December'];
+const labels={fixed:'Tételes KATA',special:'40%-os különadó',extra:'15%-os kiegészítő adó',pit:'SZJA',tb:'TB-járulék',social:'Szocho',ppit:'SZJA – nyugdíjas alkalmazott',ekho:'EKHO (15%)',profit:'Vállalkozói SZJA / TAO / KIVA',dp:'Osztalék SZJA',ds:'Osztalék szocho',disc:'Érvényesített kedvezmény'};
+const profitLabel={'Vállalkozói SZJA':'Vállalkozói SZJA (9%)','TAO – Kft.':'Társasági adó (9%)','KIVA – Kft.':'KIVA (10%)'};
+// A bevétel eloszlásának mintái: havi súlyok (a kezdés előtti hónapok kimaradnak, az összeg mindig az éves bevétel).
+const PATTERNS={
+ even:()=>1,
+ season:k=>[.6,.6,.8,1,1.2,1.5,1.6,1.5,1.2,.9,.6,.5][k],
+ yearend:k=>[.5,.5,.6,.7,.8,.8,.9,1,1.1,1.3,1.6,2.2][k]
+};
+const PATTERN_NAMES={even:'Egyenletes',season:'Nyári szezon',yearend:'Év végi hajrá',big:'Egy nagy számla',custom:'Egyedi havi bontás'};
+
+function start(root){
+ const fields=[...root.querySelectorAll('[data-f]')],out=root.querySelector('.fcam-results'),err=root.querySelector('.fcam-error');
+ const q=s=>root.querySelector(s), f=n=>q(`[data-f=${n}]`);
+ let selected=null; // a keskeny nézetben kiválasztott forma neve
+ // Választható oszlopok: a látogató böngészőjében megjegyezve (ha a tárolás nem elérhető, csak az oldal élettartamáig).
+ const SHOW_KEY='fcam-shown-v1';let shown=null;
+ try{const v=JSON.parse(localStorage.getItem(SHOW_KEY)||'null');if(Array.isArray(v)&&v.length)shown=v;}catch(e){}
+ function saveShown(){try{shown?localStorage.setItem(SHOW_KEY,JSON.stringify(shown)):localStorage.removeItem(SHOW_KEY);}catch(e){}}
+ // Csak akkor írjuk át a DOM-ot, ha a tartalom változott: így a mezőből kilépéskor (blur) nem cserélődik ki
+ // az épp megérintett gomb, és nem vész el a koppintás.
+ const setHTML=(el,h)=>{if(el&&el.__fc!==h){el.innerHTML=h;el.__fc=h;}};
+
+ const revenue=f('revenue'),b2b=f('b2bAmount'),slider=q('[data-b2bpct]'),sliderOut=q('[data-b2bout]'),startSel=f('start');
+ const mInputs=[...root.querySelectorAll('[data-m]')],mToggle=q('[data-mtoggle]'),mSum=q('[data-msum]'),quartersBox=q('.fcam-quarters');
+ const patternBtns=[...root.querySelectorAll('[data-pattern]')],noCostBtn=q('[data-nocost]'),yearHint=q('[data-yearhint]');
+ const startM=()=>Math.min(12,Math.max(1,Number(startSel&&startSel.value)||1)), act=()=>13-startM();
+ let pattern='even';
+
+ // ---- 4. blokk: időbeli eloszlás ----
+ const monthly=()=>!!(mToggle&&mToggle.checked);
+ function fill(weightOf){
+  const total=Number(revenue.value)||0,s=startM()-1,w=mInputs.map((_,k)=>k<s?0:weightOf(k)),sum=w.reduce((a,v)=>a+v,0)||1;
+  let left=total;const lastActive=11;
+  mInputs.forEach((m,k)=>{if(k<s){m.value=0;return;}const v=k===lastActive?left:Math.round(total*w[k]/sum);m.value=v;left-=v;});
+ }
+ function weightsFor(p){
+  if(p==='big'){const s=startM()-1,mid=s+Math.floor((12-s)/2);return k=>k===mid?(12-s)+1:1;} // a középső hónapban az éves bevétel kb. fele
+  return PATTERNS[p]||PATTERNS.even;
+ }
+ const spreadEvenly=()=>fill(PATTERNS.even);
+ function syncFromMonths(){revenue.value=mInputs.reduce((a,m)=>a+(Number(m.value)||0),0);}
+ function syncState(){
+  const on=monthly(),s=startM()-1;revenue.readOnly=on;
+  mInputs.forEach((m,k)=>{m.disabled=!on||k<s;if(k<s)m.value=0;m.closest('label')?.classList.toggle('fcam-off',k<s);});
+  if(!on)spreadEvenly();
+  patternBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pattern===pattern)));
+  if(mSum)mSum.textContent=on?`Éves összesen: ${fmt(Number(revenue.value)||0)} · ${PATTERN_NAMES[pattern]}`:`Egyenletes elosztás az éves bevételből${s?`, ${MONTHS[s].toLowerCase()}tól`:''}`;
+ }
+
+ // ---- 1. blokk: kifizetői arány csúszkával ----
+ function sliderFromAmount(){const R=Number(revenue.value)||0,B=Number(b2b.value)||0,p=R?Math.round(Math.min(100,B/R*100)):0;if(slider){slider.value=p;sliderOut.textContent=p+'%';}}
+ function amountFromSlider(){const R=Number(revenue.value)||0,p=Number(slider.value)||0;b2b.value=p>=100?R:Math.round(R*p/100);sliderOut.textContent=p+'%';}
+
+ // ---- 3. blokk: költségek nélkül ----
+ const costFields=[...root.querySelectorAll('[data-cost]')];let memo=null;
+ const noCost=()=>!!memo;
+ function setNoCost(on){
+  if(on&&!memo){memo={};costFields.forEach(c=>{memo[c.dataset.f]=c.value;c.value=0;c.readOnly=true;c.closest('label')?.classList.add('fcam-off');});}
+  else if(!on&&memo){costFields.forEach(c=>{c.value=memo[c.dataset.f];c.readOnly=false;c.closest('label')?.classList.remove('fcam-off');});memo=null;}
+  noCostBtn?.setAttribute('aria-checked',String(!!memo));
+ }
+
+ // Üres (kitörölt) vagy félig begépelt mező = 0; a tartományon kívüli érték a határra áll. Így a számítás sosem áll meg.
+ function numVal(el){
+  let v=el.value===''?0:Number(el.value);
+  if(!Number.isFinite(v))v=0;
+  const mn=el.getAttribute('min'),mx=el.getAttribute('max');
+  const lo=mn!=null&&mn!==''?Number(mn):-Infinity,hi=mx!=null&&mx!==''?Number(mx):Infinity;
+  return Math.min(hi,Math.max(lo,v));
+ }
+ function read(){
+  const i={};
+  for(const el of fields){
+   i[el.dataset.f]=el.type==='checkbox'?el.checked:(el.tagName==='SELECT'&&/status|hipamode|member|vat|ekhoOk|profession/.test(el.dataset.f))?el.value:numVal(el);
+  }
+  if(monthly()){i.months=mInputs.map(numVal);i.revenue=i.months.reduce((a,v)=>a+v,0);}
+  else if(pattern!=='even'){i.months=mInputs.map(numVal);}
+  return i;
+ }
+
+ // A részletező sorok egyetlen forrása: a táblázat és a keskeny lista is ebből épül.
+ function lines(i){
+  return [
+   {name:'Bevétel',get:()=>i.revenue,fx:()=>i.months?'a havi bontás összege':'megadott éves bevétel, áfa nélkül'},
+   {name:'Áfamentes költség',get:x=>x.costFree,fk:'costFree'},
+   {name:'Áfás költség',get:x=>x.costVatNet,fk:'costVat'},
+   {name:'Könyvelés, bérszámfejtés',get:x=>x.admin,fk:'admin'},
+   // Adóalapok: csak a képletnézetben látszanak, hogy követhető legyen, miből számol az adó
+   ...[['inc','Átalányjövedelem'],['pitBase','SZJA-alap (adóköteles jövedelem, bér)'],['jb','Járulékalap (TB, szocho)'],['profit','Nyereség – a 9%-os adó / KIVA alapja'],['dividend','Kifizethető osztalék / osztalékalap'],['ekhoBase','EKHO-alap']]
+    .map(([k,n])=>({name:n,cls:'fcam-baserow',fk:'b_'+k,get:x=>x.bases&&x.bases[k]!=null?x.bases[k]:null})),
+   ...Object.keys(labels).map(k=>({name:labels[k],key:k,fk:k,cls:k==='disc'?'fcam-discrow':'',get:x=>k in x.t&&!(k==='ppit'&&!x.t[k])?x.t[k]:null})),
+   {name:'HIPA',get:x=>x.hipa,fk:'hipa'},
+   {name:'Összes közteher',get:x=>x.tax,cls:'fcam-total',fk:'tax'},
+   {name:'Átlagos adóterhelés (közteher / bevétel)',get:x=>i.revenue?x.tax/i.revenue*100:null,pct:true,cls:'fcam-ratio',fk:'ratio'},
+   {name:'Nettó kihozatal',get:x=>x.net,cls:'fcam-netrow',fk:'net'},
+   {name:'Havi átlag',get:x=>x.net/(x.act||12),fk:'month'},
+   {name:'Ellátási alap (havi)',get:x=>x.benefit!=null?x.benefit:null,cls:'fcam-benefitrow',fk:'benefit'},
+   {name:'Áfa: felszámított (27%)',get:x=>x.vat.on?x.vat.output:null,cls:'fcam-vat',fk:'vatOut'},
+   {name:'Áfa: levonható',get:x=>x.vat.on?x.vat.input:null,cls:'fcam-vat',fk:'vatIn'},
+   {name:'Áfa: fizetendő',get:x=>x.vat.on?x.vat.payable:null,cls:'fcam-vat',fk:'vatPay'}
+  ];
+ }
+ const cellText=(l,v)=>v===null?'—':l.pct?pct(v):v<0?'−'+num(-v):num(v);
+ // Apró betűs képlet egy cellához (a képletnézetben látszik)
+ const fxOf=(l,x)=>l.get(x)===null?'':l.fx?l.fx(x):l.fk&&x.f&&x.f[l.fk]?x.f[l.fk]:'';
+ const fxHTML=(l,x)=>{const t=fxOf(l,x);return t?`<small class="fcam-f">${t}</small>`:'';};
+ function table(i,cols){
+  const L=lines(i);
+  return `<div class="fcam-scroll" tabindex="0" role="region" aria-label="Részletes összehasonlító táblázat"><table>
+<thead><tr><th scope="col">Ft / év</th>${cols.map(x=>`<th scope="col">${x.name}</th>`).join('')}</tr></thead>
+<tbody>${L.filter(l=>cols.some(x=>l.get(x)!==null)).map(l=>`<tr class="${l.cls||''}"><th scope="row">${l.name}</th>${cols.map(x=>`<td>${cellText(l,l.get(x))}${fxHTML(l,x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ }
+ function list(i,cols,best){
+  if(!cols.some(x=>x.name===selected)) selected=best?best.name:cols[0].name;
+  const x=cols.find(c=>c.name===selected);
+  const L=lines(i).filter(l=>l.get(x)!==null&&!(l.key&&l.get(x)===0));
+  return `<div class="fcam-tabs" role="tablist" aria-label="Adózási forma">${cols.map(c=>`<button type="button" role="tab" aria-selected="${c===x}" data-sel="${c.name}">${c.name}</button>`).join('')}</div>
+<dl class="fcam-list">${L.map(l=>{const v=l.get(x);const name=l.key==='profit'?(profitLabel[x.name]||l.name):l.name;return `<div class="${l.cls||''}"><dt>${name}</dt><dd>${l.pct?pct(v):v<0?'−'+fmt(-v):fmt(v)}${fxHTML(l,x)}</dd></div>`;}).join('')}</dl>`;
+ }
+
+ // Élő segédszöveg a forintmezők alatt: ezres tagolás, havi átlag, cégtől származó arány.
+ function echoes(){
+  const val=n=>Number(f(n)?.value)||0,R=val('revenue'),A=act();
+  root.querySelectorAll('[data-echo]').forEach(el=>{
+   const n=el.dataset.echo,v=val(n);
+   setHTML(el,n==='revenue'?`<b>${fmt(v)}</b> · havonta ${fmt(v/A)}${A<12?` (${A} hónap)`:''}`
+    :n==='b2bAmount'?`<b>${fmt(v)}</b>${v===0?' · csak magánszemélytől':''}`
+    :`<b>${fmt(v)}</b>`);
+  });
+ }
+ // Sötét mód: a bővítmény mögötti első nem átlátszó háttér világossága alapján.
+ function detectDark(){
+  let el=root.parentElement,bg=null;
+  while(el){const c=getComputedStyle(el).backgroundColor;const m=c&&c.match(/rgba?\(([^)]+)\)/);
+   if(m){const p=m[1].split(',').map(Number);if(p.length<4||p[3]>0.5){bg=p;break;}}el=el.parentElement;}
+  if(!bg){const d=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;root.classList.toggle('fcam-dark',d);return;}
+  const lum=(0.2126*bg[0]+0.7152*bg[1]+0.0722*bg[2])/255;root.classList.toggle('fcam-dark',lum<0.45);
+ }
+ detectDark();
+ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',detectDark);}catch(e){}
+ try{new MutationObserver(detectDark).observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});new MutationObserver(detectDark).observe(document.body,{attributes:true,attributeFilter:['class','style','data-theme']});}catch(e){}
+
+ const opt=n=>{const el=f(n);return el&&el.tagName==='SELECT'?el.options[el.selectedIndex].text:''};
+ // A blokkok fejlécének összefoglaló címkéi: zárt állapotban is látszanak a beállított értékek.
+ function chips(i,at){
+  const chip=(t,c)=>`<span class="fcam-chip ${c}">${t}</span>`;
+  const st={main:'Főfoglalkozású',disabled:'Rokkantsági ellátott',side:'Mellékállású',retired:'Nyugdíjas'}[i.status]||'';
+  const disc=(i.discPit||0)+(i.discSocial||0);
+  const PRO={lawyer:'Egyéni ügyvéd',notary:'Közjegyző',bailiff:'Végrehajtó',patent:'Szabadalmi ügyvivő',vet:'Állatorvos'}[i.profession];
+  setHTML(q('[data-chips=b2]'),(PRO?chip(PRO,'fcam-c2 fcam-strong'):'')+chip(st,'fcam-c2')+chip(i.minimum===396000?'Garantált bérminimum':'Minimálbér','fcam-c2')+(disc?chip('Kedvezmény: '+fmt(disc),'fcam-c2 fcam-strong'):''));
+  const cost=i.costFree+i.costVat;
+  setHTML(q('[data-chips=b3]'),(noCost()?chip('Költségek nélkül','fcam-c3 fcam-strong'):chip('Költség: '+fmt(cost),'fcam-c3'))+chip(i.vat==='vat'?'Áfakörös':'Alanyi adómentes','fcam-c3')+chip('Átalány '+i.ratio+'%','fcam-c3'));
+  const wn=at?at.warnings.filter(w=>w.level==='warn').length:0;
+  setHTML(q('[data-chips=b4]'),chip('Kezdés: '+MONTHS[startM()-1].toLowerCase(),'fcam-c4')+chip(monthly()?PATTERN_NAMES[pattern]:'Egyenletes','fcam-c4')+(wn?chip(wn+' figyelmeztetés','fcam-cwarn'):''));
+  setHTML(q('[data-chips=b5]'),chip('Kivét / bér: '+fmt(i.salary)+'/hó','fcam-c5')+chip(i.member==='employee'?'Kft.-tag munkaviszonyban':'Kft.-tag társas vállalkozó','fcam-c5')+chip('HIPA '+String(i.hipa).replace('.',',')+'%','fcam-c5'));
+ }
+
+ // ---- Negyedéves rész: táblázat, halmozott ábra, fizetési naptár, figyelmeztetések ----
+ // A lenyitható fizetési naptár állandó elem, így újraszámoláskor nyitva marad.
+ if(quartersBox&&!quartersBox.querySelector('.fcam-qtable')){
+  quartersBox.innerHTML='<div class="fcam-qwarn"></div><div class="fcam-qtable"></div><figure class="fcam-chart"></figure><details class="fcam-cal"><summary>Fizetési naptár – átalányadó, negyedévente</summary><div class="fcam-caltable"></div></details>';
+ }
+ function chart(at,i){
+  const keep=1-i.ratio/100,s=at.start-1,W=640,H=230,L=58,R=12,T=14,B=30,w=W-L-R,h=H-T-B;
+  let c=0;const inc=[0],mins=[0];let m=0;
+  at.months.forEach((v,k)=>{c+=v*keep;inc.push(c);if(k>=s&&(i.status==='main'||i.status==='disabled'))m+=i.minimum;mins.push(m);});
+  const base=[0];let cb=0;at.quarters.forEach(qq=>{cb+=qq.base;base.push(cb);});
+  const max=Math.max(inc[12],at.free,mins[12],cb,1)*1.08;
+  const X=k=>L+k*w/12,Y=v=>T+h-v/max*h;
+  const path=a=>a.map((v,k)=>`${k?'L':'M'}${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+  const step=base.map((v,k)=>k?`L${X(k*3).toFixed(1)},${Y(base[k-1]).toFixed(1)}L${X(k*3).toFixed(1)},${Y(v).toFixed(1)}`:`M${X(0)},${Y(0)}`).join('');
+  const ticks=[0,.25,.5,.75,1].map(t=>t*max/1.08);
+  const mft=v=>(v/1e6).toLocaleString('hu-HU',{maximumFractionDigits:1})+' M';
+  const grid=ticks.map(v=>`<line class="fcam-ch-grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="fcam-ch-ax" x="${L-6}" y="${Y(v)+4}" text-anchor="end">${mft(v)}</text>`).join('');
+  const qs=[1,2,3].map(k=>`<line class="fcam-ch-q" x1="${X(k*3)}" x2="${X(k*3)}" y1="${T}" y2="${T+h}"/>`).join('')+['I.','II.','III.','IV.'].map((t,k)=>`<text class="fcam-ch-ax" x="${X(k*3+1.5)}" y="${H-10}" text-anchor="middle">${t} n.év</text>`).join('');
+  const minLine=(i.status==='main'||i.status==='disabled')?`<path class="fcam-ch-min" d="${path(mins.map(v=>v+at.free))}"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Halmozott átalányjövedelem, adómentes keret és járulékalap negyedévenként">${grid}${qs}
+<line class="fcam-ch-free" x1="${L}" x2="${W-R}" y1="${Y(at.free)}" y2="${Y(at.free)}"/>${minLine}<path class="fcam-ch-base" d="${step}"/><path class="fcam-ch-inc" d="${path(inc)}"/></svg>
+<figcaption><span class="fcam-lg fcam-lg-inc">Halmozott átalányjövedelem</span><span class="fcam-lg fcam-lg-free">Adómentes keret (${fmt(at.free)})</span>${(i.status==='main'||i.status==='disabled')?'<span class="fcam-lg fcam-lg-min">Adómentes keret + minimum járulékalap</span>':''}<span class="fcam-lg fcam-lg-base">Halmozott járulékalap (negyedév végén)</span></figcaption>`;
+ }
+ function quarterly(i,at){
+  if(!quartersBox||!at)return;
+  const names=['I.','II.','III.','IV.'],ret=i.status==='retired';
+  setHTML(quartersBox.querySelector('.fcam-qwarn'),at.warnings.length?`<ul>${at.warnings.map(w=>`<li class="fcam-w-${w.level}">${w.text}</li>`).join('')}</ul>`:'');
+  setHTML(quartersBox.querySelector('.fcam-qtable'),`<div class="fcam-scroll"><table><thead><tr><th scope="col">Negyedév</th><th scope="col">Bevétel</th><th scope="col">Halmozott adóköteles jövedelem</th><th scope="col">Minimum járulékalap</th><th scope="col">Járulékalap (TB, szocho)</th></tr></thead><tbody>${at.quarters.map((qq,k)=>`<tr${qq.topUp>0?' class="fcam-topup"':''}><th scope="row">${names[k]}</th><td>${num(qq.rev)}</td><td>${num(qq.cumTaxable)}</td><td>${ret?'—':num(qq.minBase)}</td><td>${ret?'—':num(qq.base)}</td></tr>`).join('')}<tr class="fcam-total"><th scope="row">Összesen</th><td>${num(i.revenue)}</td><td>${num(at.quarters[3].cumTaxable)}</td><td>${ret?'—':num(at.quarters.reduce((a,qq)=>a+qq.minBase,0))}</td><td>${ret?'—':num(at.base)}</td></tr></tbody></table></div>`);
+  setHTML(quartersBox.querySelector('.fcam-chart'),chart(at,i));
+  const tot=k=>at.quarters.reduce((a,qq)=>a+qq[k],0);
+  const kata=at.rowKata;
+  setHTML(quartersBox.querySelector('.fcam-caltable'),`<div class="fcam-scroll"><table><thead><tr><th scope="col">Negyedév</th><th scope="col">Határidő</th><th scope="col">SZJA</th><th scope="col">TB-járulék</th><th scope="col">Szocho</th><th scope="col">Összesen</th></tr></thead><tbody>${at.quarters.map((qq,k)=>`<tr><th scope="row">${names[k]}</th><td>${qq.due}</td><td>${num(qq.pitPay)}</td><td>${num(qq.tbPay)}</td><td>${num(qq.socPay)}</td><td><b>${num(qq.pay)}</b></td></tr>`).join('')}<tr class="fcam-total"><th scope="row">Összesen</th><td></td><td>${num(tot('pitPay'))}</td><td>${num(tot('tbPay'))}</td><td>${num(tot('socPay'))}</td><td>${num(tot('pay'))}</td></tr></tbody></table></div>
+<p class="fcam-explain">Az átalányadó SZJA-előlegét, a TB-járulékot és a szochót a negyedévet követő hónap 12. napjáig kell megfizetni és bevallani. A megadott kedvezményeket a negyedéves adók arányában osztja el. A helyi iparűzési adó előlegei és a könyvelési díj nincsenek benne.${kata?` KATA mellett a tételes adót havonta, a tárgyhónapot követő hónap 12. napjáig kell fizetni (havi ${fmt(kata)}).`:''}</p>`);
+ }
+
+ // Facebook, Instagram, Messenger beépített böngészője: a letöltés és a nyomtatás sokszor tiltott.
+ const inApp=/FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger/i.test(navigator.userAgent||'');
+ let last=null,deriveOpen=false;
+ // Képletnézet: minden szám alatt az apró betűs számítás; a látogató böngészőjében megjegyezve.
+ const F_KEY='fcam-formulas-v1';let showF=false;try{showF=localStorage.getItem(F_KEY)==='1';}catch(e){}
+ root.classList.toggle('fcam-showf',showF);
+ // Apró betűs levezetés: lépésenként, a tényleges számokkal; nyitott állapota újraszámoláskor megmarad.
+ const derive=list=>list.length?`<details class="fcam-derive"${deriveOpen?' open':''}><summary>Levezetés lépésenként</summary><div class="fcam-derive-grid">${list.map(x=>`<section><h4>${x.name}</h4><ol>${(x.steps||[]).map(t=>`<li>${t}</li>`).join('')}</ol></section>`).join('')}</div></details>`:'';
+ function diffText(x,best){if(!best||x===best)return '';const d=x.net-best.net;return signed(d);}
+ function discLine(x){
+  const d=x.disc;if(!d||!d.given)return '';
+  if(!d.applicable)return '<div class="fcam-discline fcam-disc-no">Kedvezmény: nem érvényesíthető</div>';
+  return `<div class="fcam-discline">Kedvezmény: <strong>${fmt(d.used)}</strong> érvényesült${d.unused>0?`<small> · fel nem használt: ${fmt(d.unused)}</small>`:''}</div>`;
+ }
+ function render(){
+  echoes();
+  const i=read();
+  if(i.b2bAmount>i.revenue){err.textContent='A cégtől származó bevétel nem lehet több az éves bevételnél.';out.replaceChildren();out.__fc=null;last=null;return;}
+  err.textContent='';
+  const all=XLNTMatrixEngine.calculate(i);
+  if(!shown)shown=all.map(x=>x.name);
+  const S=XLNTMatrixEngine.summarize(all,shown),rows=S.visible,best=S.best;
+  const at=all.find(x=>x.kind==='atalany'),nk=all.find(x=>x.name==='Új KATA');
+  if(at)at.rowKata=nk&&nk.eligible?nk.t.fixed/(nk.act||12):0;
+  chips(i,at);quarterly(i,at);
+  const A=act(),sm=startM();
+  if(yearHint)yearHint.textContent=A<12?`A számítás ${MONTHS[sm-1].toLowerCase()} 1-jei kezdéssel, ${A} hónapra készült; a havi átlagok a működés hónapjaira vonatkoznak.`:`A számítás teljes, 12 hónapos adóévet feltételez${monthly()?'; a bevétel a megadott havi bontás szerint folyik be.':'; havi bontás nélkül egyenletes bevétellel.'}`;
+  // Rangsor: nettó szerint, adóterheléssel és a legjobbtól mért különbséggel.
+  const maxNet=Math.max(1,...S.rank.map(r=>r.row.net));
+  const rank=S.rank.length?`<div class="fcam-rank-head" aria-hidden="true"><span>Adózási forma</span><span>Nettó kihozatal · <em>átlagos adóterhelés</em></span><span>Eltérés a legjobbtól</span></div><ol class="fcam-rank" aria-label="Rangsor nettó kihozatal szerint; a százalék az átlagos adóterhelés: összes közteher / bevétel">${S.rank.map(({row:x,diff})=>`<li class="${x===best?'fcam-rk-best':''} ${x.benchmark?'fcam-rk-bench':''} ${x.noWin?'fcam-rk-cond':''}"><span class="fcam-rk-name">${x.name}${x===best?' <b class="fcam-badge">legjobb</b>':''}${x.benchmark?' <small>viszonyítási alap</small>':''}${x.noWin?' <small>feltételes</small>':''}</span><span class="fcam-rk-bar"><i style="width:${Math.max(0,x.net/maxNet*100).toFixed(1)}%"></i></span><span class="fcam-rk-net">${fmt(x.net)}${i.revenue?` · <em>${pct(x.tax/i.revenue*100)}</em>`:''}</span><span class="fcam-rk-diff">${x===best?'':signed(diff)}</span></li>`).join('')}</ol>`:'';
+  // Kihagyott formák: csak akkor jelenik meg a sor, ha van kihagyott; egy kattintással visszahozhatók.
+  const off=all.filter(x=>!shown.includes(x.name));
+  const tray=off.length?`<div class="fcam-tray" role="group" aria-label="Kihagyott adózási formák"><span>Kihagyva:</span>${off.map(x=>`<button type="button" class="fcam-restore" data-show="${x.name}" aria-label="${x.name} visszavétele az összehasonlításba"><b aria-hidden="true">+</b>${x.name}</button>`).join('')}${off.length>1?'<button type="button" class="fcam-reset" data-reset>Mind vissza</button>':''}</div>`:'';
+  const cards=rows.map(x=>`<article class="fcam-card ${x===best?'fcam-best':''} ${!x.eligible?'fcam-disabled':''}"><button type="button" class="fcam-toggle" data-show="${x.name}" aria-pressed="true" title="Kivétel az összehasonlításból" aria-label="${x.name} kivétele az összehasonlításból"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fcam-ic-on" d="M6 12.5l4 4 8-9"/><path class="fcam-ic-off" d="M7 7l10 10M17 7L7 17"/></svg></button><div class="fcam-card-title">${x.name}</div>${x.eligible?`<div class="fcam-net">${fmt(x.net)}</div><small>éves nettó kihozatal${x===best?'':x.eligible&&best?` · <span class="fcam-diff">${diffText(x,best)}</span> a legjobbtól`:''}</small><div class="fcam-bar"><span style="width:${Math.max(0,Math.min(100,i.revenue?x.net/i.revenue*100:0))}%"></span></div><div class="fcam-meta">${fmt(x.net/(x.act||12))} / hó</div><div>Adóteher: <strong>${fmt(x.tax)}</strong></div>${i.revenue?`<div class="fcam-taxline">Átlagos adóterhelés: <span class="fcam-taxpct">${pct(x.tax/i.revenue*100)}</span></div>`:''}${discLine(x)}<div class="fcam-benefit">Ellátási alap: <strong>${x.benefit!=null?fmt(x.benefit)+' / hó':'nincs'}</strong>${x.benefit!=null&&x.benefitNote?`<small> – ${x.benefitNote}</small>`:''}</div>${x===best?'<div class="fcam-winner">Legnagyobb számított kihozatal</div>':''}${x.warn?`<div class="fcam-warn">${x.warn}</div>`:''}`:'<div class="fcam-na">Nem választható a megadott adatokkal</div>'}<p>${x.notes}</p></article>`).join('');
+  const hidden=S.hidden,cols=S.cols,katasNote=S.keptKata?`A táblázatban a kedvezőbb KATA szerepel: ${S.keptKata.name}.`:'';
+  const headNote=[hidden.length?`Nem szerepel: ${hidden.join(', ')} (nem választható).`:'',katasNote].filter(Boolean).join(' ');
+  const vatNote=rows.length&&rows[0].vat.forced?'<p class="fcam-notice">A bevétel meghaladja az alanyi adómentesség 22 millió Ft-os értékhatárát, ezért a kalkulátor egész éves áfakörös működéssel számol. Év közbeni átlépésnél az áfát az értékhatárt túllépő ügylettől kell felszámítani.</p>':'';
+  const printSum=`<div class="fcam-printsum"><strong>Bemenetek:</strong> éves bevétel ${fmt(i.revenue)}, ebből cégtől ${fmt(i.b2bAmount)} · ${opt('vat')} · ${noCost()?'költségek nélkül':`áfamentes költség ${fmt(i.costFree)}, áfás költség (bruttó) ${fmt(i.costVat)}`} · ${opt('status')} · ${opt('minimum')} · átalányadó ${opt('ratio')}${A<12?` · kezdés: ${MONTHS[sm-1].toLowerCase()}`:''}${i.discPit||i.discSocial?` · kedvezmény: SZJA/TB ${fmt(i.discPit)}, szocho/KIVA ${fmt(i.discSocial)}`:''}. <span>Készült: ${new Date().toLocaleDateString('hu-HU')} – xlntbi.hu, XLNT AdóMátrix 2027. Tájékoztató becslés, nem egyedi adótanácsadás.</span></div>`;
+  last={i,rows,best,cols,rank:S.rank,vatNote:rows.length?rows[0].vat.forced:false,headNote};
+  setHTML(out,`${printSum}<div class="fcam-heading"><h3>Éves összehasonlítás</h3><span>Nettó kihozatal szerint · a <em class="fcam-red">piros szám az átlagos adóterhelés</em> (összes közteher / bevétel)${noCost()?' · költségek nélkül':''}</span></div><div class="fcam-actions"><button type="button" class="fcam-print fcam-pdf" data-pdf>PDF letöltése</button><button type="button" class="fcam-print" data-print>Nyomtatás</button></div>${inApp?'<p class="fcam-notice fcam-inapp">A Facebook / Instagram beépített böngészője gyakran nem engedi a letöltést. Ha nem jön le a PDF, a jobb felső <b>•••</b> menüben válaszd a <b>Megnyitás böngészőben</b> lehetőséget.</p>':''}
+${vatNote}${rank}<div class="fcam-cards">${cards}</div>${tray}
+<div class="fcam-heading fcam-heading-detail"><h3>Részletes elszámolás</h3>${headNote?`<span>${headNote}</span>`:''}</div><div class="fcam-actions"><button type="button" class="fcam-print fcam-ftoggle" data-ftoggle aria-pressed="${showF}">${showF?'Képletek elrejtése':'Képletek mutatása – miből jött ki az adott szám?'}</button></div>
+${cols.length?`<div class="fcam-wide">${table(i,cols)}${derive(cols)}</div><div class="fcam-narrow">${list(i,cols,cols.includes(best)?best:cols[0])}${derive(cols.filter(x=>x.name===selected))}</div>`:''}`);
+ }
+
+ out.addEventListener('click',e=>{if(!e.target.closest('[data-ftoggle]'))return;showF=!showF;root.classList.toggle('fcam-showf',showF);try{localStorage.setItem(F_KEY,showF?'1':'0');}catch(x){}render();out.querySelector('[data-ftoggle]')?.focus();});
+ out.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('fcam-derive'))deriveOpen=e.target.open;},true);
+ out.addEventListener('click',e=>{
+  const b=e.target.closest('[data-sel]');if(b){selected=b.dataset.sel;render();out.querySelector(`[data-sel="${CSS.escape(selected)}"]`)?.focus();return;}
+  if(e.target.closest('[data-reset]')){shown=null;saveShown();render();out.querySelector('.fcam-toggle')?.focus();return;}
+  const c=e.target.closest('[data-show]');if(c){const n=c.dataset.show;
+   if(shown.includes(n)){if(shown.length>1)shown=shown.filter(x=>x!==n);}else shown=[...shown,n];
+   saveShown();render();(out.querySelector(`[data-show="${CSS.escape(n)}"]`)||out.querySelector('.fcam-toggle'))?.focus();}
+ });
+ // Ha a cégtől származó bevétel eddig a teljes bevétellel egyezett, a bevétel változásakor vele együtt mozog;
+ // egyébként a csúszkán beállított arány marad meg.
+ let lastRevenue=Number(revenue.value)||0;
+ function followRevenue(){const now=Number(revenue.value)||0;if(b2b&&Number(b2b.value)===lastRevenue)b2b.value=now;else if(slider&&lastRevenue!==now&&slider.dataset.touched)amountFromSlider();lastRevenue=now;sliderFromAmount();}
+ const reflow=()=>{if(monthly()&&pattern!=='custom')fill(weightsFor(pattern));};
+ fields.forEach(el=>{
+  el.addEventListener('input',()=>{
+   if(el===revenue){followRevenue();if(!monthly())spreadEvenly();}
+   if(el===b2b){if(slider)delete slider.dataset.touched;sliderFromAmount();}
+   render();});
+  el.addEventListener('change',()=>{
+   if(el===startSel){if(monthly()){if(pattern==='custom'){mInputs.forEach((m,k)=>{if(k<startM()-1)m.value=0;});syncFromMonths();followRevenue();}else reflow();}syncState();}
+   render();});
+  el.addEventListener('keyup',render);el.addEventListener('blur',render);
+ });
+ if(slider)slider.addEventListener('input',()=>{slider.dataset.touched='1';amountFromSlider();render();});
+ mInputs.forEach(m=>m.addEventListener('input',()=>{pattern='custom';syncFromMonths();followRevenue();syncState();render();}));
+ if(mToggle)mToggle.addEventListener('change',()=>{if(monthly()){syncFromMonths();if(pattern==='even')pattern='custom';}else pattern='even';followRevenue();syncState();render();});
+ patternBtns.forEach(b=>b.addEventListener('click',()=>{
+  pattern=b.dataset.pattern;
+  if(pattern==='even'){if(mToggle)mToggle.checked=false;spreadEvenly();}
+  else{if(mToggle)mToggle.checked=true;fill(weightsFor(pattern));}
+  syncFromMonths();lastRevenue=Number(revenue.value)||0;syncState();render();}));
+ if(noCostBtn)noCostBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setNoCost(!noCost());render();});
+ syncState();sliderFromAmount();
+ render();
+ // Hangvezérlés: a felismert adatok beírása a mezőkbe (ugyanúgy, mintha a látogató írta volna be)
+ // Szabadfoglalkozás: felsőfokú végzettséghez kötött, ezért a járulékminimum a garantált bérminimum (a mező átírható).
+ root.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.f==='profession'&&e.target.value!=='ev'){const m=f('minimum');if(m)m.value='396000';}},true);
+ function applyVoice(ch){
+  const set=(n,v)=>{const el=f(n);if(!el)return;if(el.type==='checkbox')el.checked=!!v;else el.value=String(v);};
+  if(ch.noCost!=null)setNoCost(!!ch.noCost);
+  if((ch.costFree!=null||ch.costVat!=null)&&noCost()&&!ch.noCost)setNoCost(false);
+  if(ch.start!=null&&startSel)startSel.value=String(ch.start);
+  for(const k of ['status','profession','minimum','vat','ratio','member','ekhoOk'])if(ch[k]!=null)set(k,ch[k]);
+  for(const k of ['largest','salary','other','pensioner','discPit','discSocial','hipa','costFree','costVat'])if(ch[k]!=null)set(k,ch[k]);
+  if(ch.excluded!=null)set('excluded',ch.excluded);
+  if(ch.months){if(mToggle)mToggle.checked=true;ch.months.forEach((v,k)=>{if(mInputs[k])mInputs[k].value=v;});pattern='custom';syncFromMonths();}
+  else{
+   if(ch.revenue!=null){if(monthly()&&!ch.pattern){if(mToggle)mToggle.checked=false;pattern='even';}revenue.value=ch.revenue;}
+   if(ch.pattern&&ch.pattern!=='custom'){pattern=ch.pattern;if(mToggle)mToggle.checked=pattern!=='even';if(pattern!=='even'){fill(weightsFor(pattern));syncFromMonths();}}
+   else if(monthly()&&pattern!=='custom')fill(weightsFor(pattern));
+  }
+  if(ch.b2bAmount!=null)b2b.value=Math.min(ch.b2bAmount,Number(revenue.value)||0);
+  if(slider)delete slider.dataset.touched;
+  lastRevenue=Number(revenue.value)||0;syncState();sliderFromAmount();render();
+ }
+ if(window.XLNTMatrixVoice&&XLNTMatrixVoice.mount)XLNTMatrixVoice.mount(root,{apply:applyVoice,state:()=>({revenue:Number(revenue.value)||0,b2bAmount:Number(b2b.value)||0,start:startM()})});
+ // Mobilböngészők újratöltéskor / visszalépéskor a számítás után töltik vissza a mezők korábbi értékét:
+ // ilyenkor újraszámolunk, hogy az eredmény mindig a látható adatokhoz tartozzon.
+ const refresh=()=>{lastRevenue=Number(revenue.value)||0;syncState();sliderFromAmount();render();};
+ window.addEventListener('pageshow',refresh);
+ window.addEventListener('load',()=>{refresh();setTimeout(refresh,300);});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+ // Saját PDF / nyomtatás: a böngésző nyomtatási párbeszédével (telefonon „Mentés PDF-be”), a számított eredménnyel együtt.
+ out.addEventListener('click',e=>{if(e.target.closest('[data-print]')){render();window.print();}});
+ // Beépített PDF-letöltés: a fájl a látogató böngészőjében készül, pontosan a beállított adatokkal.
+ function pdfDoc(){
+  const {i,rows,best,cols,rank,vatNote,headNote}=last,o=n=>opt(n),A=act();
+  const inputs=[['Éves bevétel (áfa nélkül)',fmt(i.revenue)],['Ebből cégtől, kifizetőtől',fmt(i.b2bAmount)+(i.revenue?` (${pct(i.b2bAmount/i.revenue*100)})`:'')],['Áfa',vatNote?'Áfakörös – 27% (22 millió Ft felett)':o('vat')],
+   ['Költségek',noCost()?'nélkül (költségek és díjak nullázva)':`áfamentes ${fmt(i.costFree)}, áfás (bruttó) ${fmt(i.costVat)}`],['Jogállás',o('status')],...(i.profession&&i.profession!=='ev'?[['Tevékenység',o('profession')]]:[]),
+   ['Járulékminimum',o('minimum')],['Átalányadó költséghányada',o('ratio')],['Havi bruttó kivét / bér',fmt(i.salary)]];
+  if(A<12)inputs.push(['Kezdés hónapja',`${MONTHS[startM()-1]} (${A} hónap)`]);
+  if(i.months)inputs.push(['Bevétel eloszlása',PATTERN_NAMES[pattern]]);
+  if(i.discPit)inputs.push(['SZJA- és TB-kedvezmény',fmt(i.discPit)+' / év']);
+  if(i.discSocial)inputs.push(['Szocho- / KIVA-kedvezmény',fmt(i.discSocial)+' / év']);
+  if(i.largest)inputs.push(['Legnagyobb kifizető aránya',pct(i.largest)]);
+  if(i.pensioner)inputs.push(['Nyugdíjas családtag bére',fmt(i.pensioner)+' / év']);
+  if(i.other)inputs.push(['Más szochóköteles jövedelem',fmt(i.other)+' / év']);
+  if(i.ekhoOk==='yes')inputs.push(['EKHO-ra jogosító tevékenység','igen']);
+  if(i.excluded)inputs.push(['Új KATA kizáró ok','van']);
+  const L=lines(i).filter(l=>cols.some(x=>l.get(x)!==null));
+  const discText=x=>{const d=x.disc;if(!d||!d.given)return '';if(!d.applicable)return 'Kedvezmény: nem érvényesíthető';return `Kedvezmény: ${fmt(d.used)} érvényesült`+(d.unused>0?`, fel nem használt: ${fmt(d.unused)}`:'');};
+  return {title:'XLNT AdóMátrix 2027 – összehasonlítás',logo:q('.fcam-header img')?.src,date:new Date().toLocaleString('hu-HU'),inputs,
+   vatNote:vatNote?'A bevétel meghaladja az alanyi adómentesség 22 millió Ft-os értékhatárát, ezért a számítás egész éves áfakörös működéssel számol.':'',
+   rank:rank.map(({row:x,diff})=>({name:x.name,net:fmt(x.net),pct:i.revenue?pct(x.tax/i.revenue*100):'',diff:x===best?'legjobb':x.benchmark?'viszonyítás':signed(diff),best:x===best,muted:!!(x.benchmark||x.noWin)})),
+   cards:rows.map(x=>({name:x.name,eligible:x.eligible,why:x.eligible?'':(x.notes||''),best:x===best,net:fmt(x.net),month:fmt(x.net/(x.act||12))+' / hó',tax:fmt(x.tax),
+    pct:i.revenue?pct(x.tax/i.revenue*100):'',benefit:x.benefit!=null?fmt(x.benefit)+' / hó':'nincs',benefitNote:x.benefit!=null&&x.benefitNote?x.benefitNote:'',
+    diff:best&&x!==best&&x.eligible?signed(x.net-best.net)+' a legjobbtól':'',disc:discText(x),
+    warn:x.warn?String(x.warn).replace(/<[^>]+>/g,''):'',bar:Math.max(0,Math.min(100,i.revenue?x.net/i.revenue*100:0))})),
+   showF,table:{head:cols.map(x=>x.name),rows:L.filter(l=>showF||l.cls!=='fcam-baserow').map(l=>({name:l.name,cls:l.cls||'',cells:cols.map(x=>cellText(l,l.get(x))),fx:showF?cols.map(x=>fxOf(l,x)):null}))},
+   derive:cols.map(x=>({name:x.name,steps:(x.steps||[]).map(t=>String(t))})),
+   headNote,
+   footer:'XLNT AdóMátrix 2027 · tájékoztató becslés, nem egyedi adótanácsadás · jogszabályi állapot: 2026. december 1. (kihirdetett törvények)',
+   disclaimer:(A<12?`A számítás ${MONTHS[startM()-1].toLowerCase()} 1-jei kezdéssel, ${A} hónapra készült. `:'A számítás teljes, 12 hónapos adóévet feltételez. ')+'Az eredmény tájékoztató jellegű becslés, nem minősül egyedi adótanácsadásnak; a döntés előtt egyeztess könyvelőddel. Jogszabályi állapot: 2026. december 1., a Magyar Közlöny 2026. évi 183. számában kihirdetett törvények alapján.'};
+ }
+ async function downloadPdf(btn){
+  render();if(!last||!window.XLNTMatrixPDF)return;
+  const label=btn.textContent;btn.disabled=true;btn.textContent='PDF készül…';
+  try{
+   const blob=await XLNTMatrixPDF.build(pdfDoc());
+   const d=new Date(),name=`XLNT_AdoMatrix2027_${Math.round(last.i.revenue/1e6*10)/10}M_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.pdf`;
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';
+   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},60000);
+  }catch(e){err.textContent='A PDF nem készült el ebben a böngészőben. Próbáld a Nyomtatás gombbal („Mentés PDF-be”).';}
+  finally{const b=out.querySelector('[data-pdf]');if(b){b.disabled=false;b.textContent=label;}}
+ }
+ out.addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)downloadPdf(b);});
+ let wasDark=false;
+ window.addEventListener('beforeprint',()=>{wasDark=root.classList.contains('fcam-dark');root.classList.remove('fcam-dark');render();});
+ window.addEventListener('afterprint',()=>{if(wasDark)root.classList.add('fcam-dark');});
+}
+document.querySelectorAll('.fcam').forEach(start);
+})();

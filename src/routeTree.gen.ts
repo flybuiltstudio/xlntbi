@@ -84,6 +84,7 @@ import { Route as EnTermsRouteImport } from './routes/en.terms'
 import { Route as EnTrainingRouteImport } from './routes/en.training'
 import { Route as KalkulatorokIndexRouteImport } from './routes/kalkulatorok.index'
 import { Route as KalkulatorokSlugRouteImport } from './routes/kalkulatorok.$slug'
+import { Route as KalkulatorokAdomatrixRouteImport } from './routes/kalkulatorok.adomatrix'
 import { Route as KalkulatorokAtalanyadoRouteImport } from './routes/kalkulatorok.atalanyado'
 import { Route as KalkulatorokBertesztRouteImport } from './routes/kalkulatorok.berteszt'
 import { Route as KalkulatorokDashboardGeneratorRouteImport } from './routes/kalkulatorok.dashboard-generator'
@@ -138,6 +139,7 @@ import { Route as EnCalculatorsIncomeTaxRouteImport } from './routes/en.calculat
 import { Route as EnCalculatorsInvoiceDatesRouteImport } from './routes/en.calculators.invoice-dates'
 import { Route as EnCalculatorsKataFlatRateTaxComparisonRouteImport } from './routes/en.calculators.kata-flat-rate-tax-comparison'
 import { Route as EnCalculatorsSalaryTestRouteImport } from './routes/en.calculators.salary-test'
+import { Route as EnCalculatorsTaxMatrixRouteImport } from './routes/en.calculators.tax-matrix'
 import { Route as EnProductSlugRouteImport } from './routes/en.product.$slug'
 import { Route as ApiPublicBillingoWebhookRouteImport } from './routes/api/public/billingo/webhook'
 import { Route as ApiPublicBiztonsagiEllenorzesCronRouteImport } from './routes/api/public/biztonsagi-ellenorzes/cron'
@@ -534,6 +536,11 @@ const KalkulatorokSlugRoute = KalkulatorokSlugRouteImport.update({
   path: '/kalkulatorok/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KalkulatorokAdomatrixRoute = KalkulatorokAdomatrixRouteImport.update({
+  id: '/kalkulatorok/adomatrix',
+  path: '/kalkulatorok/adomatrix',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KalkulatorokAtalanyadoRoute = KalkulatorokAtalanyadoRouteImport.update({
   id: '/kalkulatorok/atalanyado',
   path: '/kalkulatorok/atalanyado',
@@ -840,6 +847,11 @@ const EnCalculatorsSalaryTestRoute = EnCalculatorsSalaryTestRouteImport.update({
   path: '/calculators/salary-test',
   getParentRoute: () => EnRoute,
 } as any)
+const EnCalculatorsTaxMatrixRoute = EnCalculatorsTaxMatrixRouteImport.update({
+  id: '/calculators/tax-matrix',
+  path: '/calculators/tax-matrix',
+  getParentRoute: () => EnRoute,
+} as any)
 const EnProductSlugRoute = EnProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
@@ -1005,6 +1017,7 @@ export interface FileRoutesByFullPath {
   '/en/terms': typeof EnTermsRoute
   '/en/training': typeof EnTrainingRoute
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
+  '/kalkulatorok/adomatrix': typeof KalkulatorokAdomatrixRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
   '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
@@ -1061,6 +1074,7 @@ export interface FileRoutesByFullPath {
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
+  '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/product/$slug': typeof EnProductSlugRoute
   '/en/calculators/': typeof EnCalculatorsIndexRoute
   '/api/public/billingo/webhook': typeof ApiPublicBillingoWebhookRoute
@@ -1150,6 +1164,7 @@ export interface FileRoutesByTo {
   '/en/terms': typeof EnTermsRoute
   '/en/training': typeof EnTrainingRoute
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
+  '/kalkulatorok/adomatrix': typeof KalkulatorokAdomatrixRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
   '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
@@ -1206,6 +1221,7 @@ export interface FileRoutesByTo {
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
+  '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/product/$slug': typeof EnProductSlugRoute
   '/en/calculators': typeof EnCalculatorsIndexRoute
   '/api/public/billingo/webhook': typeof ApiPublicBillingoWebhookRoute
@@ -1298,6 +1314,7 @@ export interface FileRoutesById {
   '/en/terms': typeof EnTermsRoute
   '/en/training': typeof EnTrainingRoute
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
+  '/kalkulatorok/adomatrix': typeof KalkulatorokAdomatrixRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
   '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
@@ -1354,6 +1371,7 @@ export interface FileRoutesById {
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
+  '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/product/$slug': typeof EnProductSlugRoute
   '/en/calculators/': typeof EnCalculatorsIndexRoute
   '/api/public/billingo/webhook': typeof ApiPublicBillingoWebhookRoute
@@ -1447,6 +1465,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/training'
     | '/kalkulatorok/$slug'
+    | '/kalkulatorok/adomatrix'
     | '/kalkulatorok/atalanyado'
     | '/kalkulatorok/berteszt'
     | '/kalkulatorok/dashboard-generator'
@@ -1503,6 +1522,7 @@ export interface FileRouteTypes {
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
     | '/en/calculators/salary-test'
+    | '/en/calculators/tax-matrix'
     | '/en/product/$slug'
     | '/en/calculators/'
     | '/api/public/billingo/webhook'
@@ -1592,6 +1612,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/training'
     | '/kalkulatorok/$slug'
+    | '/kalkulatorok/adomatrix'
     | '/kalkulatorok/atalanyado'
     | '/kalkulatorok/berteszt'
     | '/kalkulatorok/dashboard-generator'
@@ -1648,6 +1669,7 @@ export interface FileRouteTypes {
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
     | '/en/calculators/salary-test'
+    | '/en/calculators/tax-matrix'
     | '/en/product/$slug'
     | '/en/calculators'
     | '/api/public/billingo/webhook'
@@ -1739,6 +1761,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/training'
     | '/kalkulatorok/$slug'
+    | '/kalkulatorok/adomatrix'
     | '/kalkulatorok/atalanyado'
     | '/kalkulatorok/berteszt'
     | '/kalkulatorok/dashboard-generator'
@@ -1795,6 +1818,7 @@ export interface FileRouteTypes {
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
     | '/en/calculators/salary-test'
+    | '/en/calculators/tax-matrix'
     | '/en/product/$slug'
     | '/en/calculators/'
     | '/api/public/billingo/webhook'
@@ -1851,6 +1875,7 @@ export interface RootRouteChildren {
   SzolgaltatasaimRoute: typeof SzolgaltatasaimRoute
   TermekeimRoute: typeof TermekeimRoute
   KalkulatorokSlugRoute: typeof KalkulatorokSlugRoute
+  KalkulatorokAdomatrixRoute: typeof KalkulatorokAdomatrixRoute
   KalkulatorokAtalanyadoRoute: typeof KalkulatorokAtalanyadoRoute
   KalkulatorokBertesztRoute: typeof KalkulatorokBertesztRoute
   KalkulatorokDashboardGeneratorRoute: typeof KalkulatorokDashboardGeneratorRoute
@@ -2442,6 +2467,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KalkulatorokSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kalkulatorok/adomatrix': {
+      id: '/kalkulatorok/adomatrix'
+      path: '/kalkulatorok/adomatrix'
+      fullPath: '/kalkulatorok/adomatrix'
+      preLoaderRoute: typeof KalkulatorokAdomatrixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kalkulatorok/atalanyado': {
       id: '/kalkulatorok/atalanyado'
       path: '/kalkulatorok/atalanyado'
@@ -2820,6 +2852,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnCalculatorsSalaryTestRouteImport
       parentRoute: typeof EnRoute
     }
+    '/en/calculators/tax-matrix': {
+      id: '/en/calculators/tax-matrix'
+      path: '/calculators/tax-matrix'
+      fullPath: '/en/calculators/tax-matrix'
+      preLoaderRoute: typeof EnCalculatorsTaxMatrixRouteImport
+      parentRoute: typeof EnRoute
+    }
     '/en/product/$slug': {
       id: '/en/product/$slug'
       path: '/product/$slug'
@@ -3004,6 +3043,7 @@ interface EnRouteChildren {
   EnCalculatorsInvoiceDatesRoute: typeof EnCalculatorsInvoiceDatesRoute
   EnCalculatorsKataFlatRateTaxComparisonRoute: typeof EnCalculatorsKataFlatRateTaxComparisonRoute
   EnCalculatorsSalaryTestRoute: typeof EnCalculatorsSalaryTestRoute
+  EnCalculatorsTaxMatrixRoute: typeof EnCalculatorsTaxMatrixRoute
   EnProductSlugRoute: typeof EnProductSlugRoute
   EnCalculatorsIndexRoute: typeof EnCalculatorsIndexRoute
 }
@@ -3040,6 +3080,7 @@ const EnRouteChildren: EnRouteChildren = {
   EnCalculatorsKataFlatRateTaxComparisonRoute:
     EnCalculatorsKataFlatRateTaxComparisonRoute,
   EnCalculatorsSalaryTestRoute: EnCalculatorsSalaryTestRoute,
+  EnCalculatorsTaxMatrixRoute: EnCalculatorsTaxMatrixRoute,
   EnProductSlugRoute: EnProductSlugRoute,
   EnCalculatorsIndexRoute: EnCalculatorsIndexRoute,
 }
@@ -3083,6 +3124,7 @@ const rootRouteChildren: RootRouteChildren = {
   SzolgaltatasaimRoute: SzolgaltatasaimRoute,
   TermekeimRoute: TermekeimRoute,
   KalkulatorokSlugRoute: KalkulatorokSlugRoute,
+  KalkulatorokAdomatrixRoute: KalkulatorokAdomatrixRoute,
   KalkulatorokAtalanyadoRoute: KalkulatorokAtalanyadoRoute,
   KalkulatorokBertesztRoute: KalkulatorokBertesztRoute,
   KalkulatorokDashboardGeneratorRoute: KalkulatorokDashboardGeneratorRoute,

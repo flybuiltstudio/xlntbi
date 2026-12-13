@@ -50,6 +50,13 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     huPath: "/kalkulatorok/kata-atalanyado-osszehasonlito",
     enPath: "/en/calculators/kata-flat-rate-tax-comparison",
   },
+  {
+    key: "adomatrix",
+    nameHu: "XLNT AdóMátrix",
+    nameEn: "XLNT Tax Matrix",
+    huPath: "/kalkulatorok/adomatrix",
+    enPath: "/en/calculators/tax-matrix",
+  },
 ] as const;
 
 export const CALCULATOR_ORDER_KEY = "calculator_order";

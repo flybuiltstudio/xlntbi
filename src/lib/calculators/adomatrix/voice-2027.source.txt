@@ -1,0 +1,304 @@
+/* FairConto XLNT AdóMátrix 2027 – hangvezérlés.
+ * 1) parse(text): a kimondott (vagy begépelt) magyar mondatból kinyeri a kalkulátor paramétereit. Szabályalapú, szerver nélkül.
+ * 2) A böngésző beszédfelismerője (Web Speech API, hu-HU) alakítja a beszédet szöveggé; a kalkulátor a szöveget nem küldi el és nem tárolja.
+ */
+(function(root){'use strict';
+const MONTHS=['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+const MONTH_RE=/(január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)/;
+
+// ---------- Számok szóval: „tizenkétmillió-ötszázezer” → 12500000 ----------
+const LEX=[['milliárd',1e9,'m'],['millió',1e6,'m'],['ezer',1e3,'m'],['száz',100,'h'],['kilencven',90],['nyolcvan',80],['hetven',70],['hatvan',60],
+ ['ötven',50],['negyven',40],['harminc',30],['huszon',20],['húsz',20],['tizen',10],['tíz',10],['kilenc',9],['nyolc',8],['hét',7],['hat',6],
+ ['öt',5],['négy',4],['három',3],['kettő',2],['két',2],['egy',1],['másfél',1.5],['fél',.5]];
+function wordsToNumber(s){
+ s=s.replace(/[\s-]+/g,'');let total=0,cur=0,k=0,any=false;
+ while(k<s.length){const hit=LEX.find(([w])=>s.startsWith(w,k));if(!hit)return null;any=true;k+=hit[0].length;
+  const [,v,t]=hit;
+  if(t==='h'){cur=(cur||1)*100;}
+  else if(t==='m'){total+=(cur||1)*v;cur=0;}
+  else cur+=v;}
+ return any?total+cur:null;
+}
+const WORD_ALT=LEX.map(l=>l[0]).join('|');
+const WORDSEQ=new RegExp(`(?<![a-zőűáéíóöüú])((?:${WORD_ALT})(?:[\\s-]*(?:${WORD_ALT}))*)(?![a-zőűáéíóöüú])`,'g');
+// Csak akkor alakítjuk számmá, ha nem névelő / ige („egy cégnek”, „hat”): legalább 10, vagy utána egység áll.
+function convertWordNumbers(t){
+ return t.replace(WORDSEQ,(m,g,off,str)=>{
+  // számjegy utáni szorzószó („12 millió”, „400 ezer”) marad szó, azt az összegfelismerés kezeli
+  if(/\d[\s,]*$/.test(str.slice(Math.max(0,off-4),off))&&/^(milliárd|millió|ezer)$/.test(g.trim()))return m;
+  const v=wordsToNumber(g);if(v==null)return m;
+  const after=str.slice(off+m.length,off+m.length+14);
+  if(v<10&&!/^\s*(%|százalék|millió|ezer|hónap|negyedév)/.test(after)&&!/millió|ezer|száz/.test(g))return m;
+  return String(v).replace('.',',');
+ });
+}
+
+// ---------- Normalizálás ----------
+function normalize(text){
+ let t=' '+String(text||'').toLowerCase().replace(/ /g,' ')+' ';
+ t=t.replace(/(\d)\s+(?=\d{3}(?!\d))/g,'$1').replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1'); // 12 000 000 → 12000000
+ // A rövidítések pontja ne zárja le a mondatot („kb. 1,2 millió”, „dr.”, „kft.”).
+ t=t.replace(/(^|[\s(])(kb|cca|ca|kb|dr|pl|stb|ft|kft|bt|zrt|nyrt|ev|ill|kül|vö|sz|u|ún)\.(?=\s|,|$)/g,'$1$2');
+ t=t.replace(/\bkörülbelül\b|\bnagyjából\b|\bmintegy\b|\bkábé\b/g,'kb');
+ t=convertWordNumbers(t);
+ // „1 millió 200 ezer”, „1 millió 200000” → 1200000 (évszámot nem olvasztunk bele)
+ t=t.replace(/(\d+(?:,\d+)?)\s*millió\s+(\d{1,6})(\s*ezer)?(?![\d,])/g,(m,a,b2,e)=>{
+  const x=Number(b2)*(e?1000:1);if(!e&&(x<1000||/^(19|20)\d\d$/.test(b2)))return m;if(x>=1e6)return m;
+  return String(Math.round(Number(a.replace(',','.'))*1e6+x));});
+ t=t.replace(/\bmilla\b|\bmió\b|\bmillio\b/g,'millió').replace(/(\d)\s*m\s*ft\b|(\d)\s*m\b/g,(m,a,b)=>(a||b)+' millió').replace(/(\d)\s*e\s*ft\b/g,'$1 ezer');
+ t=t.replace(/(\d)\s*k\b/g,'$1 ezer');
+ return t;
+}
+
+// ---------- Összegek és százalékok egy szakaszon belül ----------
+const AMOUNT=/(\d+(?:,\d+)?)\s*(milliárd|millió|ezer)?(?:\s*(?:forint|ft))?(?![\d%])/g;
+function amounts(cl){
+ const out=[];let m;AMOUNT.lastIndex=0;
+ while((m=AMOUNT.exec(cl))){
+  const after=cl.slice(m.index+m[0].length,m.index+m[0].length+12);
+  if(/^\s*(%|százalék|-?os\b|-?es\b|-?ös\b|-?as\b|-?a\b|-?e\b)/.test(after)&&!m[2])continue; // százalék
+  if(/^\s*(\.|-?(je|ji|jé|já|e|a|i)\b)/.test(after)&&!m[2]&&Number(m[1])<=31)continue; // dátum: „1-jétől”
+  if(/^\s*(hónap|negyedév|év\b|éves|órás|gyerek|fő)/.test(after)&&!m[2])continue;
+  const v=Number(m[1].replace(',','.'))*({milliárd:1e9,millió:1e6,ezer:1e3}[m[2]]||1);
+  if(!m[2]&&v<1000)continue; // kis szám egység nélkül: nem összeg
+  if(!m[2]&&/^(19|20)\d\d$/.test(m[1])&&!/^\s*(forint|ft)/.test(cl.slice(m.index+m[1].length,m.index+m[1].length+8)))continue; // évszám („2027-ben”)
+  out.push({v:Math.round(v),pos:m.index});
+ }
+ return out;
+}
+const FRACTIONS=[[/kétharmad/,200/3],[/háromnegyed/,75],[/\bfel(e|ét|é)\b|\bfelé(t)?\b/,50],[/\bharmad(a|át|ában)?\b/,100/3],[/\bnegyed(e|ét|ében)?\b/,25]];
+function percents(cl){
+ const out=[];let m;const re=/(\d+(?:,\d+)?)\s*(%|százalék|-?os\b|-?es\b|-?ös\b|-?as\b)/g;
+ while((m=re.exec(cl)))out.push({v:Number(m[1].replace(',','.')),pos:m.index});
+ for(const [r,v] of FRACTIONS){const x=cl.match(r);if(x)out.push({v,pos:x.index});}
+ return out;
+}
+
+// ---------- Kulcsszavak: témák ----------
+const TOPICS=[
+ {key:'b2bPrivate',re:/magánszemély|lakossági|magánügyfél|magánembe/},
+ // a legnagyobb kifizető előbb kap százalékot, mint az általános „cégnek” (pl. „egy cég adja a felét”)
+ {key:'largest',re:/legnagyobb|fő ?(megbízó|ügyfél|vevő)|egyetlen (cég|megbízó|ügyfél)|egy (cég|megbízó|ügyfél)(től|nek| adja| hozza)|egyik (cég|megbízó|ügyfél)|kapcsolt/},
+ {key:'b2b',re:/cég(?!es kiadás)|kifizető|vállalkozás(ok)?nak|vállalkozásoktól|szervezet|b2b|cégek/},
+ {key:'pensioner',re:/nyugdíjas (családtag|rokon|anyá|apá|alkalmazott|feleség|férj)|családtag/},
+ {key:'other',re:/máshol|munkahely|másik munka|munkaviszonyomból|alkalmazottként keresek|fizetésem van/},
+ {key:'discPit',re:/családi (kedvezmény|járulék)|anyák kedvezmény|25 év alatt|első házas|személyi kedvezmény|szja.?kedvezmény|tb.?kedvezmény|adókedvezmény/},
+ {key:'discSocial',re:/szocho.?kedvezmény|kiva.?kedvezmény|szociális hozzájárulási adó.?kedvezmény/},
+ {key:'salary',re:/kivét|kivenni|kiveszek|kifizetek magamnak|\bbér(t|em|ként)?\b(?!be)|fizetés(t|em)?\b|tagi jövedelem/},
+ {key:'costFree',re:/áfamentes költség|áfa nélküli költség|útnyilvántartás|kilométer/},
+ {key:'costVat',re:/áfás költség|bruttó költség|költség|kiadás/},
+ {key:'hipa',re:/iparűzési|\bhipa\b/},
+ {key:'ratio',re:/költséghányad/},
+ {key:'revenue',re:/bevétel|árbevétel|forgalm|számláz|keresek|kereset/}
+];
+const PCT_TOPICS=new Set(['b2b','b2bPrivate','largest','hipa','ratio']);
+const MONTHLY_DEFAULT=new Set(['salary','other']);
+
+function splitClauses(t){return t.split(/[.;!?\n]|,(?!\d)|\bés\b|\bde\b|\bvalamint\b|\bplusz\b|\billetve\b/).map(s=>' '+s.trim()+' ').filter(s=>s.trim());}
+
+function parse(text){
+ const t=normalize(text),out={},notes=[];
+ // ---- Jelzők az egész szövegből ----
+ if(/(nincs|nincsenek|nélkül|nulla|semmi) (költség|kiadás)|költség(ek)? nélkül|költségmentes|nincs költségem/.test(t))out.noCost=true;
+ if(/alanyi (adó)?mentes|nem vagyok áfás|áfamentes vagyok|nem áfás|áfa nélkül számláz/.test(t))out.vat='exempt';
+ else if(/áfás vagyok|áfakörös|áfa ?alany|áfát (is )?(számolok|számlázok|felszámítok)|áfás számlá|27 ?% áfá/.test(t))out.vat='vat';
+ const pensCtx=/nyugdíjas (családtag|rokon|anyá|apá|alkalmazott|feleség|férj)|nyugdíjas (anyámat|apámat|anyukámat|apukámat)/.test(t);
+ if(/(saját jogú )?nyugdíjas (vagyok|vállalkozó)|nyugdíj mellett|nyugdíjasként/.test(t)||(/nyugdíjas/.test(t)&&!pensCtx))out.status='retired';
+ else if(/rokkantsági|rokkant (vagyok|nyugdíjas)|megváltozott munkaképesség|komplex minősítés|\bc ?2\b|c2-es|leszázalékol/.test(t))out.status='disabled';
+ else if(/mellékállás|munkaviszony mellett|36 órás|nappali tagozat|egyetemista|diák vagyok|alkalmazott is vagyok|(főállásom|munkahelyem|állásom) (is )?van|főállásban (alkalmazott|dolgozom)/.test(t))out.status='side';
+ else if(/főállás|főfoglalkozás|csak ebből élek|teljes munkaidőben vállalkoz/.test(t))out.status='main';
+ // Szabadfoglalkozás: a KATA-t nem választhatja (nem Evectv. szerinti egyéni vállalkozó)
+ if(/(egyéni )?ügyvéd (vagyok|vagyunk)|egyéni ügyvéd|ügyvédként (dolgozom|működöm|tevékenykedem)|ügyvéd(ként)? egyéni/.test(t))out.profession='lawyer';
+ else if(/közjegyző (vagyok)|közjegyzőként/.test(t))out.profession='notary';
+ else if(/(önálló )?(bírósági )?végrehajtó (vagyok)|önálló bírósági végrehajtó|végrehajtóként/.test(t))out.profession='bailiff';
+ else if(/szabadalmi ügyvivő/.test(t))out.profession='patent';
+ else if(/állatorvos/.test(t))out.profession='vet';
+ if(out.profession&&!/minimálbér(t|en)? (\S+ ){0,2}(kivét|kivesz|veszek ki)/.test(t))out.minimum=396000; // felsőfokú végzettséghez kötött
+ if(/nem (igényel|kell|kíván) (középfok|szakképz|végzettség|érettségi)|szakképzetlen|betanított/.test(t))out.minimum=347000;
+ else if(/középfokú|szakképzett|garantált bérminimum|érettségi|diplom|felsőfokú|szakmunk/.test(t))out.minimum=396000;
+ if(/munkaviszonyban (vagyok )?a (kft|cég)|(kft|cég)\S* (\S+ )?munkaviszony|alkalmazottként (a|vagyok a) (kft|saját cég)|a kft.{0,20}alkalmaz/.test(t))out.member='employee';
+ else if(/társas vállalkozó|személyesen közreműködő/.test(t))out.member='tarsas';
+ if(/\bekho|művész|újságíró|előadóművész|zenész|fotóriporter|színész|táncos|operatőr/.test(t))out.ekhoOk='yes';
+ if(/(volt|korábbi|jelenlegi|mostani) munkáltató|munkáltatómnak|ingatlan.?(bérbeadás|kiadás|bérbe)|lakáskiadás|kiadom a lakás|airbnb/.test(t))out.excluded=true;
+ if(/kiskereskedelem|kiskereskedő|boltom van|üzletem van/.test(t))out.ratio=90;
+ // Eloszlás
+ if(/egy nagy számla|egyszerre|egy összegben|egyetlen számla|egy nagy megbízás/.test(t))out.pattern='big';
+ else if(/év vég|év végén|negyedik negyedév|év második fel|ősszel több|decemberben több/.test(t))out.pattern='yearend';
+ else if(/nyár|szezon/.test(t))out.pattern='season';
+ else if(/egyenletes|minden hónapban ugyanannyi|havonta ugyanannyi/.test(t))out.pattern='even';
+ // Kezdés hónapja: „júliusban kezdek”, „júliustól”, „július 1-jétől”
+ const sm=t.match(new RegExp(MONTH_RE.source+'\\s*(?:1[-\\s.]*(?:jétől|től|én|jén)|(?:ban|ben)\\s*(?:kezd|indul|nyit|alapít|lesz)|(?:tól|től|-tól|-től))'))||t.match(new RegExp('(?:kezd|indul|nyit|alapít)\\w*\\s+(?:\\w+\\s+){0,2}'+MONTH_RE.source));
+ if(sm)out.start=MONTHS.indexOf(sm[1])+1;
+ else if(/év elejétől|egész évben|január elsejétől/.test(t))out.start=1;
+ // Konkrét havi összegek: „januárban 3 millió, februárban 1 millió, a többi hónapban 800 ezer”
+ const months=Array(12).fill(null);let rest=null;
+ for(const cl of splitClauses(t)){
+  if(/kezd|indul|nyit|alapít|tól\b|től\b/.test(cl))continue;
+  const mm=cl.match(new RegExp(MONTH_RE.source+'(?:ban|ben|i|ra|re)?'));const am=amounts(cl);
+  if(mm&&am.length&&!/bevétel|kivét|bér|költség|kedvezmény/.test(cl.replace(mm[0],''))){months[MONTHS.indexOf(mm[1])]=am[0].v;continue;}
+  if(/többi hónap|maradék hónap|többi hónapban|minden más hónapban/.test(cl)&&am.length){rest=am[0].v;}
+ }
+ const givenMonths=months.filter(v=>v!=null).length;
+ if(givenMonths>=1&&(givenMonths>=2||rest!=null)){out.months=months.map(v=>v!=null?v:(rest!=null?rest:0));out.monthsGiven=givenMonths;}
+
+ // ---- Szakaszonként: összeg és százalék a legközelebbi kulcsszóhoz ----
+ let monthlyRevenue=false,lastKey=null;
+ for(const cl of splitClauses(t)){
+  // „…költség, ebből 500 ezer áfás / áfamentes”: a megelőző költség felosztása
+  if(lastKey==='costVat'&&/\bebből\b/.test(cl)&&/áfás|áfamentes|áfa nélküli/.test(cl)&&!/cég|kifizető|magánszemély/.test(cl)){
+   const am0=amounts(cl);if(am0.length){const tot=out.costVat,v=Math.min(tot,am0[0].v);
+    if(/áfamentes|áfa nélküli/.test(cl)){out.costFree=v;out.costVat=tot-v;}else{out.costVat=v;out.costFree=tot-v;}
+    lastKey=null;continue;}}
+  if(out.months&&MONTH_RE.test(cl)&&!/kezd|indul|tól\b|től\b/.test(cl))continue;
+  if(out.months&&/többi hónap|maradék hónap|minden más hónap/.test(cl))continue;
+  const kws=[];for(const tp of TOPICS){const re=new RegExp(tp.re.source,'g');let m;while((m=re.exec(cl)))kws.push({key:tp.key,pos:m.index});}
+  // „egy cégnek számlázok mindent / csak cégeknek” → 100%; „csak magánszemélyeknek” → 0%
+  if(/(mindent|mind|minden(t)?|teljes|egész|összes|100 ?%|csak|kizárólag) (\w+ ){0,3}cég|cég(eknek|nek) (\w+ ){0,2}(mindent|minden|kizárólag)/.test(cl)&&out.b2bPct==null&&out.b2bAmount==null)out.b2bPct=100;
+  if(/(csak|kizárólag) (\w+ ){0,2}magánszemély|nem számlázok cégnek|cégnek nem/.test(cl))out.b2bPct=0;
+  if(/egyetlen (cég|megbízó|ügyfél)|egy (cég|megbízó|ügyfél)nek (számlázok )?(mindent|minden)|egy cégtől jön minden/.test(cl))out.largest=100;
+  const am=amounts(cl),pc=percents(cl);
+  const used=new Set();
+  const take=(list,pos,ok)=>{let best=null;for(const a of list){if(used.has(a))continue;if(ok&&!ok(a))continue;if(!best||Math.abs(a.pos-pos)<Math.abs(best.pos-pos))best=a;}if(best)used.add(best);return best;};
+  // a százalékot a százalékos témák kapják, az összeget a többiek; a „revenue” a maradékot
+  const order=[...kws].sort((a,b)=>(a.key==='revenue')-(b.key==='revenue'));
+  const seen=new Set();
+  for(const kw of order){
+   if(seen.has(kw.key))continue;seen.add(kw.key);
+   if(PCT_TOPICS.has(kw.key)){const p=take(pc,kw.pos);if(p){
+     if(kw.key==='b2b')out.b2bPct=p.v;else if(kw.key==='b2bPrivate')out.b2bPct=100-p.v;else if(kw.key==='largest')out.largest=Math.min(100,p.v);
+     else if(kw.key==='hipa')out.hipa=Math.min(2,p.v);else if(kw.key==='ratio')out.ratio=p.v>=85?90:p.v>=60?80:45;
+     continue;}}
+   if(kw.key==='hipa'||kw.key==='ratio'||kw.key==='largest')continue;
+   const a=take(am,kw.pos);if(!a)continue;
+   const before=cl.slice(Math.max(0,a.pos-22),a.pos),aroundAfter=cl.slice(a.pos,a.pos+40);
+   const monthly=/havi|havonta|egy hónap|hónaponta/.test(before+aroundAfter),yearly=/évi|évente|egy év|éves/.test(before+aroundAfter);
+   let v=a.v;
+   if(kw.key==='revenue'){if(monthly){monthlyRevenue=true;out.revenueMonthly=v;}else out.revenue=v;}
+   else if(kw.key==='b2b')out.b2bAmount=monthly?{monthly:v}:v;
+   else if(kw.key==='b2bPrivate')out.privateAmount=monthly?{monthly:v}:v;
+   else if(MONTHLY_DEFAULT.has(kw.key)){const mo=monthly||(!yearly&&v<=3000000);out[kw.key]=kw.key==='salary'?(mo?v:Math.round(v/12)):(mo?v*12:v);}
+   else if(kw.key==='pensioner'||kw.key==='discPit'||kw.key==='discSocial'||kw.key==='costFree'||kw.key==='costVat')out[kw.key]=monthly?v*12:v;
+   lastKey=kw.key;
+  }
+  // Kulcsszó nélküli összeg: ha még nincs bevétel, az első összeg a bevétel
+  if(out.revenue==null&&out.revenueMonthly==null&&!out.months){const free=am.find(a=>!used.has(a));if(free&&!kws.length){const ctx=cl.slice(Math.max(0,free.pos-12),free.pos+30);if(/havi|havonta/.test(ctx))out.revenueMonthly=free.v;else out.revenue=free.v;}}
+ }
+ // „minimálbért veszek ki” – szóval mondott kivét
+ if(out.salary==null&&/minimálbér(t|en)? (\S+ ){0,2}(kivét|kivesz|veszek ki|veszem ki|fizet|bér)|(kivét|kiveszek|bér(em)?|fizetés(em)?) (\w+ ){0,3}minimálbér/.test(t))out.salary=/garantált/.test(t)?396000:347000;
+ else if(out.salary==null&&/(kivét|kiveszek|bér(em)?) (\w+ ){0,3}garantált bérminimum/.test(t))out.salary=396000;
+ if(/nincs (\w+ ){0,2}iparűzési|iparűzési adó nélkül|hipa nélkül/.test(t))out.hipa=0;
+ return out;
+}
+
+// ---------- Feloldás az aktuális állapottal: a havi összegek és arányok forintra ----------
+function resolve(p,cur){
+ const ch={},lab=[];
+ const start=p.start||cur.start||1,act=13-start;
+ let revenue=p.months?p.months.reduce((a,v)=>a+v,0):p.revenue!=null?p.revenue:p.revenueMonthly!=null?p.revenueMonthly*act:null;
+ if(revenue!=null)ch.revenue=revenue;
+ const R=revenue!=null?revenue:cur.revenue;
+ if(p.b2bAmount!=null)ch.b2bAmount=Math.min(R,typeof p.b2bAmount==='object'?p.b2bAmount.monthly*act:p.b2bAmount);
+ else if(p.privateAmount!=null)ch.b2bAmount=Math.max(0,R-(typeof p.privateAmount==='object'?p.privateAmount.monthly*act:p.privateAmount));
+ else if(p.b2bPct!=null)ch.b2bAmount=Math.round(R*Math.min(100,Math.max(0,p.b2bPct))/100);
+ else if(revenue!=null&&cur.revenue&&cur.b2bAmount===cur.revenue){ch.b2bAmount=revenue;ch.b2bKept=true;} // eddig is minden cégnek ment
+ for(const k of ['status','profession','minimum','vat','ratio','largest','excluded','member','ekhoOk','salary','other','pensioner','discPit','discSocial','costFree','costVat','hipa','start','noCost','pattern','months'])if(p[k]!=null)ch[k]=p[k];
+ // Ha csak egyféle költséget mondott, az a teljes költség: a másikat nullázzuk.
+ if(p.costVat!=null&&p.costFree==null)ch.costFree=0;
+ if(p.costFree!=null&&p.costVat==null)ch.costVat=0;
+ if(p.months)ch.pattern='custom';
+ if(p.start!=null)ch.start=p.start;
+ return ch;
+}
+
+// ---------- Ember által olvasható összefoglaló ----------
+const HU=n=>Math.round(n).toLocaleString('hu-HU')+' Ft';
+function describe(ch,cur){
+ const L=[],R=ch.revenue!=null?ch.revenue:cur.revenue;
+ if(ch.revenue!=null)L.push(['Éves bevétel',HU(ch.revenue)+(ch.months?' (a hónapok összege)':'')]);
+ if(ch.b2bAmount!=null)L.push([ch.b2bKept?'Ebből cégtől (nem mondtad, az eddigi 100% marad)':'Ebből cégtől, kifizetőtől',HU(ch.b2bAmount)+(R?` (${Math.round(ch.b2bAmount/R*100)}%)`:'')]);
+ if(ch.largest!=null)L.push(['Legnagyobb kifizető aránya',Math.round(ch.largest*10)/10+'%']);
+ if(ch.excluded)L.push(['Új KATA kizáró ok','van']);
+ if(ch.profession)L.push(['Tevékenység',{ev:'egyéni vállalkozó',lawyer:'egyéni ügyvéd – KATA nem választható',notary:'közjegyző – KATA nem választható',bailiff:'önálló bírósági végrehajtó – KATA nem választható',patent:'egyéni szabadalmi ügyvivő – KATA nem választható',vet:'szolgáltató állatorvos – KATA nem választható'}[ch.profession]]);
+ if(ch.status)L.push(['Jogállás',{main:'főfoglalkozású',disabled:'rokkantsági ellátott',side:'mellékállású',retired:'saját jogú nyugdíjas'}[ch.status]]);
+ if(ch.minimum)L.push(['Járulékminimum',ch.minimum===396000?'garantált bérminimum':'minimálbér']);
+ if(ch.discPit!=null)L.push(['SZJA- és TB-kedvezmény',HU(ch.discPit)+' / év']);
+ if(ch.discSocial!=null)L.push(['Szocho- / KIVA-kedvezmény',HU(ch.discSocial)+' / év']);
+ if(ch.other!=null)L.push(['Más szochóköteles jövedelem',HU(ch.other)+' / év']);
+ if(ch.noCost)L.push(['Költségek','nélkül']);
+ if(ch.costFree!=null&&(ch.costFree||ch.costVat==null))L.push(['Áfamentes költség',HU(ch.costFree)+' / év']);
+ if(ch.costVat!=null&&(ch.costVat||ch.costFree==null))L.push([ch.costFree===0?'Költség összesen (áfás, bruttó)':'Áfás költség (bruttó)',HU(ch.costVat)+' / év']);
+ if(ch.vat)L.push(['Áfa',ch.vat==='vat'?'áfakörös':'alanyi adómentes']);
+ if(ch.ratio)L.push(['Átalányadó költséghányada',ch.ratio+'%']);
+ if(ch.start)L.push(['Kezdés hónapja',MONTHS[ch.start-1]]);
+ if(ch.months)L.push(['Havi bontás',ch.months.map((v,k)=>v?`${MONTHS[k].slice(0,3)}. ${Math.round(v/1e5)/10} M`:null).filter(Boolean).join(', ')]);
+ else if(ch.pattern)L.push(['Bevétel eloszlása',{even:'egyenletes',season:'nyári szezon',yearend:'év végi hajrá',big:'egy nagy számla'}[ch.pattern]]);
+ if(ch.salary!=null)L.push(['Havi bruttó kivét / bér',HU(ch.salary)]);
+ if(ch.member)L.push(['Kft.-tag jogviszonya',ch.member==='employee'?'munkaviszony':'társas vállalkozó']);
+ if(ch.pensioner!=null)L.push(['Nyugdíjas családtag bére',HU(ch.pensioner)+' / év']);
+ if(ch.ekhoOk)L.push(['EKHO-ra jogosító tevékenység','igen']);
+ if(ch.hipa!=null)L.push(['HIPA kulcsa',String(ch.hipa).replace('.',',')+'%']);
+ return L;
+}
+
+const api={parse,resolve,describe,normalize,wordsToNumber};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.XLNTMatrixVoice=api;
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ---------- Böngészős rész: mikrofon, átirat, „Ezt értettem” lista, alkalmazás ---------- */
+(function(){'use strict';
+if(typeof window==='undefined'||typeof document==='undefined')return;
+const V=window.XLNTMatrixVoice;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+V.mount=function(root,app){
+ const box=root.querySelector('.fcam-voice');if(!box||box.__mounted)return;box.__mounted=true;
+ const q=s=>box.querySelector(s),openBtn=q('[data-vopen]'),panel=q('[data-vpanel]'),mic=q('[data-mic]'),status=q('[data-vstatus]'),title=q('[data-vtitle]'),
+  text=q('[data-vtext]'),result=q('[data-vresult]'),apply=q('[data-vapply]'),close=q('[data-vclose]');
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+ const IDLE=status.textContent;
+ const NO_SR='Ebben a böngészőben nincs beépített beszédfelismerés (például Firefoxban). Gépeld be a mondatot, a kalkulátor ugyanúgy értelmezi.';
+ if(!SR)box.classList.add('fcam-nosr');
+ let rec=null,listening=false,base='',pending=null,timer=null;
+ const setStatus=(t,cls)=>{status.textContent=t;status.className='fcam-vstatus'+(cls?' '+cls:'');};
+ const grow=()=>{text.style.height='auto';text.style.height=Math.min(240,text.scrollHeight+2)+'px';};
+ function update(){
+  grow();const t=text.value.trim();
+  if(!t){result.innerHTML='';apply.disabled=true;pending=null;return;}
+  const ch=V.resolve(V.parse(t),app.state()),L=V.describe(ch,app.state());
+  pending=L.length?ch:null;apply.disabled=!pending;
+  result.innerHTML=L.length?`<p class="fcam-vhead">Ezt értettem – a „Beállítom” gombbal kerül a kalkulátorba:</p><dl>${L.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
+   :'<p class="fcam-vnone">Ebből még nem találtam beállítható adatot. Mondd például: „Évi 12 millió bevétel, ebből 8 millió cégeknek, főállású vagyok.”</p>';
+ }
+ function ui(){mic.setAttribute('aria-pressed',String(listening));mic.setAttribute('aria-label',listening?'Beszéd befejezése':'Beszéd indítása: mondd el az adataidat');
+  box.classList.toggle('fcam-listening',listening);title.textContent=listening?'Hallgatlak…':'Mondd el az adataidat';}
+ function stop(){if(rec){try{rec.stop();}catch(e){}}}
+ function open(on,focusText){panel.hidden=!on;openBtn.setAttribute('aria-expanded',String(on));if(on&&focusText)text.focus();if(!on)stop();}
+ function startRec(){
+  rec=new SR();rec.lang='hu-HU';rec.interimResults=true;rec.continuous=!mobile;rec.maxAlternatives=1;
+  base=text.value.trim();if(base)base+=' ';
+  rec.onresult=e=>{let fin='',int='';for(let k=0;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)fin+=r[0].transcript+' ';else int+=r[0].transcript;}
+   text.value=(base+fin+int).replace(/\s+/g,' ').trim();update();};
+  rec.onerror=e=>{const m={'not-allowed':'A mikrofon használata nincs engedélyezve. Engedélyezd a böngésző címsorában, vagy gépeld be a mondatot.','service-not-allowed':'A böngésző nem engedi a beszédfelismerést. Gépeld be a mondatot.','no-speech':'Nem hallottam semmit. Koppints újra a mikrofonra, és beszélj.','audio-capture':'Nem található mikrofon. Gépeld be a mondatot.','network':'A beszédfelismeréshez internetkapcsolat kell. Gépeld be a mondatot.'}[e.error];
+   if(m)setStatus(m,'fcam-vwarn');};
+  rec.onend=()=>{listening=false;ui();if(!/fcam-vwarn/.test(status.className))setStatus(text.value.trim()?'Kész. Nézd át lent, mit értettem, majd nyomd meg a „Beállítom” gombot. Újabb koppintással folytathatod.':IDLE);};
+  try{rec.start();listening=true;ui();setStatus(mobile?'Beszélj most. Ha befejezted, egy kis szünet után magától leáll.':'Beszélj most. Ha befejezted, koppints újra a mikrofonra.','fcam-von');}
+  catch(e){setStatus('A beszédfelismerés nem indult el. Gépeld be a mondatot.','fcam-vwarn');}
+ }
+ // Egy koppintás: megnyílik a panel, és rögtön indul a hallgatás (ugyanabban a kattintásban, ezért a böngésző engedélyt kérhet).
+ mic.addEventListener('click',()=>{
+  if(!SR){open(true,true);setStatus(NO_SR,'fcam-vwarn');return;}
+  if(panel.hidden)open(true,false);
+  listening?stop():startRec();
+ });
+ openBtn.addEventListener('click',()=>{const on=panel.hidden;open(on,on);if(on&&!SR)setStatus(NO_SR,'fcam-vwarn');});
+ close.addEventListener('click',()=>{open(false);mic.focus();});
+ text.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(update,200);});
+ box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){open(false);mic.focus();}});
+ apply.addEventListener('click',()=>{
+  if(!pending)return;stop();const n=V.describe(pending,app.state()).length;app.apply(pending);
+  setStatus(`Beállítottam ${n} adatot. Az eredmény lent frissült; ha valamit félreértettem, javítsd a szöveget, és nyomd meg újra.`,'fcam-vok');
+  apply.disabled=true;pending=null;
+  const r=root.querySelector('.fcam-results');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'});
+ });
+};
+})();

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] XLNT AdóMátrix: FairConto 2027-es számítás és elrendezés, zöld arculat, magyar/angol oldal, katalógus/menü/nyelvváltás/sitemap, éves időzítés, PDF és mobil ellenőrzés.
+
 - [x] Dashboard generátor: az öt riport egységes fájlbekérése, gombsora, HTML-előnézete és teljes nyomtatása; csak a riportot mutató teljes képernyő HU/EN, mobilon is. 29 teszt; mind az öt HU/EN export és PDF, mobil álló/fekvő nézet, valamint valódi 105 soros CSV, rendezés és mentett szűrés ellenőrizve.
 
 - [x] Mintaadat-gomb a két utolsó Dashboard riporthoz, HU/EN, három kimutatás és HTML-export ellenőrzésével; NAV és átutalás-jóváhagyási lehetőségek részletezése, módosítás nélkül. 13 teszt és böngészős ellenőrzés sikeres.
