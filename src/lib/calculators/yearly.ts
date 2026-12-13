@@ -30,8 +30,14 @@ export const YEARLY_CALCULATORS = {
   "jovedelemado-en": { 2026: jovedelemadoEn2026, 2027: jovedelemadoEn2027 },
   atalanyado: { 2026: atalanyado2026, 2027: atalanyado2027 },
   "atalanyado-en": { 2026: atalanyadoEn2026, 2027: atalanyadoEn2027 },
-  "kata-atalanyado-osszehasonlito": { 2026: { html: kata2026.htmlHu, script: kata2026.scriptHu }, 2027: { html: kata2027.htmlHu, script: kata2027.scriptHu } },
-  "kata-flat-rate-tax-comparison": { 2026: { html: kata2026.htmlEn, script: kata2026.scriptEn }, 2027: { html: kata2027.htmlEn, script: kata2027.scriptEn } },
+  "kata-atalanyado-osszehasonlito": {
+    2026: { html: kata2026.htmlHu, script: kata2026.scriptHu },
+    2027: { html: kata2027.htmlHu, script: kata2027.scriptHu },
+  },
+  "kata-flat-rate-tax-comparison": {
+    2026: { html: kata2026.htmlEn, script: kata2026.scriptEn },
+    2027: { html: kata2027.htmlEn, script: kata2027.scriptEn },
+  },
 } satisfies Record<string, Record<number, Version>>;
 
 export type YearlyCalculatorKey = keyof typeof YEARLY_CALCULATORS;
@@ -56,13 +62,16 @@ export function activeCalculatorYear(key: YearlyCalculatorKey, now: Date = new D
 
 export function calculatorVersion(key: YearlyCalculatorKey, year: number): Version {
   const versions = YEARLY_CALCULATORS[key] as Record<number, Version>;
-  const found = versions[year] ?? versions[pickVersionYear(Object.keys(versions).map(Number), year)];
+  const found =
+    versions[year] ?? versions[pickVersionYear(Object.keys(versions).map(Number), year)];
   if (!found) throw new Error(`No calculator version for ${key}`);
   if (key === "kata-atalanyado-osszehasonlito" || key === "kata-flat-rate-tax-comparison") {
     return {
       html: found.html,
       // Sanitization removes inline handlers; restore them from the trusted script.
-      script: found.script + `\n['status', 'qualification', 'costRatio', 'annualRevenue', 'corporateRevenue', 'maxSingleRevenue', 'oldKata'].forEach(function(id) {
+      script:
+        found.script +
+        `\n['status', 'qualification', 'costRatio', 'annualRevenue', 'corporateRevenue', 'maxSingleRevenue', 'oldKata'].forEach(function(id) {
         var element = document.getElementById(id);
         if (element) { element.oninput = calculate; element.onchange = calculate; }
       });`,
@@ -82,17 +91,35 @@ export function overrideApplies(updatedAt: string, activeYear: number): boolean 
 }
 
 const ONES: Record<string, [string, string]> = {
-  "1": ["es", "ben"], "2": ["es", "ben"], "3": ["as", "ban"], "4": ["es", "ben"], "5": ["ös", "ben"],
-  "6": ["os", "ban"], "7": ["es", "ben"], "8": ["as", "ban"], "9": ["es", "ben"],
+  "1": ["es", "ben"],
+  "2": ["es", "ben"],
+  "3": ["as", "ban"],
+  "4": ["es", "ben"],
+  "5": ["ös", "ben"],
+  "6": ["os", "ban"],
+  "7": ["es", "ben"],
+  "8": ["as", "ban"],
+  "9": ["es", "ben"],
 };
 const TENS: Record<string, [string, string]> = {
-  "1": ["es", "ben"], "2": ["as", "ban"], "3": ["as", "ban"], "4": ["es", "ben"], "5": ["es", "ben"],
-  "6": ["as", "ban"], "7": ["es", "ben"], "8": ["as", "ban"], "9": ["es", "ben"], "0": ["as", "ban"],
+  "1": ["es", "ben"],
+  "2": ["as", "ban"],
+  "3": ["as", "ban"],
+  "4": ["es", "ben"],
+  "5": ["es", "ben"],
+  "6": ["as", "ban"],
+  "7": ["es", "ben"],
+  "8": ["as", "ban"],
+  "9": ["es", "ben"],
+  "0": ["as", "ban"],
 };
 
 /** Hungarian year with its vowel-harmony suffix: "2027-es" (adj) or "2027-ben" (in). */
 export function huYear(year: number, form: "adj" | "in"): string {
   const s = String(year);
-  const pair = (s.endsWith("0") ? TENS[s.charAt(s.length - 2)] : ONES[s.charAt(s.length - 1)]) ?? ["es", "ben"];
+  const pair = (s.endsWith("0") ? TENS[s.charAt(s.length - 2)] : ONES[s.charAt(s.length - 1)]) ?? [
+    "es",
+    "ben",
+  ];
   return `${year}-${pair[form === "adj" ? 0 : 1]}`;
 }

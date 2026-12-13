@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] XLNT AdóMátrix: FairConto 2027-es számítás és elrendezés, zöld arculat, magyar/angol oldal, katalógus/menü/nyelvváltás/sitemap, éves időzítés, PDF és mobil ellenőrzés.
+- [x] XLNT AdóMátrix: FairConto 2027-es számítás és elrendezés, zöld arculat, magyar/angol oldal, katalógus/menü/nyelvváltás/sitemap, éves időzítés, PDF és mobil ellenőrzés. 32 teszt; HU/EN PDF, háromoldalas fekvő nyomtatás, oda-vissza nyelvváltás és SSR/sitemap ellenőrizve.
 
 - [x] Dashboard generátor: az öt riport egységes fájlbekérése, gombsora, HTML-előnézete és teljes nyomtatása; csak a riportot mutató teljes képernyő HU/EN, mobilon is. 29 teszt; mind az öt HU/EN export és PDF, mobil álló/fekvő nézet, valamint valódi 105 soros CSV, rendezés és mentett szűrés ellenőrizve.
 
@@ -17,6 +17,6 @@
 
 - [x] Új XLNT AI-jelölés kereső termék: Egyebek kategória végén, HU/EN leírás, védett programfájl, termékkép és fizetés; jóváhagyott angol névvel és 7 900 / 29 900 Ft-os bevezető árakkal.
 
-- [ ] 2028-ra: a következő adóév kalkulátor-változatait felvenni a src/lib/calculators/yearly.ts-be (addig a 2027-es fut). Vár: a 2028-as szabályok átnézésére.
+- [ ] 2028-ra: a következő adóév kalkulátor-változatait, az XLNT AdóMátrix HU/EN párját is, felvenni a src/lib/calculators/yearly.ts-be (addig a 2027-es fut). Vár: a 2028-as szabályok átnézésére.
 
 - [x] A KATA–átalányadó összehasonlító és az Átalányadó kalkulátor 2026-os változatának visszaállítása december 31-ig, HU/EN évváltással és ellenőrzéssel.

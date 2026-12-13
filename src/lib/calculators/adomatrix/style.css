@@ -217,7 +217,7 @@
  html,body{background:#fff !important}
  .fcam,.fcam.fcam-dark{position:absolute !important;left:0;top:0;width:100%;margin:0;max-width:none;
   --fc:#244bb2;--fc-solid:#244bb2;--dark:#14264c;--text:#14264c;--muted:#54637b;--line:#dce4f0;--panel:#fff;--soft:#f4f7fc;--accent-soft:#edf2fc;--best-bg:#f3f7ff;--zebra:#f7f9fc;--total:#e8effc;--disabled:#f2f4f7;--track:#e3eaf6;--field:#fff;--field-border:#aab9d3;--key-bg:#eef3ff;--key-border:#244bb2;--amber:#b26a00;--amber-soft:#fff3df;--green:#1d8a4b;--green-soft:#e6f6ec;--red:#d93025;--ok:#1f9d55;
-  color-scheme:light;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:11px}
+  color-scheme:light;print-color-adjust:exact;font-size:11px}
  .fcam-form,.fcam-options,.fcam-toggle,.fcam-tray,.fcam-narrow,.fcam-print,.fcam-actions,.fcam-inapp,.fcam-tag,.fcam-error,.fcam-hint,.fcam footer{display:none !important}
  .fcam-header{padding:12px 16px;border-top-width:3px;margin-bottom:8px}
  .fcam-header img{width:150px;margin-bottom:6px}

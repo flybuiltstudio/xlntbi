@@ -259,6 +259,7 @@ V.mount=function(root,app){
  const NO_SR='Ebben a böngészőben nincs beépített beszédfelismerés (például Firefoxban). Gépeld be a mondatot, a kalkulátor ugyanúgy értelmezi.';
  if(!SR)box.classList.add('fcam-nosr');
  let rec=null,listening=false,base='',pending=null,timer=null;
+ cleanup.push(()=>{clearTimeout(timer);if(rec){rec.onend=null;rec.onresult=null;rec.onerror=null;try{rec.abort();}catch(e){}}});
  const setStatus=(t,cls)=>{status.textContent=t;status.className='fcam-vstatus'+(cls?' '+cls:'');};
  const grow=()=>{text.style.height='auto';text.style.height=Math.min(240,text.scrollHeight+2)+'px';};
  function update(){
