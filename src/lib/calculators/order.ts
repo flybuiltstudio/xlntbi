@@ -24,7 +24,7 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
   },
   {
     key: "adomatrix",
-    nameHu: "Jövedelem adó mátrix",
+    nameHu: "Jövedelemadó-mátrix",
     nameEn: "Income Tax Matrix",
     huPath: "/kalkulatorok/adomatrix",
     enPath: "/en/calculators/tax-matrix",

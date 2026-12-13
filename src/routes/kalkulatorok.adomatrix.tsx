@@ -9,7 +9,7 @@ export const Route = createFileRoute("/kalkulatorok/adomatrix")({
     buildHead({
       huPath: "/kalkulatorok/adomatrix",
       lang: "hu",
-      title: `Jövedelem adó mátrix ${loaderData?.year ?? activeCalculatorYear("adomatrix")} | XLNT BI`,
+      title: `Jövedelemadó-mátrix ${loaderData?.year ?? activeCalculatorYear("adomatrix")} | XLNT BI`,
       description:
         "KATA, átalányadó, vállalkozói SZJA, TAO, KIVA, EKHO és munkabér összehasonlítása. Havi bontás, részletes képletek és PDF-mentés.",
     }),

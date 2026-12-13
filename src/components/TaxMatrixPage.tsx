@@ -10,7 +10,7 @@ export function TaxMatrixPage({ lang, year }: { lang: "hu" | "en"; year: number 
       <div className="xlnt-matrix-intro">
         <PageHero>
           <h1 className="text-3xl font-bold text-primary-foreground md:text-4xl">
-            {en ? "Income Tax Matrix" : "Jövedelem adó mátrix"} {year}
+            {en ? "Income Tax Matrix" : "Jövedelemadó-mátrix"} {year}
           </h1>
         </PageHero>
       </div>
