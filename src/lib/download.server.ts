@@ -162,12 +162,24 @@ export async function issueDownload(order: OrderRow): Promise<void> {
   ]);
 }
 
+/** True for a Range request that continues past the first byte (resume / extra segment). */
+export function isResumeRange(range: string | null): boolean {
+  const m = range ? /^bytes=(\d*)-/.exec(range.trim()) : null;
+  return !!m && m[1] !== "" && Number(m[1]) > 0;
+}
+
 export type ResolvedDownload =
   | { ok: true; url: string; proxy: true }
   | { ok: false; reason: "not_found" | "expired" | "limit" | "error" };
 
 /** Validates a download token and returns a short-lived signed storage URL. */
-export async function resolveDownload(token: string): Promise<ResolvedDownload> {
+export async function resolveDownload(
+  token: string,
+  opts: { resume?: boolean } = {},
+): Promise<ResolvedDownload> {
+  // A resume (Range request past byte 0) continues an already counted download:
+  // it needs a started, open grant but never consumes another download.
+  const resume = opts.resume === true;
   if (!/^[a-f0-9]{64}$/.test(token)) return { ok: false, reason: "not_found" };
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -208,7 +220,8 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
       if (!demoRow) return { ok: false, reason: "not_found" };
       if (demoRow.closed_at || new Date(demoRow.expires_at).getTime() <= Date.now())
         return { ok: false, reason: "expired" };
-      if (demoRow.download_count >= demoRow.max_downloads) return { ok: false, reason: "limit" };
+      if (resume ? demoRow.download_count < 1 : demoRow.download_count >= demoRow.max_downloads)
+        return { ok: false, reason: "limit" };
       await ensureProductOverrides();
       const demoProduct = getProduct(demoRow.product_slug);
       if (!demoProduct?.download) return { ok: false, reason: "error" };
@@ -222,6 +235,7 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
           download: demoFileName,
         });
       if (demoSignError || !demoSigned?.signedUrl) return { ok: false, reason: "error" };
+      if (resume) return { ok: true, url: demoSigned.signedUrl, proxy: true };
       const { data: consumed, error: consumeError } = await supabaseAdmin
         .from("demo_requests")
         .update({
@@ -239,11 +253,13 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
     }
     if (freeRow.closed_at || new Date(freeRow.expires_at).getTime() <= Date.now())
       return { ok: false, reason: "expired" };
-    if (freeRow.download_count >= freeRow.max_downloads) return { ok: false, reason: "limit" };
+    if (resume ? freeRow.download_count < 1 : freeRow.download_count >= freeRow.max_downloads)
+      return { ok: false, reason: "limit" };
     const { data: freeSigned, error: freeSignError } = await supabaseAdmin.storage
       .from(BUCKET)
       .createSignedUrl(freeRow.storage_path, SIGNED_URL_SECONDS, { download: freeRow.file_name });
     if (freeSignError || !freeSigned?.signedUrl) return { ok: false, reason: "error" };
+    if (resume) return { ok: true, url: freeSigned.signedUrl, proxy: true };
     const { data: consumed, error: consumeError } = await supabaseAdmin
       .from("free_download_requests")
       .update({
@@ -262,7 +278,8 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
   if (row.closed_at || new Date(row.expires_at as string).getTime() <= Date.now()) {
     return { ok: false, reason: "expired" };
   }
-  if ((row.download_count as number) >= (row.max_downloads as number)) {
+  const used = row.download_count as number;
+  if (resume ? used < 1 : used >= (row.max_downloads as number)) {
     return { ok: false, reason: "limit" };
   }
 
@@ -279,6 +296,7 @@ export async function resolveDownload(token: string): Promise<ResolvedDownload> 
     console.error("Signed URL failed:", signError?.message);
     return { ok: false, reason: "error" };
   }
+  if (resume) return { ok: true, url: signed.signedUrl, proxy: true };
 
   const { data: consumed, error: consumeError } = await supabaseAdmin
     .from("order_downloads")
