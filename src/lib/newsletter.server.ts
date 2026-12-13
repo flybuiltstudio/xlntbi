@@ -147,11 +147,9 @@ export async function subscribe(data: SubscribeInput) {
     return { ok: true as const, pending: true };
   }
 
-  const token = newToken();
-
   const { data: existing } = await db
     .from("newsletter_subscribers")
-    .select("id, status")
+    .select("id, status, confirm_token")
     .ilike("email", email)
     .maybeSingle();
 
@@ -165,21 +163,26 @@ export async function subscribe(data: SubscribeInput) {
     user_agent: getRequestHeader("user-agent") ?? null,
   };
 
+  // Reuse an existing link so an anonymous repeat sign-up never invalidates
+  // the link already sent to that address.
+  const token: string = existing?.confirm_token || newToken();
   let id: string | undefined = existing?.id;
   if (existing) {
     if (existing.status === "confirmed") {
       // Same response as a new sign-up so subscriber status cannot be probed.
       return { ok: true as const, pending: true };
     }
-    const { error } = await db
-      .from("newsletter_subscribers")
-      // Anonymous callers must not rewrite an existing subscriber's details or
-      // status: only issue a fresh confirmation link to the address itself.
-      .update({ confirm_token: token })
-      .eq("id", existing.id);
-    if (error) {
-      console.error("Newsletter update failed:", error.message);
-      return { ok: false as const, error: "A feliratkozás mentése nem sikerült." };
+    if (!existing.confirm_token) {
+      // Only mint a link when none exists; never replace a live one.
+      const { error } = await db
+        .from("newsletter_subscribers")
+        .update({ confirm_token: token })
+        .eq("id", existing.id)
+        .is("confirm_token", null);
+      if (error) {
+        console.error("Newsletter update failed:", error.message);
+        return { ok: false as const, error: "A feliratkozás mentése nem sikerült." };
+      }
     }
   } else {
     const { data: inserted, error } = await db
