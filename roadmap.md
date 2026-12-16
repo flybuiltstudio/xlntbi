@@ -22,3 +22,4 @@
 - [ ] 2028-ra: a következő adóév kalkulátor-változatait, az XLNT AdóMátrix HU/EN párját is, felvenni a src/lib/calculators/yearly.ts-be (addig a 2027-es fut). Vár: a 2028-as szabályok átnézésére.
 
 - [x] A KATA–átalányadó összehasonlító és az Átalányadó kalkulátor 2026-os változatának visszaállítása december 31-ig, HU/EN évváltással és ellenőrzéssel.
+- [x] Könyvvizsgálat: a v0.29.1-es programcsomag és a termékajánló-5 alapján hat HU/EN funkciópont frissítve, listaárak megtartva; ZIP-épség, admin méret és éles HU/EN oldal ellenőrizve. Valódi vásárlói letöltés nem történt.
