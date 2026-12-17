@@ -23,3 +23,4 @@
 
 - [x] A KATA–átalányadó összehasonlító és az Átalányadó kalkulátor 2026-os változatának visszaállítása december 31-ig, HU/EN évváltással és ellenőrzéssel.
 - [x] Könyvvizsgálat: a v0.29.1-es programcsomag és a termékajánló-5 alapján hat HU/EN funkciópont frissítve, listaárak megtartva; ZIP-épség, admin méret és éles HU/EN oldal ellenőrizve. Valódi vásárlói letöltés nem történt.
+- [ ] Nettó bér kalkulátor: a kiválasztott 2026/2027-es bruttó–nettó összehasonlító teljes átvétele saját zöld arculattal, HU/EN, éves verzióváltás, térkép, PDF és megosztás; külső márkajelzés, űrlap és statisztikaküldés nélkül.

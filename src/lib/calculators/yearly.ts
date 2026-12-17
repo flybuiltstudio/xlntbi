@@ -13,6 +13,7 @@ import * as atalanyado2027 from "./atalanyado";
 import * as atalanyadoEn2027 from "./atalanyado-en";
 import * as kata2027 from "./kata-atalanyado-osszehasonlito";
 import { adomatrixHu2027, adomatrixEn2027 } from "./adomatrix";
+import { netSalaryHu2027, netSalaryEn2027 } from "./netto-ber";
 
 type Version = { html: string; script: string; mount?: (host: HTMLElement) => () => void };
 
@@ -24,6 +25,8 @@ type Version = { html: string; script: string; mount?: (host: HTMLElement) => ()
 export const YEARLY_CALCULATORS = {
   adomatrix: { 2027: adomatrixHu2027 },
   "tax-matrix": { 2027: adomatrixEn2027 },
+  "netto-ber": { 2027: netSalaryHu2027 },
+  "net-salary": { 2027: netSalaryEn2027 },
   berteszt: { 2026: berteszt2026, 2027: berteszt2027 },
   "berteszt-en": { 2026: bertesztEn2026, 2027: bertesztEn2027 },
   jovedelemado: { 2026: jovedelemado2026, 2027: jovedelemado2027 },

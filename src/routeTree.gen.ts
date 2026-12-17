@@ -91,6 +91,7 @@ import { Route as KalkulatorokDashboardGeneratorRouteImport } from './routes/kal
 import { Route as KalkulatorokInvoiceDatesRouteImport } from './routes/kalkulatorok.invoice-dates'
 import { Route as KalkulatorokJovedelemadoRouteImport } from './routes/kalkulatorok.jovedelemado'
 import { Route as KalkulatorokKataAtalanyadoOsszehasonlitoRouteImport } from './routes/kalkulatorok.kata-atalanyado-osszehasonlito'
+import { Route as KalkulatorokNettoBerRouteImport } from './routes/kalkulatorok.netto-ber'
 import { Route as KalkulatorokSzamlaDatumokRouteImport } from './routes/kalkulatorok.szamla-datumok'
 import { Route as MegrendelesKoszonjukRouteImport } from './routes/megrendeles_.koszonjuk'
 import { Route as TermekSlugRouteImport } from './routes/termek.$slug'
@@ -138,6 +139,7 @@ import { Route as EnCalculatorsFlatRateTaxRouteImport } from './routes/en.calcul
 import { Route as EnCalculatorsIncomeTaxRouteImport } from './routes/en.calculators.income-tax'
 import { Route as EnCalculatorsInvoiceDatesRouteImport } from './routes/en.calculators.invoice-dates'
 import { Route as EnCalculatorsKataFlatRateTaxComparisonRouteImport } from './routes/en.calculators.kata-flat-rate-tax-comparison'
+import { Route as EnCalculatorsNetSalaryRouteImport } from './routes/en.calculators.net-salary'
 import { Route as EnCalculatorsSalaryTestRouteImport } from './routes/en.calculators.salary-test'
 import { Route as EnCalculatorsTaxMatrixRouteImport } from './routes/en.calculators.tax-matrix'
 import { Route as EnProductSlugRouteImport } from './routes/en.product.$slug'
@@ -575,6 +577,11 @@ const KalkulatorokKataAtalanyadoOsszehasonlitoRoute =
     path: '/kalkulatorok/kata-atalanyado-osszehasonlito',
     getParentRoute: () => rootRouteImport,
   } as any)
+const KalkulatorokNettoBerRoute = KalkulatorokNettoBerRouteImport.update({
+  id: '/kalkulatorok/netto-ber',
+  path: '/kalkulatorok/netto-ber',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KalkulatorokSzamlaDatumokRoute =
   KalkulatorokSzamlaDatumokRouteImport.update({
     id: '/kalkulatorok/szamla-datumok',
@@ -842,6 +849,11 @@ const EnCalculatorsKataFlatRateTaxComparisonRoute =
     path: '/calculators/kata-flat-rate-tax-comparison',
     getParentRoute: () => EnRoute,
   } as any)
+const EnCalculatorsNetSalaryRoute = EnCalculatorsNetSalaryRouteImport.update({
+  id: '/calculators/net-salary',
+  path: '/calculators/net-salary',
+  getParentRoute: () => EnRoute,
+} as any)
 const EnCalculatorsSalaryTestRoute = EnCalculatorsSalaryTestRouteImport.update({
   id: '/calculators/salary-test',
   path: '/calculators/salary-test',
@@ -1024,6 +1036,7 @@ export interface FileRoutesByFullPath {
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
+  '/kalkulatorok/netto-ber': typeof KalkulatorokNettoBerRoute
   '/kalkulatorok/szamla-datumok': typeof KalkulatorokSzamlaDatumokRoute
   '/megrendeles/koszonjuk': typeof MegrendelesKoszonjukRoute
   '/termek/$slug': typeof TermekSlugRoute
@@ -1073,6 +1086,7 @@ export interface FileRoutesByFullPath {
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
+  '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/product/$slug': typeof EnProductSlugRoute
@@ -1171,6 +1185,7 @@ export interface FileRoutesByTo {
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
+  '/kalkulatorok/netto-ber': typeof KalkulatorokNettoBerRoute
   '/kalkulatorok/szamla-datumok': typeof KalkulatorokSzamlaDatumokRoute
   '/megrendeles/koszonjuk': typeof MegrendelesKoszonjukRoute
   '/termek/$slug': typeof TermekSlugRoute
@@ -1220,6 +1235,7 @@ export interface FileRoutesByTo {
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
+  '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/product/$slug': typeof EnProductSlugRoute
@@ -1321,6 +1337,7 @@ export interface FileRoutesById {
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
+  '/kalkulatorok/netto-ber': typeof KalkulatorokNettoBerRoute
   '/kalkulatorok/szamla-datumok': typeof KalkulatorokSzamlaDatumokRoute
   '/megrendeles_/koszonjuk': typeof MegrendelesKoszonjukRoute
   '/termek/$slug': typeof TermekSlugRoute
@@ -1370,6 +1387,7 @@ export interface FileRoutesById {
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
+  '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/product/$slug': typeof EnProductSlugRoute
@@ -1472,6 +1490,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
+    | '/kalkulatorok/netto-ber'
     | '/kalkulatorok/szamla-datumok'
     | '/megrendeles/koszonjuk'
     | '/termek/$slug'
@@ -1521,6 +1540,7 @@ export interface FileRouteTypes {
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
+    | '/en/calculators/net-salary'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
     | '/en/product/$slug'
@@ -1619,6 +1639,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
+    | '/kalkulatorok/netto-ber'
     | '/kalkulatorok/szamla-datumok'
     | '/megrendeles/koszonjuk'
     | '/termek/$slug'
@@ -1668,6 +1689,7 @@ export interface FileRouteTypes {
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
+    | '/en/calculators/net-salary'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
     | '/en/product/$slug'
@@ -1768,6 +1790,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
+    | '/kalkulatorok/netto-ber'
     | '/kalkulatorok/szamla-datumok'
     | '/megrendeles_/koszonjuk'
     | '/termek/$slug'
@@ -1817,6 +1840,7 @@ export interface FileRouteTypes {
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
+    | '/en/calculators/net-salary'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
     | '/en/product/$slug'
@@ -1882,6 +1906,7 @@ export interface RootRouteChildren {
   KalkulatorokInvoiceDatesRoute: typeof KalkulatorokInvoiceDatesRoute
   KalkulatorokJovedelemadoRoute: typeof KalkulatorokJovedelemadoRoute
   KalkulatorokKataAtalanyadoOsszehasonlitoRoute: typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
+  KalkulatorokNettoBerRoute: typeof KalkulatorokNettoBerRoute
   KalkulatorokSzamlaDatumokRoute: typeof KalkulatorokSzamlaDatumokRoute
   MegrendelesKoszonjukRoute: typeof MegrendelesKoszonjukRoute
   TermekSlugRoute: typeof TermekSlugRoute
@@ -2516,6 +2541,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KalkulatorokKataAtalanyadoOsszehasonlitoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kalkulatorok/netto-ber': {
+      id: '/kalkulatorok/netto-ber'
+      path: '/kalkulatorok/netto-ber'
+      fullPath: '/kalkulatorok/netto-ber'
+      preLoaderRoute: typeof KalkulatorokNettoBerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kalkulatorok/szamla-datumok': {
       id: '/kalkulatorok/szamla-datumok'
       path: '/kalkulatorok/szamla-datumok'
@@ -2845,6 +2877,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnCalculatorsKataFlatRateTaxComparisonRouteImport
       parentRoute: typeof EnRoute
     }
+    '/en/calculators/net-salary': {
+      id: '/en/calculators/net-salary'
+      path: '/calculators/net-salary'
+      fullPath: '/en/calculators/net-salary'
+      preLoaderRoute: typeof EnCalculatorsNetSalaryRouteImport
+      parentRoute: typeof EnRoute
+    }
     '/en/calculators/salary-test': {
       id: '/en/calculators/salary-test'
       path: '/calculators/salary-test'
@@ -3042,6 +3081,7 @@ interface EnRouteChildren {
   EnCalculatorsIncomeTaxRoute: typeof EnCalculatorsIncomeTaxRoute
   EnCalculatorsInvoiceDatesRoute: typeof EnCalculatorsInvoiceDatesRoute
   EnCalculatorsKataFlatRateTaxComparisonRoute: typeof EnCalculatorsKataFlatRateTaxComparisonRoute
+  EnCalculatorsNetSalaryRoute: typeof EnCalculatorsNetSalaryRoute
   EnCalculatorsSalaryTestRoute: typeof EnCalculatorsSalaryTestRoute
   EnCalculatorsTaxMatrixRoute: typeof EnCalculatorsTaxMatrixRoute
   EnProductSlugRoute: typeof EnProductSlugRoute
@@ -3079,6 +3119,7 @@ const EnRouteChildren: EnRouteChildren = {
   EnCalculatorsInvoiceDatesRoute: EnCalculatorsInvoiceDatesRoute,
   EnCalculatorsKataFlatRateTaxComparisonRoute:
     EnCalculatorsKataFlatRateTaxComparisonRoute,
+  EnCalculatorsNetSalaryRoute: EnCalculatorsNetSalaryRoute,
   EnCalculatorsSalaryTestRoute: EnCalculatorsSalaryTestRoute,
   EnCalculatorsTaxMatrixRoute: EnCalculatorsTaxMatrixRoute,
   EnProductSlugRoute: EnProductSlugRoute,
@@ -3132,6 +3173,7 @@ const rootRouteChildren: RootRouteChildren = {
   KalkulatorokJovedelemadoRoute: KalkulatorokJovedelemadoRoute,
   KalkulatorokKataAtalanyadoOsszehasonlitoRoute:
     KalkulatorokKataAtalanyadoOsszehasonlitoRoute,
+  KalkulatorokNettoBerRoute: KalkulatorokNettoBerRoute,
   KalkulatorokSzamlaDatumokRoute: KalkulatorokSzamlaDatumokRoute,
   MegrendelesKoszonjukRoute: MegrendelesKoszonjukRoute,
   TermekSlugRoute: TermekSlugRoute,

@@ -1,0 +1,111 @@
+
+/* ===== v3.0 kinézet: nettó-csempék, változás-korong, oldalsó üveg-sín ===== */
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},B=document.body;
+function grp(n){n=Math.round(n);return (n<0?'−':'')+String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function sg(n){return (n>0?'+':n<0?'−':'±')+grp(Math.abs(n)).replace('−','')+' Ft'}
+function pct(x){return (x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace('.',',')+'%'}
+
+B.classList.add('th');
+/* --- szakasz-azonosítók a sínhez --- */
+document.querySelectorAll('#app h2').forEach(function(h){var t=h.textContent;
+ if(!h.id){if(/^Nettó bér/.test(t))h.id='secNet';else if(/^Diagram/.test(t))h.id='secDia';else if(/^Átlagkereset/.test(t))h.id='secMap';else if(/lépésről/.test(t))h.id='secSteps';else if(/^Fontos tudnivalók/.test(t))h.id='secNotes';else if(/^Források/.test(t))h.id='secSrc'}});
+
+/* --- eredmény: fix nettó-csempék + forduló változás-korong --- */
+var top=document.querySelector('.chgtop'),sum=$('chgSum');
+var dw=document.createElement('div');dw.className='dscw';
+var EDG='';for(var ei=1;ei<=18;ei++)EDG+='<i class="dse" style="--z:'+ei+'"></i>';
+dw.innerHTML='<div class="dsw">'+EDG+'<div class="dsc" id="dsc" role="button" tabindex="0" aria-live="polite"><div class="df ff"><div class="yy">havi változás</div><div class="nn" id="dN"></div><div class="pp" id="dP"></div><div class="yr">2026 → 2027</div></div><div class="df fb"><div class="yy">éves változás</div><div class="nn" id="dY"></div><div class="pp" id="dYp"></div><div class="yr">12 hónap, változatlan bér</div></div></div></div><div class="dsch">koppints a lapra: havi ↔ éves</div>';
+top.insertBefore(dw,top.firstChild);
+var mid=document.createElement('div');mid.innerHTML='<div class="nt2"><div class="nt" style="--k:var(--g26)"><small><i></i>2026 · nettó</small><b id="n26"></b><span id="b26"></span></div><div class="nt" style="--k:var(--g27)"><small><i></i>2027 · nettó</small><b id="n27"></b><span id="b27"></span><em class="lr" id="lr27" hidden></em></div></div><div class="effb" id="effb" aria-label="Effektív adó- és közteherkulcsok"></div>';
+top.insertBefore(mid,sum);mid.appendChild(sum);
+var dsc=$('dsc'),lastD=null,spT=0;
+function spin(){dsc.parentNode.classList.remove('spin');void dsc.offsetWidth;dsc.parentNode.classList.add('spin')}
+function flipD(){dsc.classList.toggle('back')}
+/* v3.3: a ±30°-os lebegést JS hajtja (rAF, inline transform). A CSS-animáció iOS/iPadOS WebKitben a backdrop-filteres,
+   preserve-3d korongon nem mindig látszott; így minden böngészőben ugyanúgy mozog. Képernyőn kívül és háttérlapon szünetel;
+   „mozgás csökkentése” rendszerbeállításnál áll. */
+(function(){var w=dsc.parentNode,mq=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null,vis=true,raf=0,t0=performance.now();
+ function on(){return !(mq&&mq.matches)&&vis&&!document.hidden}
+ function fr(t){raf=0;if(!on()){w.style.transform='';return}var a=-Math.cos(2*Math.PI*((t-t0)%6000)/6000);w.style.transform='rotateY('+(30*a).toFixed(2)+'deg) rotateX('+(-6*a).toFixed(2)+'deg)';raf=requestAnimationFrame(fr)}
+ function go(){if(!raf&&on())raf=requestAnimationFrame(fr)}
+ w.classList.add('jsw');
+ if('IntersectionObserver' in window)new IntersectionObserver(function(es){vis=es[0].isIntersecting;go()},{rootMargin:'100px'}).observe(w);
+ document.addEventListener('visibilitychange',go);if(mq&&mq.addEventListener)mq.addEventListener('change',go);go();
+ window.__wob=function(){return {on:on(),tf:w.style.transform}}})();
+dsc.addEventListener('click',flipD);dsc.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();flipD()}});dsc.parentNode.addEventListener('animationend',function(){dsc.parentNode.classList.remove('spin')});
+/* --- oldalsó sín --- */
+var I={
+ menu:'<path d="M4 7h16M4 12h10M4 17h16"/>',
+ kedv:'<path d="M20 12v8H4v-8M2 7h20v5H2zM12 20V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z"/>',
+ ber:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="7" cy="17" r="2" fill="currentColor"/>',
+ net:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/>',
+ res:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+ dia:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+ pdf:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/>',
+ stp:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+ inf:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+ haz:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6 1.6 0 3 .6 4 1.6A5.9 5.9 0 0 1 16 14c3.3 0 6 2.7 6 6"/>',
+ soon:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+ faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+ yr:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ warn:'<path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/>',
+ oth:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 12h8"/>',
+ src:'<path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6"/>',
+ emp:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
+};
+var ITEMS=[['g','Számolás'],['secKedv','Kedvezmények','kedv'],['secBer','Bruttó bér','ber'],['secNet','Nettó bér','net'],['secRes','Változás','res'],['secPdf','PDF és link','pdf'],
+ ['g','Újdonságok'],['secSoon','Hamarosan érkezik','soon'],
+ ['g','Elemzés'],['secHaz','Házaspár, élettársak','haz'],['secDia','Diagram','dia'],['secMap','Átlagkereset-térkép','map'],['secSteps','Számítás részletesen','stp'],['secYear','Éves összesítés','yr'],['secSurp','Meglepetések','warn'],
+ ['g','Egyéb jövedelmek'],['secPart','Részmunka, EFO, egyéb','oth'],
+ ['g','Tudnivalók'],['secGyik','Gyakori kérdések','faq'],['secNotes','Fontos tudnivalók','inf'],['secSrc','Források','src'],['secEmp','Munkáltatóknak','emp']];
+var NAV=ITEMS.filter(function(it){return it[0]!=='g'});
+function ic(k){return '<span class="ic"><svg viewBox="0 0 24 24">'+I[k]+'</svg></span>'}
+var R=document.createElement('nav');R.className='rail';R.setAttribute('aria-label','Tartalom');
+var h='<button type="button" class="ri" id="railTg" aria-expanded="false" data-l="Kinyitás"><span class="mtag">MENÜ</span>'+ic('menu')+'<span class="tx">Bérkalkulátor 2027</span></button><div class="sep"></div>';
+ITEMS.forEach(function(it){if(it[0]==='g'){h+='<div class="rg">'+it[1]+'</div>';return}h+='<a class="ri" href="#'+it[0]+'" data-s="'+it[0]+'" data-l="'+it[1]+'">'+ic(it[2])+'<span class="tx">'+it[1]+'</span></a>'});
+h+='<div class="grow"></div><div class="sep"></div><div class="lv" data-l="2026 nettó"><span class="ic"><i style="background:var(--g26);color:var(--g26)"></i></span><span class="tx">2026 nettó<b id="rv26"></b></span></div><div class="lv" data-l="2027 nettó"><span class="ic"><i style="background:var(--g27);color:var(--g27)"></i></span><span class="tx">2027 nettó<b id="rv27"></b></span></div><div class="lv" data-l="Változás"><span class="ic"><i id="rvdI" style="background:var(--up);color:var(--up)"></i></span><span class="tx">Változás<b id="rvd"></b></span></div><div class="tip" id="railTip"></div>';
+R.innerHTML=h;B.appendChild(R);
+var tip=$('railTip');
+(function(){var ol=$('occList'),orow=document.querySelector('.topcard .occrow');if(ol&&orow)orow.appendChild(ol);
+ var tb=document.querySelector('.ttlbar');function rt(){var lb=null,y=96;if(tb){var b=tb.getBoundingClientRect().bottom;if(b+12>y)y=b+12}R.style.top=y+'px'}
+ rt();window.addEventListener('scroll',rt,{passive:true});window.addEventListener('resize',rt)})();var rcT=0;function rClose(){clearTimeout(rcT);rcT=setTimeout(function(){if(!R.matches(':hover')&&!R.contains(document.activeElement)){R.classList.remove('open');$('railTg').setAttribute('aria-expanded','false')}},2000)}
+if(window.innerWidth>=1500){R.classList.add('open');$('railTg').setAttribute('aria-expanded','true');rClose()}
+R.addEventListener('mouseleave',function(){if(R.classList.contains('open'))rClose()});R.addEventListener('mouseenter',function(){clearTimeout(rcT)});
+$('railTg').onclick=function(){var o=R.classList.toggle('open');this.setAttribute('aria-expanded',o);tip.classList.remove('show');if(o)rClose()};
+R.addEventListener('click',function(e){var a=e.target.closest('a.ri');if(!a)return;e.preventDefault();var t=$(a.dataset.s);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+R.addEventListener('mouseover',function(e){var a=e.target.closest('.ri,.lv');if(!a||R.classList.contains('open')){tip.classList.remove('show');return}var r=a.getBoundingClientRect(),l=a.dataset.l;if(a.classList.contains('lv')){var b=a.querySelector('b');l+=': '+(b?b.textContent:'')}tip.textContent=l;tip.style.left=(R.getBoundingClientRect().right+10)+'px';tip.style.top=(r.top+r.height/2-13)+'px';tip.classList.add('show')});
+R.addEventListener('mouseleave',function(){tip.classList.remove('show')});
+var links=R.querySelectorAll('a.ri');
+function act(){var y=window.innerHeight*.35,cur=0,bt=-1e9;NAV.forEach(function(it,i){var e=$(it[0]);if(!e)return;var r=e.getBoundingClientRect();if(!r.width&&!r.height)return;if(r.top<=y&&r.top>bt){bt=r.top;cur=i}});
+ links.forEach(function(l,i){var on=i===cur;l.classList.toggle('on',on);if(on)l.setAttribute('aria-current','location');else l.removeAttribute('aria-current')});
+ var ms=$('mSheet');if(ms)ms.querySelectorAll('a').forEach(function(l,i){l.classList.toggle('on',i===cur)})}
+/* mobil: teljes menü lapként */
+(function(){var bt=$('snMore'),ms=$('mSheet');if(!bt||!ms)return;var hh='';ITEMS.forEach(function(it){hh+=it[0]==='g'?'<div class="msg">'+it[1]+'</div>':'<a href="#'+it[0]+'" data-s="'+it[0]+'">'+ic(it[2])+'<span>'+it[1]+'</span></a>'});ms.innerHTML=hh;
+ function cl(){ms.hidden=true;bt.setAttribute('aria-expanded','false')}
+ bt.addEventListener('click',function(e){e.stopPropagation();var o=ms.hidden;ms.hidden=!o;bt.setAttribute('aria-expanded',o?'true':'false');if(o){act();var a=ms.querySelector('a.on')||ms.querySelector('a');if(a)a.focus()}});
+ ms.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;e.preventDefault();cl();var t=$(a.dataset.s);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+ document.addEventListener('click',function(e){if(!ms.hidden&&!ms.contains(e.target))cl()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ms.hidden){cl();bt.focus()}})})();
+var rq=0;window.addEventListener('scroll',function(){if(!rq){rq=1;requestAnimationFrame(function(){rq=0;act()})}},{passive:true});act();
+
+/* --- élő értékek (a kalkulátor állapotából) --- */
+function sync(){var s=window.__STATE&&window.__STATE();if(!s)return;var a=s.a.net,b=s.b.net,d=Math.round(b-a),p=a?d/a*100:0;
+ $('n26').textContent=grp(a)+' Ft';$('n27').textContent=s.lr?grp(Math.round(b+s.lr.total/12))+' Ft*':grp(b)+' Ft';$('b26').textContent='bruttó '+grp(s.G[26])+' Ft';$('b27').textContent='bruttó '+grp(s.G[27])+' Ft';
+ var L=s.lr,dy=d*12+(L?L.total:0),dm=L?Math.round(dy/12):d,pm=a?dm/a*100:0;$('dN').textContent=sg(dm)+(L?'*':'');$('dP').textContent=pct(pm)+' / hó'+(L?' (átlag)':'');$('dY').textContent=sg(dy)+(L?'*':'');$('dYp').textContent=pct(a?dy/(a*12)*100:0)+' / év';
+ var yrB=dsc.querySelector('.fb .yr');if(yrB)yrB.textContent=L?'ebből év végén '+sg(L.total):'12 hónap, változatlan bér';
+ var lr=$('lr27');if(lr){lr.hidden=!L;if(L)lr.textContent='* havi átlag az év végi visszatérítéssel együtt: havonta kézhez '+grp(b)+' Ft, év végén +'+grp(L.total)+' Ft (minden kedvezménnyel)'}
+ var P2=function(x){return (x*100).toFixed(2).replace('.',',')+'%'},e6=s.e26,e7=s.e27,EF=$('effb');if(EF&&e6&&e7){var nm={szocho:'szocho 13%',kiva:'kiva 10%',none:'munkáltatói közteher nélkül'}[s.empT];
+  /* saját jogú nyugdíjas után nincs szocho (Szocho tv. 5. § (1) g)) és kiva sem (Katv. 20. § (2) a)) – a felirat a ténylegesen használt kulcsot mutassa */
+  if(s.empT!=='none'&&!(e6.er&&e7.er)){var kn=s.empT==='kiva'?'kiva':'szocho',kf=nm;nm=!e6.er&&!e7.er?'nyugdíjas: '+kn+' nélkül':e6.er?'2026: '+kf+', 2027: nyugdíjas, '+kn+' nélkül':'2026: nyugdíjas, '+kn+' nélkül, 2027: '+kf}
+  function cel(t,x,y,good){var dd=(y-x)*100,cl=Math.abs(dd)<0.005?'':((dd>0)===good?'up':'dn');return '<div class="efc"><small>'+t+'</small><div class="efv"><span class="e6">'+P2(x)+'</span><span class="ar">→</span><span class="e7">'+P2(y)+'</span></div><em class="'+cl+'">'+(dd>0?'+':dd<0?'−':'±')+Math.abs(dd).toFixed(2).replace('.',',')+' %-pont</em></div>'}
+  EF.innerHTML=cel('Effektív szja-kulcs',e6.szja,e7.szja,false)+cel('Effektív munkavállalói közteher',e6.emp,e7.emp,false)+cel('Nettó a teljes munkáltatói költség %-ában <span>('+nm+')</span>',e6.net,e7.net,true)}
+ var c=d>0?'#14864a':d<0?'#c62f2f':'#6b7874',k=d>0?'rgba(65,194,122,0.6)':d<0?'rgba(238,93,93,0.6)':'rgba(120,150,140,0.4)';dsc.style.setProperty('--dc',c);dsc.style.setProperty('--dk',k);
+ dsc.setAttribute('aria-label','A nettó béred havi változása 2026-ról 2027-re: '+sg(d)+', '+pct(p));
+ if(lastD!==null&&d!==lastD){clearTimeout(spT);spT=setTimeout(spin,280)}lastD=d;
+ $('rv26').textContent=grp(a);$('rv27').textContent=grp(b);$('rvd').innerHTML='<em>'+pct(p)+'</em>'+(d>0?'+':'')+grp(d);$('rvd').style.color=d<0?'var(--dn)':'#5fe09a';var cc=d<0?'var(--dn)':'var(--up)';$('rvdI').style.background=cc;$('rvdI').style.color=cc}
+setInterval(function(){var b=$('shareBtn'),h=$('shareHint');if(b&&h)h.hidden=!b.hidden},800);
+new MutationObserver(sync).observe($('chgSum'),{childList:true,subtree:true,characterData:true});sync();
+window.__thSync=sync; /* a munkáltatói nézet kapcsolói (#empOn, #empSeg) nem írják újra a #chgSum-ot: az app.js innen kéri az effektív kulcsok sávjának frissítését */
+})();

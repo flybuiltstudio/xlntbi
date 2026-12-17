@@ -37,6 +37,13 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     enPath: "/en/calculators/salary-test",
   },
   {
+    key: "netto-ber",
+    nameHu: "Nettó bér",
+    nameEn: "Net salary",
+    huPath: "/kalkulatorok/netto-ber",
+    enPath: "/en/calculators/net-salary",
+  },
+  {
     key: "jovedelemado",
     nameHu: "Jövedelemadó",
     nameEn: "Personal income tax",

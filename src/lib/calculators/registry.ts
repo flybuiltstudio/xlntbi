@@ -20,11 +20,13 @@ export type CalculatorEntry = {
 export const CALCULATORS: readonly CalculatorEntry[] = [
   { key: "szamla-datumok", label: "Számla dátumok", lang: "hu", enKey: "invoice-dates-en" },
   { key: "berteszt", label: "Bérteszt", lang: "hu", enKey: "berteszt-en" },
+  { key: "netto-ber", label: "Nettó bér", lang: "hu", enKey: "net-salary" },
   { key: "atalanyado", label: "Átalányadó", lang: "hu", enKey: "atalanyado-en" },
   { key: "jovedelemado", label: "Jövedelemadó", lang: "hu", enKey: "jovedelemado-en" },
   { key: "kata-atalanyado-osszehasonlito", label: "KATA és Átalányadó összehasonlító", lang: "hu", enKey: "kata-flat-rate-tax-comparison" },
   { key: "invoice-dates-en", label: "Invoice dates", lang: "en" },
   { key: "berteszt-en", label: "Salary test", lang: "en" },
+  { key: "net-salary", label: "Net salary", lang: "en" },
   { key: "atalanyado-en", label: "Flat-rate tax", lang: "en" },
   { key: "jovedelemado-en", label: "Personal income tax", lang: "en" },
   { key: "kata-flat-rate-tax-comparison", label: "KATA and Flat-Rate Tax Comparison", lang: "en" },

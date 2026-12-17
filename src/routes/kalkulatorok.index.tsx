@@ -70,6 +70,7 @@ const staticImages: Record<string, string> = {
   adomatrix: taxMatrixImg,
   "szamla-datumok": szamlaDatumokImg,
   berteszt: bertesztImg,
+  "netto-ber": bertesztImg,
   atalanyado: atalanyadoImg,
   jovedelemado: jovedelemadoImg,
   "kata-atalanyado-osszehasonlito": kataComparisonImg.url,

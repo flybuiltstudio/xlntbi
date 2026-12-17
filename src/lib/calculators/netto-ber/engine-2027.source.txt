@@ -1,0 +1,116 @@
+
+
+var P={
+ y26:{mw:322800,gm:373200,avg:715765,pers:16140,first:5000,mwd:14850,gmd:17160,mwh:1856,gmh:2145},
+ y27:{mw:347000,gm:396000,avg:745500,pers:17400,first:5000,mwd:15960,gmd:18210,mwh:1995,gmh:2276},
+ tb:0.185,szja:0.15,momCap:1000000
+};
+
+function famBase(n,year){if(n<=0)return 0;if(year===2026)return Math.round(0.15*(n==1?133340:n==2?2*266660:n*440000));return n==1?20000:n==2?80000:n*66000;}
+function famDis(year){return year===2026?Math.round(0.15*133340):20000}
+function crFn(g,y){ if(y!==2027)return 0; var M=P.y27.mw; return g<=M?0.06*g:Math.max(0,0.06*(2*M-g)); }
+
+function calc(o,g,year){
+ var y=year===2027?P.y27:P.y26, st=[];
+ var T0=P.szja*g, cr=0;
+ if(year===2027&&!o.nonwage&&o.claim!==false) cr=crFn(g,2027);
+ var T=Math.max(0,T0-cr);
+ var r={g:g,t0:T0,cr:cr,mom:0,u25:0,pers:0,first:0,fam:0,famRem:0};
+ if(o.mom){ var cap=P.szja*(year===2027?Math.min(g,P.momCap):g); r.mom=Math.min(T,cap); T-=r.mom; }
+ if(o.u25){ r.u25=Math.min(T,P.szja*y.avg); T-=r.u25; }
+ if(o.pers){ r.pers=Math.min(T,y.pers); T-=r.pers; }
+ if(o.first){ r.first=Math.min(T,y.first); T-=r.first; }
+ var D=o.famD!=null?o.famD:famBase(o.kids||0,year)+famDis(year)*(o.kidsDis||0);
+ r.famD=D; r.fam=Math.min(T,D); T-=r.fam; r.famRem=D-r.fam;
+ r.szja=T;
+ var tbFull=o.nyug?0:P.tb*g;
+ r.tbFull=tbFull; r.tbRel=o.nyug?0:Math.min(tbFull,r.famRem);
+ r.tb=tbFull-r.tbRel;
+ r.net=g-r.szja-r.tb;
+ return r;
+}
+
+
+function famTotal(o,year){return famBase(o.kids||0,year)+famDis(year)*(o.kidsDis||0)}
+function household(oA,gA,oB,gB,year,shareA){
+ var D=famTotal(oA,year);function at(a){var A=calc(Object.assign({},oA,{famD:a}),gA,year),B=gB>0?calc(Object.assign({},oB,{kids:0,kidsDis:0,famD:D-a}),gB,year):{net:0,fam:0,tbRel:0,famRem:D-a};return {a:a,A:A,B:B,net:A.net+B.net}}
+ var all=at(D),best=all,lost=function(x){return x.A.famRem-x.A.tbRel+(gB>0?x.B.famRem-x.B.tbRel:x.B.famRem)};
+ 
+ if(D>0&&gB>0){best=at(0);for(var a=1000;a<=D;a=a+1000>D&&a<D?D:a+1000){var x=at(a);if(x.net>best.net-0.5)best=x}}
+ var cur=shareA==null?all:at(Math.max(0,Math.min(D,Math.round(shareA))));
+ return {D:D,all:all,best:best,cur:cur,lostAll:lost(all),lostBest:lost(best),gain:best.net-all.net}}
+
+function calcOther(o,g,year,rent,gyed){
+ var y=year===2027?P.y27:P.y26,rI=0.9*(rent||0),gy=gyed||0,TW=P.szja*g,TR=P.szja*rI,r={g:g,rent:rent||0,rI:rI,gyed:gy,TR:TR,cr:0,mom:0,u25:0,pers:0,first:0,fam:0};
+ var PW=TW,PT;
+ if(year===2027&&!o.nonwage&&o.claim!==false){r.cr=Math.min(PW,crFn(g,2027));PW-=r.cr}
+ PT=year===2027?PW:PW+TR; 
+ function take(v,wageOnly){var a=Math.min(v,wageOnly?PW:PT,PT);PW=Math.max(0,PW-a);PT-=a;return a}
+ if(o.mom)r.mom=take(P.szja*(year===2027?Math.min(g,P.momCap):g),true);
+ if(o.u25)r.u25=take(P.szja*y.avg,true);
+ if(o.pers)r.pers=take(y.pers,false);
+ if(o.first)r.first=take(y.first,false);
+ var D=famBase(o.kids||0,year)+famDis(year)*(o.kidsDis||0);r.famD=D;r.fam=take(D,false);var rem=D-r.fam;
+ r.szja=year===2027?PW+TR:PT;
+ var tbW=o.nyug?0:P.tb*g,relW=Math.min(tbW,rem);rem-=relW;var jG=0.10*gy,relG=Math.min(jG,rem);rem-=relG;
+ r.tbW=tbW-relW;r.jG=jG-relG;r.relW=relW;r.relG=relG;r.lost=rem;
+ r.net=g+(rent||0)+gy-r.szja-r.tbW-r.jG;
+ return r;
+}
+
+function cleanX(X){X=X||{};var r={},k,F=['rent','gyed','csed','borr','fsz','uzm','berl','akm','akr','nd','kd','eur','jut','efm','efmw','eft','eftw','efa','efaw','efs','efsw','efsk'];
+ for(var i=0;i<F.length;i++){k=F[i];var v=+X[k];r[k]=isFinite(v)&&v>0?v:0}
+ if(!(+X.akr>=0))r.akr=30;r.nd=Math.min(31,Math.round(r.nd));r.kd=Math.min(31,Math.round(r.kd));if(r.nd+r.kd>31)r.nd=31-r.kd;['efm','eft','efa','efs'].forEach(function(k){r[k]=Math.min(31,Math.round(r[k]))});r.efsk=r.efsk?1:0;return r}
+
+var EFO_T={m:{n:'Mezőgazdasági idénymunka',r:0.0075},t:{n:'Turisztikai idénymunka',r:0.0075},a:{n:'Alkalmi munka',r:0.015},s:{n:'Filmipari statiszta',r:0.03}};
+function r100(x){return Math.round(x/100)*100}
+function efoBands(year,skilled){var y=year===2027?P.y27:P.y26,d=skilled?y.gmd:y.mwd,h=skilled?y.gmh:y.mwh,lo=skilled?0.87:0.85;
+ return {minD:Math.ceil(d*lo),minH:Math.ceil(h*lo/5)*5,keretD:Math.floor(d*1.3),recH:Math.floor(h*1.3/5)*5,recD:Math.floor(h*1.3/5)*5*8,tao:2*y.mwd,taoH:Math.floor(2*y.mwd/8),
+  kozt:{m:r100(y.mw*0.0075),t:r100(y.mw*0.0075),a:r100(y.mw*0.015),s:r100(y.mw*0.03),m2:r100(y.mw*0.01125)},sCap:r100(y.mw*0.12)}}
+function calcEFO(year,X){var B=efoBands(year,!!X.efsk),inc=0,keret=0,kozt=0,nemEl=0,sInc=0,warn=[],rows=[];
+ ['m','t','a','s'].forEach(function(k){var d=X['ef'+k]||0,w=X['ef'+k+'w']||0;if(!d||!w)return;var i=d*w,kt=B.kozt[k]*d;
+  if(k==='s'){sInc+=i;if(w>B.sCap)warn.push('s_cap')}else keret+=d*B.keretD;
+  inc+=i;kozt+=kt;nemEl+=d*Math.max(0,w-B.tao);if(w<B.minD)warn.push(k+'_min');if(k==='a'&&d>15)warn.push('a_15');
+  rows.push({k:k,n:EFO_T[k].n,d:d,w:w,inc:i,kozt:kt,band:w<B.minD?0:(k==='s'?1:w<=B.keretD?1:w<=B.tao?2:3)})});
+ var taxable=Math.max(0,inc-sInc-keret),szja=P.szja*taxable;
+ return {B:B,rows:rows,inc:inc,keret:keret,taxable:taxable,szja:szja,net:inc-szja,kozt:kozt,nemEl:nemEl,warn:warn}}
+function calcX(o,g,year,X0){
+ var X=cleanX(X0),uzmEx=Math.min(X.uzm,100000),uzmTax=X.uzm-uzmEx,autoEx=X.akm*Math.min(X.akr,30),autoTax=X.akm*Math.max(0,X.akr-30);
+ var tax=X.jut+uzmTax+autoTax,r=calcOther(o,g+tax,year,X.rent,X.gyed),b=tax?calcOther(o,g,year,X.rent,X.gyed):r;
+ var ndEx=X.nd*9000,kdEx=X.kd*85*X.eur,fszJ=0.185*X.fsz,fszRel=0,ex=X.borr+X.fsz+uzmEx+X.berl+autoEx+ndEx+kdEx+X.csed;
+ var EF=calcEFO(year,X);
+ return {ef:EF,g:g,gW:g+tax,tax:tax,jut:X.jut,uzmEx:uzmEx,uzmTax:uzmTax,autoEx:autoEx,autoTax:autoTax,ndEx:ndEx,kdEx:kdEx,fszJ:fszJ,fszRel:fszRel,ex:ex,
+  rI:r.rI,TR:r.TR,cr:r.cr,crB:b.cr,szja:r.szja,tbW:r.tbW,jG:r.jG,relW:r.relW,relG:r.relG,fam:r.fam,pers:r.pers,first:r.first,lost:r.lost,
+  netB:b.net,taxNet:r.net-b.net,net:r.net+ex-fszJ+fszRel+EF.net};
+}
+
+function grossFromNet(o,n,year){ var lo=0,hi=4000000; for(var i=0;i<50;i++){var m=(lo+hi)/2; if(calc(o,m,year).net<n)lo=m;else hi=m;} return Math.round((lo+hi)/2); }
+
+function annual(o,arr,year,eligM){
+ var y=year===2027?P.y27:P.y26, W=0,m=0,E=eligM||12; arr.forEach(function(g){W+=g;if(g>0)m++;});
+ var cr=0; if(year===2027&&!o.nonwage&&o.claim!==false){ var L=m*y.mw; cr=W<=L?0.06*W:Math.max(0,0.06*L-0.06*(W-L)); cr=Math.min(cr,0.06*L);} 
+ var T=Math.max(0,P.szja*W-cr), r={W:W,m:m,t0:P.szja*W,cr:cr,mom:0,u25:0,pers:0,first:0,fam:0};
+ if(o.mom){r.mom=Math.min(T,P.szja*(year===2027?Math.min(W,E*P.momCap):W));T-=r.mom;}
+ if(o.u25){r.u25=Math.min(T,E*P.szja*y.avg);T-=r.u25;}
+ if(o.pers){r.pers=Math.min(T,E*y.pers);T-=r.pers;}
+ if(o.first){r.first=Math.min(T,E*y.first);T-=r.first;}
+ var D=(famBase(o.kids||0,year)+famDis(year)*(o.kidsDis||0))*E; r.famD=D; r.fam=Math.min(T,D);T-=r.fam; r.famRem=D-r.fam; r.szja=T;
+ return r;
+}
+function monthlySum(o,arr,year,discOnFirstOnly){ var s=0; arr.forEach(function(g){ if(g>0) s+=calc(o,g,year).szja; }); return s; }
+
+function lateRefund(o,g){var a=calc(o,g,2027),o0={},k;for(k in o)o0[k]=o[k];o0.claim=false;var b=calc(o0,g,2027),arr=[];for(var i=0;i<12;i++)arr.push(g);var A=annual(o,arr,2027);
+ var sz=Math.max(0,12*b.szja-A.szja),jk=Math.max(0,Math.min(12*a.tbFull,A.famRem)-12*b.tbRel);return {szja:sz,jk:jk,total:sz+jk,cr:A.cr,mNet:b.net,fullNet:a.net}}
+
+function netCurve(o,gs,year){return gs.map(function(g){return calc(o,g,year).net})}
+function gfnMany(o,ns,year){return ns.map(function(n){return grossFromNet(o,n,year)})}
+
+function chartData(o26,o27,g26,g27,N,M2){
+ var a=calc(o26,g26,2026),b=calc(o27,g27,2027),nLo=0.9*Math.min(a.net,b.net),nHi=1.1*Math.max(a.net,b.net);
+ var gLo=Math.max(0,grossFromNet(o26,nLo,2026)),gHi=grossFromNet(o26,nHi,2026);if(gHi-gLo<10000)gHi=gLo+10000;
+ var xs=[],bx=[],tn=[];for(var i=0;i<=N;i++)xs.push(gLo+(gHi-gLo)*i/N);for(var j=0;j<M2;j++)bx.push(gLo+(gHi-gLo)*(j+.5)/M2);
+ for(var n=Math.ceil(nLo/20000)*20000;n<=nHi&&tn.length<60;n+=20000)tn.push(n);
+ var GS=[5000,10000,20000,25000,50000,100000,200000,250000,500000],gst=GS[GS.length-1];for(var q=0;q<GS.length;q++){if((gHi-gLo)/GS[q]<=8){gst=GS[q];break}}var gt=[];for(var x=Math.ceil(gLo/gst)*gst;x<=gHi&&gt.length<20;x+=gst)gt.push(x);
+ return {a:a,b:b,nLo:nLo,nHi:nHi,gLo:gLo,gHi:gHi,xs:xs,y26:netCurve(o26,xs,2026),y27:netCurve(o27,xs,2027),bx:bx,q26:netCurve(o26,bx,2026),q27:netCurve(o27,bx,2027),tn:tn,tg:gfnMany(o26,tn,2026),gt:gt,gtn:netCurve(o26,gt,2026),dm:b.net-calc(o26,g27,2026).net};
+}
+window.calcReady=function(f){try{return Promise.resolve(f())}catch(e){return Promise.reject(e)}};window.__calcBusy=function(){return false};

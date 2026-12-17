@@ -27,6 +27,7 @@ const staticImages: Record<string, string> = {
   adomatrix: taxMatrixImg,
   "szamla-datumok": invoiceDatesImg,
   berteszt: salaryTestImg,
+  "netto-ber": salaryTestImg,
   atalanyado: flatRateTaxImg,
   jovedelemado: incomeTaxImg,
   "kata-atalanyado-osszehasonlito": kataComparisonImg.url,

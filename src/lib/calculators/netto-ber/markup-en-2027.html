@@ -1,0 +1,166 @@
+<div class="wrap" data-xlnt-calculator="net-salary" id="app">
+<div class="hrow rv"><div aria-hidden="true" class="globe"><canvas height="320" width="320"></canvas></div><div class="ht"><h1>How much will my pay change <span class="nb">in 2027?</span><br/><small class="subcp">GROSS AND NET · XLNT BI</small></h1></div><div aria-label="Calendar and clock" class="cc" id="cc"></div><div class="aktual" id="aktual"></div></div>
+<div aria-label="View" class="modebar" id="modeBar" role="tablist"><button data-m="s" role="tab" type="button"><b>Quick<span class="mbx"> calculation</span></b><small>with a slider, in one minute</small></button><button data-m="f" role="tab" type="button"><b>Detailed<span class="mbx"> calculator</span></b><small>map · occupation · married couple · other income · PDF</small></button></div>
+<div class="leadrow rv"><p class="lead">Set your allowances and gross salary for 2026 and 2027: the page<span class="brd"><br/></span> calculates your net salary and shows the change. We do not ask for personal data.</p><div class="rstc"><button class="rst" id="reset" type="button">↺ restore defaults</button><p class="cred">XLNT BI employee salary calculator 2027</p></div></div>
+<section aria-labelledby="qkH" class="card quick" id="quick">
+<div class="qkhd"><h2 id="qkH">Quick calculation</h2><span class="small">drag any slider – the others move with it</span></div>
+<div class="qcols">
+<div class="qcol q26"><p class="qyr">2026 <small>· monthly salary</small></p><div class="qbd" id="q_g26"></div><div class="qbd" id="q_n26"></div></div>
+<div class="qcol"><p class="qyr">2027 <small>· monthly salary</small></p><div class="qbd" id="q_g27"></div><div class="qbd" id="q_n27"></div></div>
+</div>
+<div class="qchg" id="q_dF"></div>
+<div class="qopt">
+<div class="qo1"><label for="qkK"><b>Children</b> <small>family allowance</small></label><select id="qkK"></select></div>
+<div class="qo2"><span><b>Do any of these apply to you?</b> <small>personal income tax exemption</small></span><div aria-label="Personal income tax exemption" class="qkc" id="qkC" role="radiogroup"><button data-k="" type="button">none</button><button data-k="u25" type="button">Under 25</button><button data-k="m30" type="button">Mother under 30</button><button data-k="m2" type="button">Mother under 40 with 2 children</button><button data-k="m3" type="button">Mother with 3+ children</button><button data-k="nyug" type="button">working pensioner</button></div></div>
+</div>
+<div class="qft"><button class="btn" id="qkFull" type="button">Detailed calculation: all allowances, map, PDF →</button><button class="lnk" id="qkReset" type="button">↺ reset</button></div>
+<p class="small qnote">Calculates for full-time employment under the 2026 and 2027 rules. Click a figure to open the detailed calculator at that bracket.</p>
+<div id="qkAkt"></div>
+<p class="cred qcred" id="qkCred">XLNT BI employee salary calculator 2027</p>
+</section>
+<section aria-labelledby="mrH" class="card more" id="secMore"><h3 id="mrH">What else can the calculator do? <span class="small">– click to jump to the relevant section of the detailed view</span></h3><div class="mrgrid" id="mrGrid"></div></section>
+<nav aria-label="Steps" class="stepnav" id="stepnav"><a data-s="secKedv" href="#secKedv"><b>1</b><span>Tax reliefs</span></a><a data-s="secBer" href="#secBer"><b>2</b><span>Wages</span></a><a data-s="secRes" href="#secRes"><b>3</b><span>Result</span></a><a data-s="secPdf" href="#secPdf"><b>4</b><span>PDF</span></a><button aria-controls="mSheet" aria-expanded="false" class="snmore" id="snMore" type="button"><b>☰</b><span>Menu</span></button></nav>
+<div aria-label="Contents" class="msheet" hidden="" id="mSheet" role="dialog"></div>
+<div class="card topcard">
+<div class="occ"><label class="f" for="occIn">My occupation <span class="small">– start typing any part of a word, e.g. “nurse”, “mechanic”, “accountant”, or a FEOR code</span></label>
+<div class="occrow"><input aria-controls="occList" aria-expanded="false" autocomplete="off" id="occIn" placeholder="e.g. electrician" role="combobox" type="text"/><button aria-label="Clear occupation" class="occx" hidden="" id="occX" type="button">×</button></div>
+<div class="occlist" hidden="" id="occList" role="listbox"></div><div aria-live="polite" class="small" id="occInfo"></div></div>
+
+
+<div hidden=""><select id="stMegye"></select><select id="stKer"></select><select id="stKor"></select><select id="stNem"></select><input checked="" id="stOk" type="checkbox"/><input id="stOff" type="checkbox"/></div></div>
+<h2 class="rv" id="secKedv">Tax reliefs <span class="small">(in the order of application under Szja tv. 44. § (1), effective from 2027.01.01; adjustable separately for each year)</span></h2>
+<div class="two">
+<div class="col card"><h3><span class="dot" style="background:var(--g26)"></span>2026 – under the rules effective until 2026.12.31</h3><div class="boxes" id="bx26"></div></div>
+<div class="col card"><h3><span class="dot" style="background:var(--g27)"></span>2027 – under the rules effective from 2027.01.01</h3><div class="boxes" id="bx27"></div></div>
+</div>
+<p class="small">Selecting a tax relief in the 2026 column also selects it in the 2027 column, unless you change it separately there.</p>
+<h2 class="rv" id="secBer">Gross salary <span class="small">(monthly, Ft – drag the slider, click the number and type; for 2027, you can also edit the percentage relative to 2026)</span></h2>
+<div class="sl">
+<div class="slbox s26"><div class="lab"><span>2026 monthly gross</span></div><div id="bs_g26"></div></div>
+<div class="slbox s27"><div class="lab"><span>2027 monthly gross</span><button class="pill" id="pSameG" type="button">match last year's amount</button></div><div id="bs_g27"></div></div>
+</div>
+<div class="wnote" hidden="" id="wNote" role="status"></div>
+<h2 class="rv" id="secNet">Net salary <span class="small">(you can also drag this or type a value – this adjusts gross pay)</span></h2>
+<div class="sl">
+<div class="slbox s26"><div class="lab"><span>2026 monthly net</span></div><div id="bs_n26"></div></div>
+<div class="slbox s27"><div class="lab"><span>2027 monthly net</span><button class="pill" id="pSameN" type="button">match last year's amount</button></div><div id="bs_n27"></div></div>
+</div>
+<h2 class="rv" id="secRes">Your take-home pay change 2026 → 2027 <span class="small">(drag or type a value – this adjusts 2027 gross pay)</span></h2>
+<div class="card chgcard" id="chgCard">
+<div class="chgtop"><div id="chgSum"></div></div>
+<h3 class="brh">What drives the change?</h3>
+<div class="bridge" id="bridge"></div>
+<div aria-live="polite" class="where" id="where"></div>
+<div class="slbox szz"><div class="lab"><span>Monthly change – in forints and percent (drag or type)</span></div><div id="bs_dF"></div></div>
+<div hidden=""><div id="bs_dP"></div></div>
+</div>
+<div class="card pdfbar pdf2" id="secPdf"><h3>PDF and link for your calculation</h3>
+<div class="pdfgrid">
+<div class="pdfc pdfb"><div aria-hidden="true" class="pdfi">PDF</div><div><b>A4 summary</b><small>Page 1: your settings, step-by-step calculation (including employer figures), chart and annual summary. Any hourly pay, supplements or other income you entered appear on page 2.</small>
+<label class="f" for="nick">Nickname for the PDF (not stored)</label><div class="pdfrow"><input id="nick" maxlength="30" placeholder="e.g. Kata" type="text"/><button class="btn" id="pdfBtn" type="button">Create PDF</button></div></div></div>
+<div class="pdfc pdfg"><div aria-hidden="true" class="pdfi">🔗</div><div><b>Link with your settings</b><small>Anyone who opens it will see the same calculation. It contains no name or personal data.</small><button class="btn" hidden="" id="shareBtn" type="button">Copy link</button><span class="small" id="shareHint">First, change a setting (salary or tax relief).</span></div></div>
+</div><div aria-live="polite" class="ok" id="pdfMsg"></div></div>
+<div class="card shc" id="secShare"><h3>Share as an image <span class="small">– choose a card; the QR code and link on the image lead back here</span></h3>
+<div class="shgrid"><div aria-label="Share card" class="shtiles" id="shTiles" role="radiogroup"></div>
+<div class="shprev">
+<div class="shsel"><div class="occ" hidden="" id="shOccW"><label class="f" for="shoIn">My occupation – start typing, e.g. “nurse”, “mechanic”</label><div class="occrow"><input aria-controls="shoList" aria-expanded="false" autocomplete="off" id="shoIn" placeholder="e.g. electrician" role="combobox" type="text"/><button aria-label="Clear occupation" class="occx" hidden="" id="shoX" type="button">×</button><div class="occlist" hidden="" id="shoList" role="listbox"></div></div><div aria-live="polite" class="small" id="shoInfo"></div></div>
+<div hidden="" id="shMegW"><label class="f" for="shMegye">My county</label><select id="shMegye"></select></div></div>
+<canvas aria-label="Share card preview" height="1350" id="shCv" role="img" width="1080"></canvas>
+<div class="shbtn"><button class="btn" id="shDl" type="button">Download image</button><button aria-controls="shFw" aria-expanded="false" class="btn" id="shSh" type="button">Forward</button><button class="btn ghost" id="shLn" type="button">Copy link</button></div>
+<div class="shfw" hidden="" id="shFw"><a id="fwFb" rel="noopener" target="_blank">Facebook</a><a id="fwWa" rel="noopener" target="_blank">WhatsApp</a><a id="fwVi">Viber</a><a id="fwEm">E-mail</a></div>
+<p class="small" id="shNote"></p></div></div></div>
+<h2 class="rv" id="secTip">Tip</h2>
+<div class="card tipp" id="tipp"></div>
+
+
+<h2 class="rv" id="secHaz">Spouses and partners <span class="small">(combined net pay and the best allocation of the family allowance)</span></h2>
+<div class="card haz" id="hazCard">
+<label class="hzon"><input id="hzOn" type="checkbox"/> <b>I live in the same household as my spouse / partner</b> <button aria-expanded="false" aria-label="What does it mean? Joint claims and sharing" class="inf" data-k="haz" data-y="27" type="button">i</button></label>
+<div hidden="" id="hzBox">
+<div class="hzg"><label class="xi"><span>Your spouse’s gross salary in 2026 <i>Ft/month</i></span><input autocomplete="off" id="hzG26" inputmode="numeric" placeholder="0 = no salary" type="text"/></label>
+<label class="xi"><span>Your spouse’s gross salary in 2027 <i>Ft/month</i></span><input autocomplete="off" id="hzG27" inputmode="numeric" placeholder="leave blank: same amount" type="text"/></label></div>
+<div aria-label="Your spouse’s tax relief" class="qkc" id="hzK" role="radiogroup"><span class="small">Your spouse’s tax relief:</span><button data-k="" type="button">none</button><button data-k="u25" type="button">Under 25</button><button data-k="m30" type="button">Mother under 30</button><button data-k="m2" type="button">Mother under 40 with 2 children</button><button data-k="m3" type="button">Mother with 3+ children</button><button data-k="nyug" type="button">working pensioner</button></div>
+<p class="small">Set the children and family relief in the Reliefs section above (you are the eligible claimant); here we calculate the value of sharing it with your spouse.</p>
+<div id="hzRes"></div>
+<div class="slbox" id="hzSlW"><div class="lab"><span>Allocation in 2027 – your share of family tax relief (monthly)</span><b id="hzSlV"></b></div><input aria-label="Family tax relief allocation 2027" id="hzSl" max="0" min="0" step="1000" type="range"/><div class="small" id="hzSlT"></div></div>
+</div>
+</div>
+<h2 class="rv" id="secDia">Chart: net salary in 2026 and 2027 <span class="small">(around your selected salary)</span></h2>
+<div class="card"><svg aria-label="Net salary in 2026 and 2027 by gross salary" class="chart" id="ch1" role="img" viewbox="0 0 1000 420"></svg>
+<svg aria-label="Change in net salary in Ft as a function of gross salary" class="chart" id="ch2" role="img" viewbox="0 0 1000 230"></svg>
+<p class="small" id="chcap" style="margin:6px 0 0"></p></div>
+<h2 class="rv" id="secMap">Average earnings map <span class="small">(2025 actuals + Jan–Sept 2026 district data, also by occupation)</span></h2>
+<div class="card">
+<div class="mapctl">
+<div class="feorw occ"><label class="f" for="feorIn">Occupation (estimate) – start typing any part of a word, e.g. “accountant”, or a FEOR code, e.g. “4121”</label><div class="occrow"><input aria-controls="feorList" aria-expanded="false" autocomplete="off" id="feorIn" placeholder="all occupations (average)" role="combobox" type="text"/><button aria-label="Clear occupation filter" class="occx" hidden="" id="feorX" type="button">×</button></div><div class="occlist" hidden="" id="feorList" role="listbox"></div><div aria-live="polite" class="small" id="feorInfo"></div></div><div aria-live="polite" class="feortxt" id="feorTxt"><div class="ft0">Select an occupation: this section explains what affects pay in that occupation and why it varies by area.</div></div>
+</div>
+<div id="maplabel"></div>
+<div class="layers" id="layers"><b class="small">Layer in the national view:</b><label><input checked="" data-ly="megye" type="checkbox"/> county</label><label><input data-ly="jaras" type="checkbox"/> district</label><label><input data-ly="telep" type="checkbox"/> municipality</label></div>
+<div class="crumb" id="crumb"></div>
+<div class="mapbox"><svg aria-label="Map of Hungary showing average monthly gross earnings" id="map" role="img" viewbox="0 0 1000 620"></svg>
+<div class="lg"><div class="small" id="lgcap" style="margin-bottom:6px">Average gross earnings by registered address, 2025, Ft/month</div><div style="position:relative;display:flex"><div class="lgbar" id="lgbar"></div></div></div></div>
+<p class="small" id="mapNote" style="margin:8px 0 0"></p>
+</div>
+<h2 class="rv" id="secSteps">The calculation step by step</h2>
+<div class="card scroll"><div class="empctl"><label class="sw"><input checked="" id="empOn" type="checkbox"/><span></span> Include employer figures</label><div aria-label="Employer’s tax regime" class="seg2" id="empSeg" role="radiogroup"><button class="on" data-e="szocho" type="button">SZOCHO</button><button data-e="kiva" type="button">KIVA</button><button data-e="none" type="button">NONE</button></div></div><table class="t" id="steps"></table><div id="empSum"></div></div>
+<h2 class="rv" id="secYear">Annual summary and sample tax return</h2>
+<div class="card scroll"><div id="annual"></div></div>
+<h2 class="rv" id="secSurp">What could cause surprises in the annual reconciliation? <span class="small">(hypothetical cases, based on your 2027 gross pay)</span></h2>
+<div class="scen" id="scen"></div>
+<h2 class="rv" id="secPart">Part-time work and other income <span class="small">(explanation and examples – the calculation above assumes a full-time monthly salary; you can enter hourly pay, supplements and other income below under “My other income”)</span></h2>
+<div class="card partc" id="partc"></div>
+<div class="card partc" id="othx"></div>
+<div class="othd othfix" id="secOth"><div class="othsum"><span class="othh">My other income</span> <span class="small">hourly wage and supplements, simplified employment, rental income, infant care benefit (CSED), child care benefit (GYED), tips, expense reimbursements – optional; shows your total monthly net income</span></div>
+<div class="wbox" id="wBox">
+<label class="wsw"><input id="wOn" type="checkbox"/> <b>Calculate my salary using an hourly rate / hours with pay supplements</b> <span class="small">– when enabled, this determines the gross amount above (the original is retained)</span></label>
+<div hidden="" id="wBody">
+<div aria-label="Pay type" class="wseg" role="group"><button data-m="m" type="button">Monthly salary</button><button data-m="h" type="button">Hourly wage</button></div>
+<div class="xgrid">
+<label class="xi" hidden="" id="wObL"><span>Hourly wage 2026 <i>Ft/hour</i></span><input autocomplete="off" id="wOb" inputmode="numeric" type="text"/></label>
+<label class="xi" hidden="" id="wHrsL"><span>Regular hours worked <i>hours/month</i></span><input autocomplete="off" id="wHrs" inputmode="decimal" type="text"/></label>
+<label class="xi"><span>Night work <i>hours/month · +15%</i></span><input autocomplete="off" data-w="ej" inputmode="decimal" type="text"/></label>
+<label class="xi"><span>Eligible for shift supplement (18–6 hours) <i>hours/month · +30%</i></span><input autocomplete="off" data-w="mu" inputmode="decimal" type="text"/></label>
+<label class="xi"><span>Sunday work <i>hours/month · +50%</i></span><input autocomplete="off" data-w="va" inputmode="decimal" type="text"/></label>
+<label class="xi"><span>Work on public holidays <i>hours/month · +100%</i></span><input autocomplete="off" data-w="un" inputmode="decimal" type="text"/></label>
+<label class="xi"><span>Overtime on a working day <i>hours/month · 100% + 50%</i></span><input autocomplete="off" data-w="t50" inputmode="decimal" type="text"/></label>
+<label class="xi"><span>Overtime on a rest day / public holiday <i>hours/month · 100% + 100%</i></span><input autocomplete="off" data-w="t100" inputmode="decimal" type="text"/></label>
+</div>
+<div class="wres" id="wRes"></div>
+</div>
+</div>
+<div class="efbox" id="efBox"><div class="efh"><b>Simplified employment (EFO)</b> <button aria-expanded="false" aria-label="What does it mean? Simplified employment" class="inf" data-k="efo" data-y="27" type="button">i</button> <span class="small">– casual and seasonal work registered daily; leave blank if not applicable</span></div><label class="small efsk"><input id="efsk" type="checkbox"/> Skilled role (base pay must be at least 87% of the guaranteed minimum wage)</label><div class="eftab"><div class="efr"><span class="efn">Seasonal agricultural work</span><label class="xi"><span>Days <i>days/month</i></span><input autocomplete="off" data-x="efm" inputmode="numeric" type="text"/></label><label class="xi"><span>Daily wage <i>Ft/day</i></span><input autocomplete="off" data-x="efmw" inputmode="numeric" type="text"/></label><span aria-live="polite" class="efb" id="efb_m"></span></div><div class="efr"><span class="efn">Tourism seasonal work</span><label class="xi"><span>Days <i>days/month</i></span><input autocomplete="off" data-x="eft" inputmode="numeric" type="text"/></label><label class="xi"><span>Daily wage <i>Ft/day</i></span><input autocomplete="off" data-x="eftw" inputmode="numeric" type="text"/></label><span aria-live="polite" class="efb" id="efb_t"></span></div><div class="efr"><span class="efn">Casual work</span><label class="xi"><span>Days <i>days/month</i></span><input autocomplete="off" data-x="efa" inputmode="numeric" type="text"/></label><label class="xi"><span>Daily wage <i>Ft/day</i></span><input autocomplete="off" data-x="efaw" inputmode="numeric" type="text"/></label><span aria-live="polite" class="efb" id="efb_a"></span></div><div class="efr"><span class="efn">Film extra</span><label class="xi"><span>Days <i>days/month</i></span><input autocomplete="off" data-x="efs" inputmode="numeric" type="text"/></label><label class="xi"><span>Daily wage <i>Ft/day</i></span><input autocomplete="off" data-x="efsw" inputmode="numeric" type="text"/></label><span aria-live="polite" class="efb" id="efb_s"></span></div></div><div class="efband" id="efBand"></div></div>
+<div class="sl slc">
+<div class="slbox szz"><div class="lab"><span>Property rental – monthly receipts <span class="oinf">With a 10% expense ratio</span></span></div><div id="bs_rent"></div></div>
+<div class="slbox szz"><div class="lab"><span>GYED – monthly amount</span></div><div id="bs_gyed"></div></div>
+</div>
+<div class="xgrid xg2">
+<label class="xi"><span>CSED – monthly amount <i>Ft</i></span><input autocomplete="off" data-x="csed" inputmode="numeric" type="text"/></label>
+<label class="xi"><span>Tips (from guests) <i>Ft/month</i></span><input autocomplete="off" data-x="borr" inputmode="numeric" type="text"/></label>
+<label class="xi"><span>Service charge <i>Ft/month, before contributions</i></span><input autocomplete="off" data-x="fsz" inputmode="numeric" type="text"/></label>
+<label class="xi"><span>Fuel savings <i>Ft/month</i></span><input autocomplete="off" data-x="uzm" inputmode="numeric" type="text"/></label>
+<label class="xi"><span>Commuting: reimbursement of travel passes and tickets <i>Ft/month</i></span><input autocomplete="off" data-x="berl" inputmode="numeric" type="text"/></label>
+<label class="xi"><span>Commuting by private car <i>km/month (round trip)</i></span><input autocomplete="off" data-x="akm" inputmode="numeric" type="text"/></label>
+<label class="xi"><span>… reimbursement per kilometre <i>Ft/km</i></span><input autocomplete="off" data-x="akr" inputmode="decimal" type="text"/></label>
+<label class="xi"><span>Domestic daily allowance for drivers <i>days/month · 9 000 Ft/day</i></span><input autocomplete="off" data-x="nd" inputmode="numeric" type="text"/></label>
+<label class="xi"><span>International transport daily allowance <i>days/month · 85 EUR/day</i></span><input autocomplete="off" data-x="kd" inputmode="numeric" type="text"/></label>
+<label class="xi"><span>… euro exchange rate <i>Ft/EUR</i></span><input autocomplete="off" data-x="eur" inputmode="decimal" type="text"/></label>
+<label class="xi"><span>Bonus, 13th-month salary, performance bonus <i>Ft – in one month</i></span><input autocomplete="off" data-x="jut" inputmode="numeric" type="text"/></label>
+</div>
+<div class="card othres" id="othRes"></div></div>
+<h2 class="rv" id="secGyik">Frequently asked questions</h2>
+<div class="card gyik"><details class="gy"><summary>Why does my net pay increase in 2027 if my gross salary stays the same?</summary><p>Because a tax credit applies from 2027: 6% of wages up to the minimum wage, then gradually decreasing to zero at twice the minimum wage (Szja tv. 33. §, effective from 2027.01.01). Your employer deducts this from your personal income tax advance each month.</p></details><details class="gy"><summary>What will the minimum wage be in 2027?</summary><p>The calculator uses the planned minimum wage of 347 000 Ft and guaranteed minimum wage of 396 000 Ft. The government decree has not yet been published; we will update the calculation as soon as it is promulgated.</p></details><details class="gy"><summary>What is the tax credit, and who is eligible?</summary><p>Tax relief on wages from employment. It does not apply, for example, to GYED, CSED, fees under service contracts or remuneration for a member’s personal involvement in a company, as these are not “wages” (Szja tv. 3. § 21. pont, 33. § (3)).</p></details><details class="gy"><summary>Is the family allowance changing?</summary><p>From 2027, this reduces tax rather than the tax base: monthly amounts per child are 20 000 Ft for one dependant, 40 000 Ft for two, and 66 000 Ft for three or more, plus 20 000 Ft for a chronically ill child (Szja tv. 36. §). The amount is effectively the same as in 2026, but it can only be deducted from tax on earned income.</p></details><details class="gy"><summary>Can I share family tax relief with my spouse?</summary><p>Yes, in the annual tax return, with a joint declaration (Szja tv. 37. § (2)–(5)). We calculate the best allocation under Spouses and partners.</p></details><details class="gy"><summary>Can I also claim the tax credit at year-end?</summary><p>Yes: if you request this in your tax advance declaration, your employer will not apply the credit during the year, and you will receive it as a lump sum through your annual tax return (Szja tv. 48. § (2) a), 49. § (2)).</p></details><details class="gy"><summary>What is simplified employment, and how does the calculator handle it?</summary><p>Casual and seasonal work registered on a daily basis. Wages are tax-free up to the daily exemption limit; any excess is subject to 15% personal income tax in the tax return (Efo. tv. 9. §). You can enter days and daily wages under My other income.</p></details><details class="gy"><summary>Do you store my salary?</summary><p>No. The calculation runs in your browser. We collect anonymous statistics without names, IP addresses or cookies (e.g. amounts entered, county), which you can also turn off. See the privacy notice for details.</p></details></div>
+
+<h2 class="rv" id="secNotes">Important information</h2>
+<div class="card small" id="notes" style="font-size:13px;line-height:1.55"></div>
+<h2 class="rv" id="secSrc">Sources <span class="small">· <a href="#secSrc" rel="noopener" target="_blank">detailed methodology</a></span></h2>
+<div class="card rv"><ul class="src" id="srcList"></ul></div><h2 class="rv" id="secEmp">For employers: salary planning 2027</h2><div class="card leadc" id="lead"><div class="leadtx"><b>Let's calculate your company's 2027 payroll costs together.</b><p>The tax credit, the new tax relief system and the minimum wage increase affect each employee differently. Request a tailored consultation on salary planning and pay structure redesign from XLNT BI.</p><p><a class="btn" href="/en/consultation">Request a consultation</a></p></div></div>
+
+
+<a aria-label="Important legal notice – the xlntbi.hu homepage opens in a new tab" class="disc" href="https://xlntbi.hu" id="discl" rel="noopener" style="margin-top:20px" target="_blank"></a>
+<p class="small" style="margin-top:14px">© XLNT BI · <a href="https://xlntbi.hu" rel="noopener" target="_blank">xlntbi.hu</a> · <a href="#secSrc" rel="noopener" target="_blank">How did we calculate this? (methodology and sources)</a></p>
+<button class="totop" id="totop" type="button">↑ Back to top</button>
+</div>
+<div id="tip"></div>
+<div hidden="" id="pop" role="dialog"></div>
+<div aria-label="Jump to results" class="mbar" id="mbar" role="button" tabindex="0"></div>
+<div class="toast" hidden="" id="toast" role="status"></div>
