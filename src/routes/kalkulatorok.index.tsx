@@ -1,5 +1,6 @@
 import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
 import taxMatrixImg from "@/assets/adomatrix-card-hu.jpg";
+import wealthTaxImg from "@/assets/wealth-tax-hu.jpg";
 import netSalaryImg from "@/assets/net-salary-hu.jpg";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHero } from "@/components/PageHero";
@@ -68,6 +69,7 @@ export const Route = createFileRoute("/kalkulatorok/")({
 });
 
 const staticImages: Record<string, string> = {
+  vagyonado: wealthTaxImg,
   adomatrix: taxMatrixImg,
   "szamla-datumok": szamlaDatumokImg,
   berteszt: bertesztImg,

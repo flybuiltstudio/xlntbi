@@ -93,6 +93,7 @@ import { Route as KalkulatorokJovedelemadoRouteImport } from './routes/kalkulato
 import { Route as KalkulatorokKataAtalanyadoOsszehasonlitoRouteImport } from './routes/kalkulatorok.kata-atalanyado-osszehasonlito'
 import { Route as KalkulatorokNettoBerRouteImport } from './routes/kalkulatorok.netto-ber'
 import { Route as KalkulatorokSzamlaDatumokRouteImport } from './routes/kalkulatorok.szamla-datumok'
+import { Route as KalkulatorokVagyonadoRouteImport } from './routes/kalkulatorok.vagyonado'
 import { Route as MegrendelesKoszonjukRouteImport } from './routes/megrendeles_.koszonjuk'
 import { Route as TermekSlugRouteImport } from './routes/termek.$slug'
 import { Route as TermekA60OsszesitoNyilatkozatXmlRouteImport } from './routes/termek.a60-osszesito-nyilatkozat-xml'
@@ -142,6 +143,7 @@ import { Route as EnCalculatorsKataFlatRateTaxComparisonRouteImport } from './ro
 import { Route as EnCalculatorsNetSalaryRouteImport } from './routes/en.calculators.net-salary'
 import { Route as EnCalculatorsSalaryTestRouteImport } from './routes/en.calculators.salary-test'
 import { Route as EnCalculatorsTaxMatrixRouteImport } from './routes/en.calculators.tax-matrix'
+import { Route as EnCalculatorsWealthTaxRouteImport } from './routes/en.calculators.wealth-tax'
 import { Route as EnProductSlugRouteImport } from './routes/en.product.$slug'
 import { Route as ApiPublicBillingoWebhookRouteImport } from './routes/api/public/billingo/webhook'
 import { Route as ApiPublicBiztonsagiEllenorzesCronRouteImport } from './routes/api/public/biztonsagi-ellenorzes/cron'
@@ -588,6 +590,11 @@ const KalkulatorokSzamlaDatumokRoute =
     path: '/kalkulatorok/szamla-datumok',
     getParentRoute: () => rootRouteImport,
   } as any)
+const KalkulatorokVagyonadoRoute = KalkulatorokVagyonadoRouteImport.update({
+  id: '/kalkulatorok/vagyonado',
+  path: '/kalkulatorok/vagyonado',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MegrendelesKoszonjukRoute = MegrendelesKoszonjukRouteImport.update({
   id: '/megrendeles_/koszonjuk',
   path: '/megrendeles/koszonjuk',
@@ -864,6 +871,11 @@ const EnCalculatorsTaxMatrixRoute = EnCalculatorsTaxMatrixRouteImport.update({
   path: '/calculators/tax-matrix',
   getParentRoute: () => EnRoute,
 } as any)
+const EnCalculatorsWealthTaxRoute = EnCalculatorsWealthTaxRouteImport.update({
+  id: '/calculators/wealth-tax',
+  path: '/calculators/wealth-tax',
+  getParentRoute: () => EnRoute,
+} as any)
 const EnProductSlugRoute = EnProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
@@ -1038,6 +1050,7 @@ export interface FileRoutesByFullPath {
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
   '/kalkulatorok/netto-ber': typeof KalkulatorokNettoBerRoute
   '/kalkulatorok/szamla-datumok': typeof KalkulatorokSzamlaDatumokRoute
+  '/kalkulatorok/vagyonado': typeof KalkulatorokVagyonadoRoute
   '/megrendeles/koszonjuk': typeof MegrendelesKoszonjukRoute
   '/termek/$slug': typeof TermekSlugRoute
   '/termek/a60-osszesito-nyilatkozat-xml': typeof TermekA60OsszesitoNyilatkozatXmlRoute
@@ -1089,6 +1102,7 @@ export interface FileRoutesByFullPath {
   '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
+  '/en/calculators/wealth-tax': typeof EnCalculatorsWealthTaxRoute
   '/en/product/$slug': typeof EnProductSlugRoute
   '/en/calculators/': typeof EnCalculatorsIndexRoute
   '/api/public/billingo/webhook': typeof ApiPublicBillingoWebhookRoute
@@ -1187,6 +1201,7 @@ export interface FileRoutesByTo {
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
   '/kalkulatorok/netto-ber': typeof KalkulatorokNettoBerRoute
   '/kalkulatorok/szamla-datumok': typeof KalkulatorokSzamlaDatumokRoute
+  '/kalkulatorok/vagyonado': typeof KalkulatorokVagyonadoRoute
   '/megrendeles/koszonjuk': typeof MegrendelesKoszonjukRoute
   '/termek/$slug': typeof TermekSlugRoute
   '/termek/a60-osszesito-nyilatkozat-xml': typeof TermekA60OsszesitoNyilatkozatXmlRoute
@@ -1238,6 +1253,7 @@ export interface FileRoutesByTo {
   '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
+  '/en/calculators/wealth-tax': typeof EnCalculatorsWealthTaxRoute
   '/en/product/$slug': typeof EnProductSlugRoute
   '/en/calculators': typeof EnCalculatorsIndexRoute
   '/api/public/billingo/webhook': typeof ApiPublicBillingoWebhookRoute
@@ -1339,6 +1355,7 @@ export interface FileRoutesById {
   '/kalkulatorok/kata-atalanyado-osszehasonlito': typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
   '/kalkulatorok/netto-ber': typeof KalkulatorokNettoBerRoute
   '/kalkulatorok/szamla-datumok': typeof KalkulatorokSzamlaDatumokRoute
+  '/kalkulatorok/vagyonado': typeof KalkulatorokVagyonadoRoute
   '/megrendeles_/koszonjuk': typeof MegrendelesKoszonjukRoute
   '/termek/$slug': typeof TermekSlugRoute
   '/termek/a60-osszesito-nyilatkozat-xml': typeof TermekA60OsszesitoNyilatkozatXmlRoute
@@ -1390,6 +1407,7 @@ export interface FileRoutesById {
   '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
+  '/en/calculators/wealth-tax': typeof EnCalculatorsWealthTaxRoute
   '/en/product/$slug': typeof EnProductSlugRoute
   '/en/calculators/': typeof EnCalculatorsIndexRoute
   '/api/public/billingo/webhook': typeof ApiPublicBillingoWebhookRoute
@@ -1492,6 +1510,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
     | '/kalkulatorok/netto-ber'
     | '/kalkulatorok/szamla-datumok'
+    | '/kalkulatorok/vagyonado'
     | '/megrendeles/koszonjuk'
     | '/termek/$slug'
     | '/termek/a60-osszesito-nyilatkozat-xml'
@@ -1543,6 +1562,7 @@ export interface FileRouteTypes {
     | '/en/calculators/net-salary'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
+    | '/en/calculators/wealth-tax'
     | '/en/product/$slug'
     | '/en/calculators/'
     | '/api/public/billingo/webhook'
@@ -1641,6 +1661,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
     | '/kalkulatorok/netto-ber'
     | '/kalkulatorok/szamla-datumok'
+    | '/kalkulatorok/vagyonado'
     | '/megrendeles/koszonjuk'
     | '/termek/$slug'
     | '/termek/a60-osszesito-nyilatkozat-xml'
@@ -1692,6 +1713,7 @@ export interface FileRouteTypes {
     | '/en/calculators/net-salary'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
+    | '/en/calculators/wealth-tax'
     | '/en/product/$slug'
     | '/en/calculators'
     | '/api/public/billingo/webhook'
@@ -1792,6 +1814,7 @@ export interface FileRouteTypes {
     | '/kalkulatorok/kata-atalanyado-osszehasonlito'
     | '/kalkulatorok/netto-ber'
     | '/kalkulatorok/szamla-datumok'
+    | '/kalkulatorok/vagyonado'
     | '/megrendeles_/koszonjuk'
     | '/termek/$slug'
     | '/termek/a60-osszesito-nyilatkozat-xml'
@@ -1843,6 +1866,7 @@ export interface FileRouteTypes {
     | '/en/calculators/net-salary'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
+    | '/en/calculators/wealth-tax'
     | '/en/product/$slug'
     | '/en/calculators/'
     | '/api/public/billingo/webhook'
@@ -1908,6 +1932,7 @@ export interface RootRouteChildren {
   KalkulatorokKataAtalanyadoOsszehasonlitoRoute: typeof KalkulatorokKataAtalanyadoOsszehasonlitoRoute
   KalkulatorokNettoBerRoute: typeof KalkulatorokNettoBerRoute
   KalkulatorokSzamlaDatumokRoute: typeof KalkulatorokSzamlaDatumokRoute
+  KalkulatorokVagyonadoRoute: typeof KalkulatorokVagyonadoRoute
   MegrendelesKoszonjukRoute: typeof MegrendelesKoszonjukRoute
   TermekSlugRoute: typeof TermekSlugRoute
   TermekA60OsszesitoNyilatkozatXmlRoute: typeof TermekA60OsszesitoNyilatkozatXmlRoute
@@ -2555,6 +2580,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KalkulatorokSzamlaDatumokRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kalkulatorok/vagyonado': {
+      id: '/kalkulatorok/vagyonado'
+      path: '/kalkulatorok/vagyonado'
+      fullPath: '/kalkulatorok/vagyonado'
+      preLoaderRoute: typeof KalkulatorokVagyonadoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/megrendeles_/koszonjuk': {
       id: '/megrendeles_/koszonjuk'
       path: '/megrendeles/koszonjuk'
@@ -2898,6 +2930,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnCalculatorsTaxMatrixRouteImport
       parentRoute: typeof EnRoute
     }
+    '/en/calculators/wealth-tax': {
+      id: '/en/calculators/wealth-tax'
+      path: '/calculators/wealth-tax'
+      fullPath: '/en/calculators/wealth-tax'
+      preLoaderRoute: typeof EnCalculatorsWealthTaxRouteImport
+      parentRoute: typeof EnRoute
+    }
     '/en/product/$slug': {
       id: '/en/product/$slug'
       path: '/product/$slug'
@@ -3084,6 +3123,7 @@ interface EnRouteChildren {
   EnCalculatorsNetSalaryRoute: typeof EnCalculatorsNetSalaryRoute
   EnCalculatorsSalaryTestRoute: typeof EnCalculatorsSalaryTestRoute
   EnCalculatorsTaxMatrixRoute: typeof EnCalculatorsTaxMatrixRoute
+  EnCalculatorsWealthTaxRoute: typeof EnCalculatorsWealthTaxRoute
   EnProductSlugRoute: typeof EnProductSlugRoute
   EnCalculatorsIndexRoute: typeof EnCalculatorsIndexRoute
 }
@@ -3122,6 +3162,7 @@ const EnRouteChildren: EnRouteChildren = {
   EnCalculatorsNetSalaryRoute: EnCalculatorsNetSalaryRoute,
   EnCalculatorsSalaryTestRoute: EnCalculatorsSalaryTestRoute,
   EnCalculatorsTaxMatrixRoute: EnCalculatorsTaxMatrixRoute,
+  EnCalculatorsWealthTaxRoute: EnCalculatorsWealthTaxRoute,
   EnProductSlugRoute: EnProductSlugRoute,
   EnCalculatorsIndexRoute: EnCalculatorsIndexRoute,
 }
@@ -3175,6 +3216,7 @@ const rootRouteChildren: RootRouteChildren = {
     KalkulatorokKataAtalanyadoOsszehasonlitoRoute,
   KalkulatorokNettoBerRoute: KalkulatorokNettoBerRoute,
   KalkulatorokSzamlaDatumokRoute: KalkulatorokSzamlaDatumokRoute,
+  KalkulatorokVagyonadoRoute: KalkulatorokVagyonadoRoute,
   MegrendelesKoszonjukRoute: MegrendelesKoszonjukRoute,
   TermekSlugRoute: TermekSlugRoute,
   TermekA60OsszesitoNyilatkozatXmlRoute: TermekA60OsszesitoNyilatkozatXmlRoute,

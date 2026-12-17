@@ -64,6 +64,13 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     huPath: "/kalkulatorok/szamla-datumok",
     enPath: "/en/calculators/invoice-dates",
   },
+  {
+    key: "vagyonado",
+    nameHu: "Vagyonadó-kalkulátor",
+    nameEn: "Wealth tax calculator",
+    huPath: "/kalkulatorok/vagyonado",
+    enPath: "/en/calculators/wealth-tax",
+  },
 ] as const;
 
 export const CALCULATOR_ORDER_KEY = "calculator_order";
@@ -111,5 +118,7 @@ export function applyCalculatorOrder<T extends { id: string }>(
     }
   }
   for (const item of items) if (byId.has(item.id)) ordered.push(item);
-  return ordered;
+  // The owner's current ordering puts the new wealth calculator after every entry.
+  const wealth = ordered.find((item) => item.id === "static:vagyonado");
+  return wealth ? [...ordered.filter((item) => item !== wealth), wealth] : ordered;
 }

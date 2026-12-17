@@ -1,0 +1,349 @@
+/*!
+ * XLNT BI – minimális PDF-író (külső függőség nélkül)
+ * TrueType-beágyazás Identity-H kódolással (teljes magyar ékezetkészlet), JPEG-képek,
+ * kör alakú képvágás, JSON-melléklet. Böngészőben és Node 18+ alatt is fut.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) { module.exports = api; }
+  root.FCVA = root.FCVA || {};
+  root.FCVA.pdf = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var enc = new TextEncoder();
+
+  /* ---------------- TrueType-elemzés ---------------- */
+  function parseTTF(buf) {
+    var u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    var n = dv.getUint16(4), tables = {};
+    for (var i = 0; i < n; i++) {
+      var o = 12 + i * 16;
+      var tag = String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+      tables[tag] = { off: dv.getUint32(o + 8), len: dv.getUint32(o + 12) };
+    }
+    var head = tables.head.off, hhea = tables.hhea.off, maxp = tables.maxp.off;
+    var f = {
+      bytes: u8,
+      unitsPerEm: dv.getUint16(head + 18),
+      bbox: [dv.getInt16(head + 36), dv.getInt16(head + 38), dv.getInt16(head + 40), dv.getInt16(head + 42)],
+      ascender: dv.getInt16(hhea + 4),
+      descender: dv.getInt16(hhea + 6),
+      numGlyphs: dv.getUint16(maxp + 4),
+      capHeight: 700, italicAngle: 0, cmap: new Map(), widths: []
+    };
+    if (tables['OS/2'] && tables['OS/2'].len >= 90) f.capHeight = dv.getInt16(tables['OS/2'].off + 88);
+    var nh = dv.getUint16(hhea + 34), hm = tables.hmtx.off, last = 0;
+    for (var g = 0; g < f.numGlyphs; g++) {
+      if (g < nh) last = dv.getUint16(hm + g * 4);
+      f.widths[g] = last;
+    }
+    // cmap: 3/1 vagy 0/3, 4-es formátum
+    var cm = tables.cmap.off, nsub = dv.getUint16(cm + 2), sub = -1;
+    for (var s = 0; s < nsub; s++) {
+      var pid = dv.getUint16(cm + 4 + s * 8), eid = dv.getUint16(cm + 6 + s * 8), so = dv.getUint32(cm + 8 + s * 8);
+      if (dv.getUint16(cm + so) === 4 && (pid === 3 || pid === 0)) { sub = cm + so; if (pid === 3 && eid === 1) break; }
+    }
+    if (sub < 0) throw new Error('Nincs 4-es cmap');
+    var segX2 = dv.getUint16(sub + 6), segs = segX2 / 2;
+    var endO = sub + 14, startO = endO + segX2 + 2, deltaO = startO + segX2, roO = deltaO + segX2;
+    for (var k = 0; k < segs; k++) {
+      var end = dv.getUint16(endO + k * 2), start = dv.getUint16(startO + k * 2);
+      var delta = dv.getInt16(deltaO + k * 2), ro = dv.getUint16(roO + k * 2);
+      for (var c = start; c <= end && c !== 0xffff; c++) {
+        var gid;
+        if (ro === 0) gid = (c + delta) & 0xffff;
+        else {
+          var ga = roO + k * 2 + ro + (c - start) * 2;
+          gid = dv.getUint16(ga); if (gid) gid = (gid + delta) & 0xffff;
+        }
+        if (gid) f.cmap.set(c, gid);
+      }
+    }
+    return f;
+  }
+
+  /* ---------------- JPEG-méret ---------------- */
+  function jpegInfo(u8) {
+    var i = 2;
+    while (i < u8.length) {
+      if (u8[i] !== 0xff) { i++; continue; }
+      var m = u8[i + 1], len = (u8[i + 2] << 8) | u8[i + 3];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        return { h: (u8[i + 5] << 8) | u8[i + 6], w: (u8[i + 7] << 8) | u8[i + 8], comps: u8[i + 9] };
+      }
+      i += 2 + len;
+    }
+    throw new Error('Érvénytelen JPEG');
+  }
+
+  /* ---------------- Tömörítés ---------------- */
+  async function deflate(u8) {
+    if (typeof CompressionStream === 'undefined') return null;
+    var cs = new CompressionStream('deflate');
+    var stream = new Blob([u8]).stream().pipeThrough(cs);
+    var ab = await new Response(stream).arrayBuffer();
+    return new Uint8Array(ab);
+  }
+
+  function hex4(n) { return ('0000' + n.toString(16)).slice(-4).toUpperCase(); }
+  function f2(n) { return (Math.round(n * 100) / 100).toString(); }
+  function pdfStr(s) {
+    // UTF-16BE hex szöveg (metaadatokhoz)
+    var out = 'FEFF';
+    for (var i = 0; i < s.length; i++) out += hex4(s.charCodeAt(i));
+    return '<' + out + '>';
+  }
+
+  /* ---------------- Font a dokumentumban ---------------- */
+  function Font(key, ttf, name) {
+    this.key = key; this.ttf = ttf; this.name = name;
+    this.used = new Map(); // gid -> unicode
+  }
+  Font.prototype.gid = function (cp) {
+    var g = this.ttf.cmap.get(cp);
+    if (g === undefined) {
+      if (cp === 0x202f || cp === 0x2009) g = this.ttf.cmap.get(0xa0);
+      if (g === undefined) g = this.ttf.cmap.get(0x3f) || 0; // '?'
+    }
+    return g;
+  };
+  Font.prototype.encode = function (str) {
+    var out = '';
+    for (var ch of str) {
+      var cp = ch.codePointAt(0), g = this.gid(cp);
+      // a betűkészletben nem szereplő karakter „?”-ként jelenik meg és másolódik
+      if (!this.used.has(g)) this.used.set(g, this.ttf.cmap.has(cp) ? cp : (cp === 0x202f || cp === 0x2009 ? 0x20 : 0x3f));
+      out += hex4(g);
+    }
+    return '<' + out + '>';
+  };
+  Font.prototype.width = function (str, size) {
+    var w = 0;
+    for (var ch of str) w += this.ttf.widths[this.gid(ch.codePointAt(0))] || 0;
+    return w * size / this.ttf.unitsPerEm;
+  };
+
+  /* ---------------- Dokumentum ---------------- */
+  var A4 = [595.28, 841.89];
+
+  function Doc(opts) {
+    opts = opts || {};
+    this.size = opts.size || A4;
+    this.fonts = {}; this.images = {}; this.pages = []; this.attachments = [];
+    this.info = opts.info || {};
+    this.lang = opts.lang || 'hu-HU';
+  }
+  Doc.prototype.addFont = function (key, bytes, name) { this.fonts[key] = new Font(key, parseTTF(bytes), name || key); return this.fonts[key]; };
+  Doc.prototype.addJpeg = function (key, bytes) {
+    var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    var inf = jpegInfo(u8);
+    this.images[key] = { bytes: u8, w: inf.w, h: inf.h, comps: inf.comps };
+    return this.images[key];
+  };
+  Doc.prototype.attach = function (name, bytes, mime, desc) { this.attachments.push({ name: name, bytes: bytes, mime: mime, desc: desc || name }); };
+  Doc.prototype.addPage = function () { var p = new Page(this); this.pages.push(p); return p; };
+  Doc.prototype.font = function (k) { return this.fonts[k]; };
+
+  function Page(doc) { this.doc = doc; this.ops = []; this.W = doc.size[0]; this.H = doc.size[1]; this.usedImages = {}; this.links = []; }
+  Page.prototype.Y = function (y) { return this.H - y; };
+  Page.prototype.color = function (c, stroke) { c = c || [0, 0, 0]; return f2(c[0] / 255) + ' ' + f2(c[1] / 255) + ' ' + f2(c[2] / 255) + (stroke ? ' RG' : ' rg'); };
+  // y = alapvonal felülről mérve
+  Page.prototype.text = function (x, y, str, o) {
+    o = o || {}; var f = this.doc.fonts[o.font || 'R']; var size = o.size || 10;
+    var tw = f.width(str, size) + (o.charSpace ? o.charSpace * Math.max(0, [...str].length - 1) : 0);
+    if (o.align === 'right') x -= tw;
+    else if (o.align === 'center') x -= tw / 2;
+    var cs = f2(o.charSpace || 0) + ' Tc ';
+    this.ops.push('BT ' + this.color(o.color) + ' /' + f.key + ' ' + f2(size) + ' Tf ' + cs + f2(x) + ' ' + f2(this.Y(y)) + ' Td ' + f.encode(str) + ' Tj ET');
+    return f.width(str, size) + (o.charSpace ? o.charSpace * [...str].length : 0);
+  };
+  Page.prototype.rect = function (x, y, w, h, o) {
+    o = o || {}; var r = o.radius || 0, ops = [];
+    if (o.fill) ops.push(this.color(o.fill));
+    if (o.stroke) ops.push(this.color(o.stroke, true) + ' ' + f2(o.lw || 0.6) + ' w');
+    ops.push(r ? roundRectPath(x, this.Y(y + h), w, h, r) : f2(x) + ' ' + f2(this.Y(y + h)) + ' ' + f2(w) + ' ' + f2(h) + ' re');
+    ops.push(o.fill && o.stroke ? 'B' : o.fill ? 'f' : 'S');
+    this.ops.push('q ' + ops.join(' ') + ' Q');
+  };
+  Page.prototype.line = function (x1, y1, x2, y2, o) {
+    o = o || {};
+    this.ops.push('q ' + this.color(o.color || [0, 0, 0], true) + ' ' + f2(o.lw || 0.5) + ' w ' + (o.dash ? '[' + o.dash.join(' ') + '] 0 d ' : '') + f2(x1) + ' ' + f2(this.Y(y1)) + ' m ' + f2(x2) + ' ' + f2(this.Y(y2)) + ' l S Q');
+  };
+  Page.prototype.circle = function (cx, cy, r, o) {
+    o = o || {}; var ops = [];
+    if (o.fill) ops.push(this.color(o.fill));
+    if (o.stroke) ops.push(this.color(o.stroke, true) + ' ' + f2(o.lw || 0.6) + ' w');
+    ops.push(circlePath(cx, this.Y(cy), r));
+    ops.push(o.fill && o.stroke ? 'B' : o.fill ? 'f' : 'S');
+    this.ops.push('q ' + ops.join(' ') + ' Q');
+  };
+  Page.prototype.image = function (key, x, y, w, h) {
+    this.usedImages[key] = true;
+    this.ops.push('q ' + f2(w) + ' 0 0 ' + f2(h) + ' ' + f2(x) + ' ' + f2(this.Y(y + h)) + ' cm /Im_' + key + ' Do Q');
+  };
+  // kör alakú, középre vágott kép (cover)
+  Page.prototype.circleImage = function (key, cx, cy, r) {
+    var im = this.doc.images[key]; this.usedImages[key] = true;
+    var s = Math.max((2 * r) / im.w, (2 * r) / im.h), w = im.w * s, h = im.h * s;
+    var x = cx - w / 2, y = cy - h / 2;
+    this.ops.push('q ' + circlePath(cx, this.Y(cy), r) + ' W n ' + f2(w) + ' 0 0 ' + f2(h) + ' ' + f2(x) + ' ' + f2(this.Y(y + h)) + ' cm /Im_' + key + ' Do Q');
+  };
+  Page.prototype.link = function (x, y, w, h, url) { this.links.push({ rect: [x, this.Y(y + h), x + w, this.Y(y)], url: url }); };
+
+  function roundRectPath(x, y, w, h, r) {
+    var k = 0.5523 * r;
+    return [f2(x + r) + ' ' + f2(y) + ' m', f2(x + w - r) + ' ' + f2(y) + ' l',
+      f2(x + w - r + k) + ' ' + f2(y) + ' ' + f2(x + w) + ' ' + f2(y + r - k) + ' ' + f2(x + w) + ' ' + f2(y + r) + ' c',
+      f2(x + w) + ' ' + f2(y + h - r) + ' l',
+      f2(x + w) + ' ' + f2(y + h - r + k) + ' ' + f2(x + w - r + k) + ' ' + f2(y + h) + ' ' + f2(x + w - r) + ' ' + f2(y + h) + ' c',
+      f2(x + r) + ' ' + f2(y + h) + ' l',
+      f2(x + r - k) + ' ' + f2(y + h) + ' ' + f2(x) + ' ' + f2(y + h - r + k) + ' ' + f2(x) + ' ' + f2(y + h - r) + ' c',
+      f2(x) + ' ' + f2(y + r) + ' l',
+      f2(x) + ' ' + f2(y + r - k) + ' ' + f2(x + r - k) + ' ' + f2(y) + ' ' + f2(x + r) + ' ' + f2(y) + ' c h'].join(' ');
+  }
+  function circlePath(cx, cy, r) {
+    var k = 0.5523 * r;
+    return [f2(cx + r) + ' ' + f2(cy) + ' m',
+      f2(cx + r) + ' ' + f2(cy + k) + ' ' + f2(cx + k) + ' ' + f2(cy + r) + ' ' + f2(cx) + ' ' + f2(cy + r) + ' c',
+      f2(cx - k) + ' ' + f2(cy + r) + ' ' + f2(cx - r) + ' ' + f2(cy + k) + ' ' + f2(cx - r) + ' ' + f2(cy) + ' c',
+      f2(cx - r) + ' ' + f2(cy - k) + ' ' + f2(cx - k) + ' ' + f2(cy - r) + ' ' + f2(cx) + ' ' + f2(cy - r) + ' c',
+      f2(cx + k) + ' ' + f2(cy - r) + ' ' + f2(cx + r) + ' ' + f2(cy - k) + ' ' + f2(cx + r) + ' ' + f2(cy) + ' c h'].join(' ');
+  }
+
+  /* ---------------- Összeállítás ---------------- */
+  Doc.prototype.build = async function () {
+    var objs = []; // index = objektumszám - 1, elem: Uint8Array részek tömbje
+    function alloc() { objs.push(null); return objs.length; }
+    function set(n, dict, streamBytes) {
+      var parts = [enc.encode(n + ' 0 obj\n' + dict)];
+      if (streamBytes) { parts.push(enc.encode('\nstream\n')); parts.push(streamBytes); parts.push(enc.encode('\nendstream')); }
+      parts.push(enc.encode('\nendobj\n'));
+      objs[n - 1] = parts;
+    }
+    async function stream(n, extraDict, bytes, compress) {
+      var data = bytes, filt = '';
+      if (compress !== false) { var z = await deflate(bytes); if (z) { data = z; filt = ' /Filter /FlateDecode'; } }
+      set(n, '<< /Length ' + data.length + filt + (extraDict ? ' ' + extraDict : '') + ' >>', data);
+    }
+
+    var catalogN = alloc(), pagesN = alloc(), infoN = alloc();
+    var self = this;
+
+    // Képek
+    var imgN = {};
+    for (var key in this.images) {
+      var im = this.images[key], n = alloc(); imgN[key] = n;
+      set(n, '<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace ' + (im.comps === 1 ? '/DeviceGray' : im.comps === 4 ? '/DeviceCMYK' : '/DeviceRGB') + ' /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.bytes.length + ' >>', im.bytes);
+    }
+
+    // Oldalak (a fontok használata a tartalomból derül ki, ezért előbb ezek)
+    var pageNs = [], fontKeys = Object.keys(this.fonts);
+    var fontN = {}; fontKeys.forEach(function (k) { fontN[k] = alloc(); });
+    for (var i = 0; i < this.pages.length; i++) {
+      var p = this.pages[i], pn = alloc(), cn = alloc(); pageNs.push(pn);
+      await stream(cn, '', enc.encode(p.ops.join('\n')));
+      var xo = Object.keys(p.usedImages).map(function (k) { return '/Im_' + k + ' ' + imgN[k] + ' 0 R'; }).join(' ');
+      var fr = fontKeys.map(function (k) { return '/' + k + ' ' + fontN[k] + ' 0 R'; }).join(' ');
+      var annots = '';
+      if (p.links.length) {
+        var an = p.links.map(function (l) {
+          var a = alloc();
+          set(a, '<< /Type /Annot /Subtype /Link /Rect [' + l.rect.map(f2).join(' ') + '] /Border [0 0 0] /A << /S /URI /URI (' + l.url.replace(/[()\\]/g, '') + ') >> >>');
+          return a + ' 0 R';
+        });
+        annots = ' /Annots [' + an.join(' ') + ']';
+      }
+      set(pn, '<< /Type /Page /Parent ' + pagesN + ' 0 R /MediaBox [0 0 ' + f2(p.W) + ' ' + f2(p.H) + '] /Contents ' + cn + ' 0 R /Resources << /Font << ' + fr + ' >>' + (xo ? ' /XObject << ' + xo + ' >>' : '') + ' >>' + annots + ' >>');
+    }
+
+    // Fontok
+    for (var fi = 0; fi < fontKeys.length; fi++) {
+      var F = this.fonts[fontKeys[fi]], t = F.ttf, s = 1000 / t.unitsPerEm;
+      var cidN = alloc(), descN = alloc(), fileN = alloc(), tuN = alloc();
+      var base = 'FCVA' + String.fromCharCode(65 + fi) + '+' + F.name.replace(/[^A-Za-z0-9-]/g, '');
+      await stream(fileN, '/Length1 ' + t.bytes.length, t.bytes);
+      set(descN, '<< /Type /FontDescriptor /FontName /' + base + ' /Flags 32 /FontBBox [' + t.bbox.map(function (v) { return Math.round(v * s); }).join(' ') + '] /ItalicAngle 0 /Ascent ' + Math.round(t.ascender * s) + ' /Descent ' + Math.round(t.descender * s) + ' /CapHeight ' + Math.round(t.capHeight * s) + ' /StemV 80 /FontFile2 ' + fileN + ' 0 R >>');
+      var gids = Array.from(F.used.keys()).sort(function (a, b) { return a - b; });
+      var W = gids.map(function (g) { return g + ' [' + Math.round(t.widths[g] * s) + ']'; }).join(' ');
+      set(cidN, '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /' + base + ' /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ' + descN + ' 0 R /W [' + W + '] /CIDToGIDMap /Identity >>');
+      var cmap = ['/CIDInit /ProcSet findresource begin', '12 dict begin', 'begincmap', '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def', '/CMapName /Adobe-Identity-UCS def', '/CMapType 2 def', '1 begincodespacerange', '<0000> <FFFF>', 'endcodespacerange'];
+      for (var ci = 0; ci < gids.length; ci += 100) {
+        var chunk = gids.slice(ci, ci + 100);
+        cmap.push(chunk.length + ' beginbfchar');
+        chunk.forEach(function (g) {
+          var cp = F.used.get(g), u = cp > 0xffff ? hex4(0xd800 + ((cp - 0x10000) >> 10)) + hex4(0xdc00 + ((cp - 0x10000) & 0x3ff)) : hex4(cp);
+          cmap.push('<' + hex4(g) + '> <' + u + '>');
+        });
+        cmap.push('endbfchar');
+      }
+      cmap.push('endcmap', 'CMapName currentdict /CMap defineresource pop', 'end', 'end');
+      await stream(tuN, '', enc.encode(cmap.join('\n')));
+      set(fontN[fontKeys[fi]], '<< /Type /Font /Subtype /Type0 /BaseFont /' + base + ' /Encoding /Identity-H /DescendantFonts [' + cidN + ' 0 R] /ToUnicode ' + tuN + ' 0 R >>');
+    }
+
+    // Mellékletek
+    var names = '';
+    if (this.attachments.length) {
+      var entries = [];
+      for (var ai = 0; ai < this.attachments.length; ai++) {
+        var at = this.attachments[ai], efN = alloc(), fsN = alloc();
+        var bytes = typeof at.bytes === 'string' ? enc.encode(at.bytes) : at.bytes;
+        await stream(efN, '/Type /EmbeddedFile /Subtype /' + at.mime.replace('/', '#2F') + ' /Params << /Size ' + bytes.length + ' >>', bytes, false);
+        set(fsN, '<< /Type /Filespec /F (' + at.name + ') /UF ' + pdfStr(at.name) + ' /Desc ' + pdfStr(at.desc) + ' /AFRelationship /Data /EF << /F ' + efN + ' 0 R /UF ' + efN + ' 0 R >> >>');
+        entries.push(pdfStr(at.name) + ' ' + fsN + ' 0 R');
+      }
+      names = ' /Names << /EmbeddedFiles << /Names [' + entries.join(' ') + '] >> >>';
+    }
+
+    set(pagesN, '<< /Type /Pages /Kids [' + pageNs.map(function (n) { return n + ' 0 R'; }).join(' ') + '] /Count ' + pageNs.length + ' >>');
+    set(catalogN, '<< /Type /Catalog /Pages ' + pagesN + ' 0 R /Lang ' + pdfStr(this.lang) + ' /ViewerPreferences << /DisplayDocTitle true >>' + names + ' >>');
+    var d = new Date(), pad = function (x) { return ('0' + x).slice(-2); };
+    var ds = 'D:' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+    var info = this.info;
+    set(infoN, '<< /Title ' + pdfStr(info.title || '') + ' /Author ' + pdfStr(info.author || '') + ' /Subject ' + pdfStr(info.subject || '') + ' /Creator ' + pdfStr(info.creator || 'XLNT BI') + ' /Producer ' + pdfStr('XLNT BI PDF') + ' /CreationDate (' + ds + ') >>');
+
+    // Kiírás
+    var header = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55, 10, 37, 226, 227, 207, 211, 10]); // %PDF-1.7 + binary
+    var chunks = [header], offset = header.length, xref = [];
+    objs.forEach(function (parts) {
+      xref.push(offset);
+      parts.forEach(function (c) { chunks.push(c); offset += c.length; });
+    });
+    var x = ['xref', '0 ' + (objs.length + 1), '0000000000 65535 f '];
+    xref.forEach(function (o) { x.push(('0000000000' + o).slice(-10) + ' 00000 n '); });
+    x.push('trailer', '<< /Size ' + (objs.length + 1) + ' /Root ' + catalogN + ' 0 R /Info ' + infoN + ' 0 R >>', 'startxref', String(offset), '%%EOF');
+    chunks.push(enc.encode(x.join('\n') + '\n'));
+    var total = chunks.reduce(function (a, c) { return a + c.length; }, 0), out = new Uint8Array(total), pos = 0;
+    chunks.forEach(function (c) { out.set(c, pos); pos += c.length; });
+    return out;
+  };
+
+  /* ---------------- Szövegtördelés ---------------- */
+  // túl hosszú (szóköz nélküli) szó kemény tördelése
+  function hardSplit(font, w, size, maxW) {
+    var out = [], cur = '';
+    for (var ch of w) {
+      if (cur && font.width(cur + ch, size) > maxW) { out.push(cur); cur = ch; } else cur += ch;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  function wrap(font, str, size, maxW) {
+    var lines = [];
+    String(str).split('\n').forEach(function (para) {
+      var words = [], cur = '';
+      para.split(/ +/).forEach(function (w) { if (font.width(w, size) > maxW) words = words.concat(hardSplit(font, w, size, maxW)); else words.push(w); });
+      words.forEach(function (w) {
+        var t = cur ? cur + ' ' + w : w;
+        if (font.width(t, size) <= maxW || !cur) cur = t;
+        else { lines.push(cur); cur = w; }
+      });
+      lines.push(cur);
+    });
+    return lines;
+  }
+
+  return { Doc: Doc, parseTTF: parseTTF, jpegInfo: jpegInfo, wrap: wrap, A4: A4 };
+});

@@ -35,3 +35,5 @@
 - Tax Matrix scripts register window listeners and observers through a disposable host wrapper — leaving or remounting a calculator must not retain stale print or speech callbacks.
 - Tax Matrix language navigation uses the shared header and STATIC_CALCULATORS route pairs, not an in-page switch — this keeps desktop and mobile language navigation consistent with other pages.
 - Net Salary keeps immutable year-specific calculation sources and scoped browser lifecycle cleanup; auxiliary map/PDF libraries load only from bundled same-origin assets — this preserves tax rules, prevents stale listeners and avoids dependence on the source website.
+
+- Wealth Tax uses scoped year-specific source modules and a local PDF writer; drafts remain in mount-local memory and resume through PDF import — this prevents browser persistence of asset data and external source-site dependence.

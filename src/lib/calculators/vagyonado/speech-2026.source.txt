@@ -1,0 +1,739 @@
+/*!
+ * XLNT BI Vagyonadó-kalkulátor – hangalapú adatfelvétel, szerver és API-kulcs nélkül
+ * 1) parse(text): a kimondott vagy begépelt magyar szövegből vagyontételeket nyer ki. Szabályalapú.
+ * 2) A beszédet a böngésző beépített beszédfelismerője (Web Speech API, hu-HU) alakítja szöveggé.
+ *    A kalkulátor a szöveget nem küldi el és nem tárolja.
+ * A számfelismerés az AdóMátrix 2027 hangvezérlésére épül.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) { module.exports = api; }
+  root.FCVA = root.FCVA || {};
+  root.FCVA.speech = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var LT = 'a-z0-9áéíóöőúüű';
+  var NB = '(?<![' + LT + '])';
+
+  /* ================= Számok ================= */
+  var LEX = [['milliárd', 1e9, 'm'], ['millió', 1e6, 'm'], ['ezer', 1e3, 'm'], ['száz', 100, 'h'], ['kilencven', 90], ['nyolcvan', 80], ['hetven', 70], ['hatvan', 60],
+    ['ötven', 50], ['negyven', 40], ['harminc', 30], ['huszon', 20], ['húsz', 20], ['tizen', 10], ['tíz', 10], ['kilenc', 9], ['nyolc', 8], ['hét', 7], ['hat', 6],
+    ['öt', 5], ['négy', 4], ['három', 3], ['kettő', 2], ['két', 2], ['egy', 1], ['másfél', 1.5], ['fél', 0.5]];
+  function wordsToNumber(s) {
+    s = s.replace(/[\s-]+/g, ''); var total = 0, cur = 0, k = 0, any = false;
+    while (k < s.length) {
+      var hit = null;
+      for (var i = 0; i < LEX.length; i++) if (s.startsWith(LEX[i][0], k)) { hit = LEX[i]; break; }
+      if (!hit) return null;
+      any = true; k += hit[0].length;
+      if (hit[2] === 'h') cur = (cur || 1) * 100;
+      else if (hit[2] === 'm') { total += (cur || 1) * hit[1]; cur = 0; }
+      else cur += hit[1];
+    }
+    return any ? total + cur : null;
+  }
+  var WORD_ALT = LEX.map(function (l) { return l[0]; }).join('|');
+  var WORDSEQ = new RegExp('(?<![a-záéíóöőúüű])((?:' + WORD_ALT + ')(?:[\\s-]*(?:' + WORD_ALT + '))*)(?![a-záéíóöőúüű])', 'g');
+  function convertWordNumbers(t) {
+    return t.replace(WORDSEQ, function (m, g, off, str) {
+      // a különírt „egy” névelő, ha nem szorzószó követi: „egy hatmillió” = 6 000 000, de „egy millió” = 1 000 000
+      var art = g.match(/^(egy|két)[\s-]+(?!milliárd|millió|ezer|száz)(?=\S)/);
+      if (art) return art[0] + convertWordNumbers(g.slice(art[0].length));
+      if (/\d[\s,]*$/.test(str.slice(Math.max(0, off - 4), off)) && /^(milliárd|millió|ezer)$/.test(g.trim())) return m;
+      var v = wordsToNumber(g); if (v == null) return m;
+      var after = str.slice(off + m.length, off + m.length + 14);
+      if (v < 10 && !/^\s*(%|százalék|millió|milliárd|ezer)/.test(after) && !/milliárd|millió|ezer|száz/.test(g)) return m;
+      return String(v).replace('.', ',');
+    });
+  }
+
+  function normalize(text) {
+    var t = ' ' + String(text || '').toLowerCase().replace(/[  ]/g, ' ') + ' ';
+    t = t.replace(/[„”"“]/g, ' ');
+    t = t.replace(/(\d)[ .](?=\d{3}(?!\d))/g, '$1').replace(/(\d)[ .](?=\d{3}(?!\d))/g, '$1');
+    // rövidítések pontja ne zárja le a mondatot
+    t = t.replace(/(^|[\s(])(kb|cca|ca|dr|pl|stb|ft|kft|bt|zrt|nyrt|kkt|ev|ill|kül|u|ún|ker)\.(?=[\s,-]|$)/g, '$1$2');
+    t = t.replace(/(^|\s)([ivx]{1,5})\.(?=\s*ker)/g, '$1$2');
+    t = t.replace(/\bkörülbelül\b|\bnagyjából\b|\bmintegy\b|\bkábé\b|\bkb\b/g, ' ');
+    t = t.replace(/\bmilla\b|\bmió\b|\bmillio\b/g, 'millió').replace(/\bmilliárdo/g, 'milliárd o');
+    // „milliós”, „milliót”, „millióval” → „millió …”
+    t = t.replace(/(milliárd|millió|ezer)(s|t|ot|et|nyi|ra|re|ba|be|ból|ből|os|ös|es|ért|val|vel|nál|nél|ig)(?![a-záéíóöőúüű])/g, '$1 ');
+    t = convertWordNumbers(t);
+    t = t.replace(/(\d+(?:,\d+)?)\s*millió\s+(\d{1,6})(\s*ezer)?(?![\d,])/g, function (m, a, b2, e) {
+      var x = Number(b2) * (e ? 1000 : 1); if (!e && (x < 1000 || /^(19|20)\d\d$/.test(b2))) return m; if (x >= 1e6) return m;
+      return String(Math.round(Number(a.replace(',', '.')) * 1e6 + x));
+    });
+    t = t.replace(/(\d)\s*m\s*ft\b/g, '$1 millió ft').replace(/(\d)\s*mrd\b/g, '$1 milliárd').replace(/(\d)\s*e\s*ft\b/g, '$1 ezer ft');
+    return t.replace(/\s+/g, ' ');
+  }
+
+  /* ================= Számtokenek egy szakaszon belül ================= */
+  var UNIT = { 'milliárd': 1e9, 'millió': 1e6, 'ezer': 1e3 };
+  function tokens(cl) {
+    var out = [], m, re = /(\d+(?:,\d+)?)(\s*(?:milliárd|millió|ezer))?(\s*(?:forint|ft))?/g;
+    while ((m = re.exec(cl))) {
+      var raw = m[1], unit = m[2] ? m[2].trim() : '', cur = !!m[3], s = m.index, e = s + m[0].length;
+      var before = cl.slice(Math.max(0, s - 1), s), after = cl.slice(e, e + 16);
+      if (/[a-záéíóöőúüű]/.test(before)) continue; // típusnév: x5, a6
+      var n = Number(raw.replace(',', '.'));
+      if (!unit && !cur && /^\s*(%|százalék)/.test(after)) { out.push({ type: 'pct', v: n, pos: s, end: e }); continue; }
+      if (!unit && !cur && /^(19|20)\d\d$/.test(raw)) { out.push({ type: 'year', v: n, pos: s, end: e }); continue; }
+      if (!unit && !cur && n <= 31 && /^\s*(\.|-?(je|ji|jé|já|án|én|ig)\b)/.test(after)) continue;
+      if (!unit && !cur && /^\s*(hektár|ha\b|db|darab|négyzetméter|nm|m2|m²|év|hónap|fő|szob|kg|kiló|gramm|uncia|nap|bitcoin|btc|éves)/.test(after)) continue;
+      out.push({ type: 'amt', v: n * (UNIT[unit] || 1), raw: n, unit: unit, cur: cur, pos: s, end: e });
+    }
+    // „30, 45 és 60 millió”: az egység nélküli kis számok öröklik a következő egységét
+    for (var i = out.length - 2; i >= 0; i--) {
+      var a = out[i], b = out[i + 1];
+      if (a.type !== 'amt' || a.unit || a.cur || a.raw >= 1000) continue;
+      if (b.type !== 'amt' || !(b.unit || b.inh)) continue;
+      if (/^[\s,-]*(?:(?:és|meg|illetve|valamint|vagy|majd)\s*)?(?:(?:tavalyelőtt|tavaly|idén|azelőtt|(?:19|20)\d\d-?(?:ban|ben|as|es)?)\s*)?$/.test(cl.slice(a.end, b.pos))) {
+        a.inh = b.unit || b.inh; a.v = a.raw * UNIT[a.inh]; a.group = b.group || b; b.group = b.group || b;
+      }
+    }
+    return out.filter(function (t) { return t.type !== 'amt' || t.unit || t.inh || t.cur || t.raw >= 1000; });
+  }
+
+  /* ================= Összegek szerepe ================= */
+  var ROLE_KW = [
+    ['tax', /építményadó|telekadó|kommunális adó|helyi adó|ingatlanadó/g],
+    ['vtax', /gépjárműadó|súlyadó|cégautóadó/g],
+    ['fee', /értékbecslés|szakértői díj|szakértőnek|értékelés díj|értékelés(e|t)? (\S+ ){0,2}(került|fizettem)/g],
+    ['equity', /saját ?tők/g],
+    ['hidden', /rejtett tartalék/g],
+    ['profit', /nyereség|profit|adózott eredmény|eredmény|hasznot|haszn(a|ot)/g],
+    ['dividend', /osztalék/g],
+    ['income', /fizetés(em|t)?|\bbér(em|t)?\b|jövedelm|keres(ek|ünk)|bevétel|nyugdíj(am)?\b/g],
+    ['value', /(?<![a-záéíóöőúüű])ér(?![a-záéíóöőúüű])|értéke|értékű|érő|értékben|vettem|megér/g]
+  ];
+  function roleHits(cl) {
+    var hits = [];
+    ROLE_KW.forEach(function (r) { var m; r[1].lastIndex = 0; while ((m = r[1].exec(cl))) hits.push({ role: r[0], pos: m.index, end: m.index + m[0].length }); });
+    return hits;
+  }
+  function assignRoles(cl, toks, defRole) {
+    var hits = roleHits(cl);
+    var types = {}; hits.forEach(function (h) { if (h.role !== 'value') types[h.role] = 1; });
+    var only = Object.keys(types).length === 1 ? Object.keys(types)[0] : null;
+    toks.forEach(function (t) {
+      if (t.type !== 'amt') return;
+      var g = t.group || t, startPos = t.pos, endPos = g.end;
+      var best = null, bd = 1e9;
+      hits.forEach(function (h) {
+        var d = h.end <= startPos ? startPos - h.end : (h.pos >= endPos ? h.pos - endPos : 0);
+        var lim = h.end <= startPos ? 32 : 26;
+        if (d <= lim && d < bd) { bd = d; best = h; }
+      });
+      t.role = best ? best.role : (defRole === 'auto' ? (only || 'value') : defRole);
+    });
+  }
+
+  /* ================= Tételek kulcsszavai ================= */
+  function E(re, cat, kind, noun, pri) { return { re: new RegExp(NB + '(?:' + re + ')', 'g'), cat: cat, kind: kind, noun: noun, pri: pri || 0 }; }
+  var ENTRIES = [
+    // ingatlan
+    E('nyaraló', 'realEstate', 'udulo', 'nyaraló'), E('üdülő', 'realEstate', 'udulo', 'üdülő'), E('hétvégi ház|víkendház', 'realEstate', 'udulo', 'hétvégi ház'),
+    E('lakóház', 'realEstate', 'lakas', 'lakóház'), E('családi ház', 'realEstate', 'lakas', 'családi ház'), E('lakás', 'realEstate', 'lakas', 'lakás'),
+    E('villá|villa(?![a-z])', 'realEstate', 'lakas', 'villa'), E('penthouse', 'realEstate', 'lakas', 'penthouse lakás'), E('apartman', 'realEstate', 'lakas', 'apartman'),
+    E('sorház', 'realEstate', 'lakas', 'sorház'), E('ikerház', 'realEstate', 'lakas', 'ikerház'),
+    E('ház(?!as|tart|i(?![a-záéíóöőúüű])|hoz|tól)', 'realEstate', 'lakas', 'ház'),
+    E('telek|telk(?=e|ü)', 'realEstate', 'telek', 'telek'), E('szántó', 'realEstate', 'termofold', 'szántó'), E('termőföld', 'realEstate', 'termofold', 'termőföld'),
+    E('föld(?=em|et|ek|jeim|terület|ünk|(?![a-záéíóöőúüű]))', 'realEstate', 'termofold', 'földterület'), E('hektár', 'realEstate', 'termofold', 'földterület', -1),
+    E('erdő', 'realEstate', 'termofold', 'erdő'), E('legelő', 'realEstate', 'termofold', 'legelő'), E('gyümölcsös', 'realEstate', 'termofold', 'gyümölcsös'),
+    E('szőlőbirtok|szőlő(?=m|t|nk|(?![a-záéíóöőúüű]))', 'realEstate', 'termofold', 'szőlő'), E('tany(a|á)', 'realEstate', 'egyeb', 'tanya'),
+    E('garázs|teremgarázs', 'realEstate', 'garazs_uzlet', 'garázs'), E('parkolóhely|beálló', 'realEstate', 'garazs_uzlet', 'parkolóhely'),
+    E('üzlethelyiség', 'realEstate', 'garazs_uzlet', 'üzlethelyiség'), E('irodá|iroda(?!ház)', 'realEstate', 'garazs_uzlet', 'iroda'), E('rendelő', 'realEstate', 'garazs_uzlet', 'rendelő'),
+    E('bérház', 'realEstate', 'ipari', 'bérház'), E('irodaház', 'realEstate', 'ipari', 'irodaház'), E('csarnok', 'realEstate', 'ipari', 'csarnok'),
+    E('raktár', 'realEstate', 'ipari', 'raktár'), E('telephely', 'realEstate', 'ipari', 'telephely'), E('ingatlan', 'realEstate', 'egyeb', 'ingatlan', -1),
+    // jármű
+    E('bmw', 'movables', 'jarmu', 'BMW', 2), E('mercedes|merci', 'movables', 'jarmu', 'Mercedes', 2), E('audi', 'movables', 'jarmu', 'Audi', 2), E('tesla', 'movables', 'jarmu', 'Tesla', 2),
+    E('porsche', 'movables', 'jarmu', 'Porsche', 2), E('volvo', 'movables', 'jarmu', 'Volvo', 2), E('toyota', 'movables', 'jarmu', 'Toyota', 2), E('lexus', 'movables', 'jarmu', 'Lexus', 2),
+    E('skod|škod', 'movables', 'jarmu', 'Skoda', 2), E('volkswagen|vw(?![a-z])', 'movables', 'jarmu', 'Volkswagen', 2), E('range rover', 'movables', 'jarmu', 'Range Rover', 2),
+    E('land rover', 'movables', 'jarmu', 'Land Rover', 2), E('ferrari', 'movables', 'jarmu', 'Ferrari', 2), E('lamborghini', 'movables', 'jarmu', 'Lamborghini', 2),
+    E('bentley', 'movables', 'jarmu', 'Bentley', 2), E('maserati', 'movables', 'jarmu', 'Maserati', 2), E('jaguar', 'movables', 'jarmu', 'Jaguar', 2), E('ford(?![a-z])', 'movables', 'jarmu', 'Ford', 2),
+    E('opel', 'movables', 'jarmu', 'Opel', 2), E('suzuki', 'movables', 'jarmu', 'Suzuki', 2), E('kia(?![a-z])', 'movables', 'jarmu', 'Kia', 2), E('hyundai', 'movables', 'jarmu', 'Hyundai', 2),
+    E('mazda', 'movables', 'jarmu', 'Mazda', 2), E('honda', 'movables', 'jarmu', 'Honda', 2), E('nissan', 'movables', 'jarmu', 'Nissan', 2), E('peugeot', 'movables', 'jarmu', 'Peugeot', 2),
+    E('renault', 'movables', 'jarmu', 'Renault', 2), E('dacia', 'movables', 'jarmu', 'Dacia', 2), E('cupra|seat(?![a-z])', 'movables', 'jarmu', 'Cupra', 2),
+    E('mini(?![a-záéíóöőúüű])|minim(?![a-z])|minit(?![a-z])', 'movables', 'jarmu', 'Mini', 2), E('fiat', 'movables', 'jarmu', 'Fiat', 2), E('citro[eë]n', 'movables', 'jarmu', 'Citroën', 2),
+    E('alfa romeo', 'movables', 'jarmu', 'Alfa Romeo', 2), E('jeep', 'movables', 'jarmu', 'Jeep', 2), E('rolls.?royce', 'movables', 'jarmu', 'Rolls-Royce', 2), E('aston martin', 'movables', 'jarmu', 'Aston Martin', 2),
+    E('mclaren', 'movables', 'jarmu', 'McLaren', 2), E('cadillac', 'movables', 'jarmu', 'Cadillac', 2), E('chevrolet', 'movables', 'jarmu', 'Chevrolet', 2), E('polestar', 'movables', 'jarmu', 'Polestar', 2),
+    E('byd(?![a-z])', 'movables', 'jarmu', 'BYD', 2), E('smart(?![a-z])', 'movables', 'jarmu', 'Smart', 2), E('subaru', 'movables', 'jarmu', 'Subaru', 2), E('mitsubishi', 'movables', 'jarmu', 'Mitsubishi', 2), E('harley', 'movables', 'jarmu', 'Harley-Davidson', 2), E('ducati', 'movables', 'jarmu', 'Ducati', 2),
+    E('autó(?!mat|pály|busz|szerel)', 'movables', 'jarmu', 'autó'), E('kocsi', 'movables', 'jarmu', 'autó'), E('terepjáró', 'movables', 'jarmu', 'terepjáró'),
+    E('motorkerékpár', 'movables', 'jarmu', 'motorkerékpár'), E('motor(?!os|csónak|ja(?![a-z])|kerékpár)', 'movables', 'jarmu', 'motor'), E('jacht|yacht', 'movables', 'jarmu', 'jacht', 1),
+    E('vitorlás', 'movables', 'jarmu', 'vitorlás', 1), E('motorcsónak', 'movables', 'jarmu', 'motorcsónak', 1), E('hajó', 'movables', 'jarmu', 'hajó'),
+    E('repülőgép|repülő(?!tér)', 'movables', 'jarmu', 'repülőgép'), E('helikopter', 'movables', 'jarmu', 'helikopter'), E('lakóautó', 'movables', 'jarmu', 'lakóautó', 1), E('lakókocsi', 'movables', 'jarmu', 'lakókocsi', 1),
+    // műtárgy, ékszer, gyűjtemény
+    E('festmény', 'movables', 'mutargy', 'festmény'), E('szobor', 'movables', 'mutargy', 'szobor'), E('műtárgy', 'movables', 'mutargy', 'műtárgy'), E('grafik', 'movables', 'mutargy', 'grafika'),
+    E('műalkotás', 'movables', 'mutargy', 'műalkotás'), E('óragyűjtemény', 'movables', 'gyujtemeny', 'óragyűjtemény', 1), E('borgyűjtemény|bora(im|ink)|borpincé', 'movables', 'gyujtemeny', 'borgyűjtemény', 1),
+    E('bélyeg', 'movables', 'gyujtemeny', 'bélyeggyűjtemény'), E('gyűjtemény', 'movables', 'gyujtemeny', 'gyűjtemény'),
+    E('ékszer', 'movables', 'ekszer', 'ékszer'), E('gyűrű', 'movables', 'ekszer', 'gyűrű'), E('nyaklánc', 'movables', 'ekszer', 'nyaklánc'), E('karkötő', 'movables', 'ekszer', 'karkötő'),
+    E('fülbevaló', 'movables', 'ekszer', 'fülbevaló'), E('karór', 'movables', 'ekszer', 'karóra'), E('rolex', 'movables', 'ekszer', 'Rolex óra', 1), E('patek', 'movables', 'ekszer', 'Patek Philippe óra', 1),
+    // pénzügyi
+    E('tbsz|tartós befektetési', 'financial', 'tbsz', 'TBSZ', 2), E('máp ?plusz|mápplusz|máp\\+', 'financial', 'allampapir', 'MÁP Plusz', 2), E('pmáp', 'financial', 'allampapir', 'PMÁP', 2),
+    E('bónusz', 'financial', 'allampapir', 'Bónusz Magyar Állampapír', 2), E('babakötvény', 'financial', 'allampapir', 'babakötvény', 2), E('állampapír', 'financial', 'allampapir', 'állampapír', 1),
+    E('kincstárjegy', 'financial', 'allampapir', 'kincstárjegy', 1), E('kötvény', 'financial', 'allampapir', 'kötvény'),
+    E('befektetési jegy|befektetési alap|alapjegy', 'financial', 'befalap', 'befektetési jegy', 1), E('etf', 'financial', 'befalap', 'ETF', 1),
+    E('részvény', 'financial', 'ertekpapir', 'részvény'), E('értékpapír', 'financial', 'ertekpapir', 'értékpapír'), E('portfóli', 'financial', 'ertekpapir', 'értékpapír-portfólió'),
+    E('bitcoin|btc', 'financial', 'kripto', 'bitcoin', 1), E('ethereum', 'financial', 'kripto', 'ethereum', 1), E('kript', 'financial', 'kripto', 'kriptoeszköz'),
+    E('aranyrúd|aranyrud|aranytömb|aranyérm|befektetési arany', 'financial', 'nemesfem', 'befektetési arany', 1), E('arany(?!ékszer|gyűrű|lánc|óra|ér|os)', 'financial', 'nemesfem', 'arany'),
+    E('ezüstrúd|ezüst(?!ékszer)', 'financial', 'nemesfem', 'ezüst'), E('nemesfém', 'financial', 'nemesfem', 'nemesfém'), E('gyémánt|drágakő', 'financial', 'nemesfem', 'drágakő'),
+    E('életbiztosítás', 'financial', 'biztositas', 'életbiztosítás', 1), E('nyugdíjbiztosítás', 'financial', 'biztositas', 'nyugdíjbiztosítás', 1), E('unit.?linked', 'financial', 'biztositas', 'unit-linked biztosítás', 1),
+    E('biztosítás', 'financial', 'biztositas', 'biztosítás'), E('készpénz|cash|párnacih', 'financial', 'keszpenz', 'készpénz'),
+    E('bankszámla|bankszámlá|folyószámla|folyószámlá', 'financial', 'bank', 'bankszámla'), E('számla|számlá', 'financial', 'bank', 'bankszámla', -1), E('betét', 'financial', 'bank', 'betét'),
+    E('megtakarítás', 'financial', 'bank', 'megtakarítás', -1), E('bankban', 'financial', 'bank', 'bankszámla', -1),
+    E('otp(?!.{0,3}részvény)', 'financial', 'bank', 'OTP-számla', 2), E('revolut', 'financial', 'bank', 'Revolut-számla', 2), E('erste', 'financial', 'bank', 'Erste-számla', 2),
+    E('k&h|k és h', 'financial', 'bank', 'K&H-számla', 2), E('unicredit', 'financial', 'bank', 'UniCredit-számla', 2), E('raiffeisen', 'financial', 'bank', 'Raiffeisen-számla', 2),
+    E('cib', 'financial', 'bank', 'CIB-számla', 2), E('mbh|takarékbank', 'financial', 'bank', 'MBH-számla', 2), E('gránit', 'financial', 'bank', 'Gránit-számla', 2),
+    // egyéb
+    E('haszonélvezet', 'other', 'jog', 'haszonélvezeti jog'), E('használati jog', 'other', 'jog', 'használati jog'), E('opció', 'other', 'opcio', 'opciós jog'),
+    E('egyéni vállalkoz', 'other', 'ev', 'egyéni vállalkozói vagyon')
+  ];
+  var CO_RE = new RegExp(NB + '(?:kft|bt|zrt|nyrt|kkt)(?![a-záéíóöőúüű])|' + NB + 'cég(?!es)|' + NB + 'társaság(om|unk|omban|ban|nak|ot)?(?![a-záéíóöőúüű])|üzletrész|holding|' + NB + 'vállalkozás(om|unk)', 'g');
+  var DEBT_RE = new RegExp(NB + '(?:jelzálog|hitel(?!kártya)|kölcsön(?!ad|t ad|be ad|öz)|tartoz(om|unk|ok|ás|ásom|ásunk)|lízing|részletre|részletfizetés|adósság|végrehajt)', '');
+  var RECV_RE = /kölcsön ?ad(tam|tunk)|ad(tam|tunk) kölcsön|tartozik nekem|tartoznak nekem|követelés|tagi kölcsön|kint van (\S+ ){0,2}kölcsön/;
+  var COMPANY_ASSET_RE = /céges (autó|kocsi|ingatlan|lakás|iroda|telek|ház)|cég(em|ünk)? nevén|a cégé(?![a-z])|cég tulajdon|cégnek van|a kft nevén/;
+  var REL_RE = /feleség|férj|házastárs|nejem|fiam|fiunk|lányom|lányunk|gyerek|gyermek|testvér|bátyám|öcsém|nővérem|húgom|apám|anyám|szüleim|édesap|édesany|unoká/;
+  var FOREIGN_RE = /külföld|horvát|osztrák|ausztri|spanyol|olasz|görög|német(?!h)|francia|dubaj|dubai|amerik|london|bécs|szlovák|román|szerb|svájc|portugál|ciprus|máltá|málta|thaiföld|floridá|isztriá|isztria/;
+  var CITIES = { budapest: 'Budapest', debrecen: 'Debrecen', szeged: 'Szeged', 'pécs': 'Pécs', 'győr': 'Győr', miskolc: 'Miskolc', balaton: 'Balaton', 'siófok': 'Siófok', tihany: 'Tihany',
+    sopron: 'Sopron', eger: 'Eger', 'kecskemét': 'Kecskemét', 'székesfehérvár': 'Székesfehérvár', 'veszprém': 'Veszprém', 'nyíregyház': 'Nyíregyháza', szentendre: 'Szentendre',
+    'budaörs': 'Budaörs', 'érd': 'Érd', 'gödöllő': 'Gödöllő', 'zamárd': 'Zamárdi', keszthely: 'Keszthely', 'hévíz': 'Hévíz', 'balatonfüred': 'Balatonfüred', 'fonyód': 'Fonyód', 'szombathely': 'Szombathely', 'zalaegerszeg': 'Zalaegerszeg', 'velence': 'Velence', 'szentendr': 'Szentendre' };
+
+  function findEntries(cl) {
+    var hits = [];
+    ENTRIES.forEach(function (en) {
+      var m; en.re.lastIndex = 0;
+      while ((m = en.re.exec(cl))) hits.push({ en: en, pos: m.index, end: m.index + m[0].length, text: m[0] });
+    });
+    // átfedések: a hosszabb / magasabb prioritású marad
+    hits.sort(function (a, b) { return a.pos - b.pos || (b.end - b.pos) - (a.end - a.pos); });
+    var kept = [];
+    hits.forEach(function (h) {
+      var o = kept.find(function (k) { return h.pos < k.end && h.end > k.pos; });
+      if (!o) kept.push(h);
+      else if ((h.end - h.pos) > (o.end - o.pos) || h.en.pri > o.en.pri) kept[kept.indexOf(o)] = h;
+    });
+    // a szónak a teljes végét is tekintsük (birtokos rag vizsgálatához)
+    kept.forEach(function (h) { var w = cl.slice(h.pos).match(/^[a-z0-9áéíóöőúüű&+-]+/); h.word = w ? w[0] : h.text; });
+    return kept;
+  }
+
+  /* ================= Segédek ================= */
+  function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function titleWord(w) { return w.split('-').map(cap).join('-'); }
+  var STOP = /^(a|az|egy|van|volt|nekem|enyém|is|meg|és|még|ez|ezt|egyik|másik|kb|plusz|továbbá|valamint|kis|nagy)$/;
+  var ADJ_STOP = /^(évi|havi|napi|heti|egyetlen|egyedüli|közös|saját|további|régi|új|kb|mi|ami|ahol|amibe|azt)$/;
+
+  function labelFor(cl, h) {
+    var noun = h.en.noun, pre = '';
+    if (cl.charAt(h.pos - 1) === '-') { var w = cl.slice(0, h.pos - 1).match(/([a-záéíóöőúüű]+)$/); if (w) pre = titleWord(w[1]) + '-'; }
+    else {
+      var words = cl.slice(0, h.pos).trim().split(/\s+/), adj = [];
+      for (var i = words.length - 1; i >= 0 && adj.length < 2; i--) {
+        var x = words[i];
+        if (/^[ivx]{1,5}$/.test(x) && adj.length) { adj.unshift(x.toUpperCase() + '.'); continue; }
+        if (/^[a-záéíóöőúüű-]{3,}i$/.test(x) && !ADJ_STOP.test(x)) adj.unshift(x); else break;
+      }
+      if (adj.length) pre = adj.join(' ') + ' ';
+    }
+    if (h.en.cat === 'movables' && h.en.kind === 'jarmu' && /^[A-Z]/.test(noun)) {
+      var rest = cl.slice(h.end).replace(/^[a-záéíóöőúüű]{0,3}(?=\s|$)/, '');
+      var mm = rest.match(/^\s*([a-z]{0,2}\d{1,3}[a-z]?|octavia|superb|kodiaq|cayenne|panamera|macan|golf|passat|tiguan|touareg|model [3sxy]|rav4|corolla|camry|glc|gle|gls|[gecs]-?class|[gecs] osztály)(?=-|\s|,|$|[a-záéíóöőúüű]{1,4}(?![a-z]))/);
+      if (mm) noun += ' ' + (/\d/.test(mm[1]) && mm[1].length <= 5 ? mm[1].toUpperCase() : titleWord(mm[1]));
+    }
+    var city = '';
+    var cm = cl.slice(h.end, h.end + 40).match(/^\s*(?:[a-záéíóöőúüű]+\s+){0,3}?([a-záéíóöőúüű]+)(en|ön|on|ban|ben|n)(?![a-záéíóöőúüű])/);
+    if (cm) { var stem = cm[1].replace(/é$/, 'e').replace(/á$/, 'a'); var key = Object.keys(CITIES).sort(function (x, y) { return y.length - x.length; }).find(function (k) { return stem === k || stem.indexOf(k) === 0; }); if (key && !pre) city = CITIES[key]; }
+    var label = cap((pre + noun).trim());
+    if (/^[a-z]/.test(noun) && pre && /^[a-z]/.test(pre)) label = cap(pre + noun);
+    return city ? label + ', ' + city : label;
+  }
+
+  function companyName(cl) {
+    var m = cl.match(/((?:[a-z0-9áéíóöőúüű&+.-]+\s+){0,3})(kft|bt|zrt|nyrt|kkt)(?![a-záéíóöőúüű])/);
+    if (!m) return null;
+    var words = m[1].trim().split(/\s+/).filter(Boolean).filter(function (w) { return !STOP.test(w) || w === 'kis' || w === 'nagy'; });
+    while (words.length && STOP.test(words[0]) && words.length > 1 && !(words[0] === 'kis' || words[0] === 'nagy')) words.shift();
+    words = words.filter(function (w) { return !/^(a|az|egy|van|volt|nekem|enyém|is|meg|és|még)$/.test(w); }).slice(-2);
+    var suf = { kft: 'Kft.', bt: 'Bt.', zrt: 'Zrt.', nyrt: 'Nyrt.', kkt: 'Kkt.' }[m[2]];
+    return { name: words.length ? words.map(titleWord).join(' ') + ' ' + suf : suf, explicit: words.length > 0 };
+  }
+
+  function fractionPct(cl) {
+    if (/fele-fele|fele ?fele|felerészben|fél-fél/.test(cl)) return 50;
+    if (/kétharmad/.test(cl)) return 66.67;
+    if (/háromnegyed/.test(cl)) return 75;
+    if (/(?<![a-záéíóöőúüű])fel(e|ét|é)(?![a-záéíóöőúüű])/.test(cl)) return 50;
+    if (/(?<![a-záéíóöőúüű])harmad(a|át|részben)?(?![a-záéíóöőúüű])/.test(cl)) return 33.33;
+    if (/(?<![a-záéíóöőúüű])negyed(e|ét|részben)?(?![a-záéíóöőúüű])/.test(cl)) return 25;
+    if (/egyedüli tulajdonos|egyszemélyes|teljes egészében|100 ?%-ban|egyedül vagyok tulajdonos|egész az enyém|csak az enyém/.test(cl)) return 100;
+    return null;
+  }
+
+  // Írásjel nélküli (beszédfelismerőből jövő) szöveg tagolása jellegzetes fordulatoknál
+  function presegment(t) {
+    var words = t.trim().split(/\s+/).length, marks = (t.match(/[.,;!?]/g) || []).length;
+    if (marks * 25 >= words) return t;
+    var L = 'a-z0-9áéíóöőúüű';
+    return t
+      .replace(new RegExp('\\s(van|vannak|volt|lett|örököltem|vettem|vettünk)\\s(?=(?:(?:egy|még|két|három|négy|öt|olyan|kb)(?![' + L + '])|\\d))', 'g'), ' . $1 ')
+      .replace(new RegExp('([' + L + ']+(om|em|öm|am|unk|ünk|m|nk))\\s(van|vannak)\\s(?=(?:(?:a|az|és|egy|plusz|van|meg|valamint|aztán|továbbá|nekem|ezen|emellett)\\s|\\d))', 'g'), '$1 $3 . ')
+      .replace(new RegExp('\\s(a|az)\\s(?=([' + L + '&-]+\\s){0,2}(kft|bt|zrt|nyrt|kkt)(?![' + L + ']))', 'g'), ' . $1 ')
+      .replace(new RegExp('\\s(a|az)\\s(?=(cég|bankban|számlám|feleségem nevén|férjem nevén|fiam|lányom)(?![' + L + ']|em|ünk))', 'g'), ' . $1 ')
+      .replace(new RegExp('\\s(?=(továbbá|ezenkívül|emellett|aztán)\\s)', 'g'), ' . ');
+  }
+
+  function splitClauses(t) {
+    var re = new RegExp('[.;!?\\n]+|,(?!\\s*(?:\\d|tavaly|idén|azelőtt|előtte|utána))|(?<![a-záéíóöőúüű])(?:és|valamint|plusz|illetve|továbbá|ezenkívül|emellett|aztán|ezen kívül)(?![a-záéíóöőúüű])(?!\\s*\\d)', 'g');
+    return t.split(re).filter(function (s) { return s && s.trim(); }).map(function (s) { return ' ' + s.trim() + ' '; });
+  }
+
+  /* ================= Fő értelmező ================= */
+  function parse(text) {
+    var t = normalize(text);
+    var data = { subject: {}, realEstate: [], companies: [], financial: [], movables: [], other: [], debts: [], reductions: {} };
+    var notes = [], questions = [];
+    var married = /feleség|férj(?!fi)|házas vagyok|házastárs|nejem|házasságban/.test(t);
+    if (married) data.subject.married = true;
+    if (/külföldi (adóügyi )?illetőség|külföldön élek|nem vagyok magyar adó/.test(t)) data.subject.residency = 'kulfoldi';
+    var last = null, lastOf = {}, placeholders = [];
+
+    function push(cat, item, clIdx) {
+      // a „van két autóm” jellegű, érték nélküli összefoglalót a következő azonos fajtájú tétel kiváltja
+      placeholders = placeholders.filter(function (p) {
+        if (p.cat === cat && clIdx - p.cl <= 2 && p.item.value == null && p.item.amount == null && (cat !== 'movables' || p.item.kind === item.kind)) { var arr = data[cat]; arr.splice(arr.indexOf(p.item), 1); return false; }
+        return true;
+      });
+      data[cat].push(item); last = { cat: cat, item: item }; lastOf[cat] = item;
+      if (cat === 'movables' && item.kind === 'jarmu') lastOf.vehicle = item;
+    }
+    function applyOwn(item, cl, h) {
+      if (/felügyelet/.test(cl)) {
+        if (item.ownerType === 'gyermek') item.custody = /egyedül|egyedüli/.test(cl) ? 'egyedul' : 'kozos';
+        return;
+      }
+      if (/(fi(am|unk)|lány(om|unk)|gyerek(em|ünk|eim)|gyermek(em|ünk)|kiskorú)(\s+\S+){0,2}\s+(nevén|nevére)|(fiam|lányom|gyerekem|gyermekem|fiunk|lányunk)(nak|nek) (ajándékoz|ad(tam|tuk)|írattam)|ajándékoztam (a )?(fiam|lányom|gyerekem)nak/.test(cl)) {
+        item.ownerType = 'gyermek'; item.custody = /egyedül|egyedüli/.test(cl) ? 'egyedul' : 'kozos'; data.subject.hasMinorChild = true; return;
+      }
+      var plural = h && /(unk|ünk|nk)$/.test(h.word) && married;
+      if (/közös(en|ek|ünk|t)?(?![a-záéíóöőúüű])|feleségemmel|férjemmel|házastársammal|nejemmel|feleségem és én|férjem és én|mindkettőnk/.test(cl) || plural) {
+        item.ownerType = 'kozos'; data.subject.married = true; married = true;
+        if (!item.registeredTo) item.registeredTo = 'nincs';
+      }
+      if (/(feleségem|férjem|házastársam|nejem) nevén|(feleségem|férjem|házastársam|nejem) nevére/.test(cl)) { item.ownerType = 'kozos'; item.registeredTo = 'hazastars'; data.subject.married = true; married = true; }
+      else if (/(az )?én nevemen|a nevemen|nevemre/.test(cl) && item.ownerType === 'kozos') item.registeredTo = 'en';
+      if (item.ownerType !== 'kozos' && h && h.cat !== 'companies') {
+        var fp = fractionPct(cl);
+        var pc = tokens(cl).filter(function (x) { return x.type === 'pct'; });
+        if (pc.length && /ban|ben|részben|arányban|tulajdon/.test(cl)) item.share = pc[0].v;
+        else if (fp != null && fp < 100 && /testvér|bátyám|öcsém|nővérem|húgom|apám|anyám|szüleim|társtulajdon|üzlettárs|barát|fele-fele|résztulajdon|arányban/.test(cl)) item.share = fp;
+      }
+      if (h && h.cat === 'movables' && /befektetés(ként|i cél)|vállalkozási célra|bérbe ad/.test(cl)) item.personalUse = false;
+    }
+
+    var cls = splitClauses(presegment(t));
+    var NEG = /(?<![a-záéíóöőúüű])(nincs(en)?|nincsenek|sincs(en)?|sincsenek|nem (vettünk|vettem|tartozom|tartozunk|rendelkez|vagyok adós)|semmi(lyen)?|egyáltalán nincs)(?![a-záéíóöőúüű])/;
+    cls.forEach(function (cl, ci) {
+      if (NEG.test(cl) && !/(\d|millió|milliárd)/.test(cl)) return; // „Hitelünk nincs.”, „Nyaralóm nincs.”
+      var toks = tokens(cl);
+      var amts = toks.filter(function (x) { return x.type === 'amt'; });
+      var pcts = toks.filter(function (x) { return x.type === 'pct'; });
+
+      // 1) céges vagyonelem: nem magánvagyon
+      if (COMPANY_ASSET_RE.test(cl) && !/(kft|bt|zrt|cég)\S*\s+(\d|\S+%)|százalék|%|részesedés|üzletrész/.test(cl) && !RECV_RE.test(cl)) {
+        notes.push('A cég nevén lévő vagyonelemet kihagytam: az a cég vagyona, a részesedés értékében jelenik meg.');
+        return;
+      }
+      // 2) követelés
+      if (RECV_RE.test(cl)) {
+        assignRoles(cl, toks, 'value');
+        var va = amts.filter(function (a) { return a.role === 'value'; });
+        var it = { kind: 'kovetel', label: /tagi kölcsön|cég/.test(cl) ? 'Tagi kölcsön (követelés)' : 'Kölcsön (követelés)' };
+        if (va.length) it.value = va[0].v;
+        applyOwn(it, cl, null); push('financial', it, ci);
+        if (!va.length) placeholders.push({ cat: 'financial', item: it, cl: ci });
+        return;
+      }
+      // 3) tartozás
+      if (DEBT_RE.test(cl)) {
+        assignRoles(cl, toks, 'value');
+        var dv = amts.filter(function (a) { return a.role === 'value'; });
+        var kind = /részlet/.test(cl) ? 'c' : /adótartoz|végrehajt|bíróság|ítélet|határozat|tartásdíj/.test(cl) ? 'a' : 'b';
+        var label = /jelzálog/.test(cl) ? 'Jelzáloghitel' : /lakáshitel/.test(cl) ? 'Lakáshitel' : /személyi kölcsön/.test(cl) ? 'Személyi kölcsön' : /lízing/.test(cl) ? 'Lízing' :
+          /adótartoz/.test(cl) ? 'Adótartozás' : kind === 'c' ? 'Részletvétel' : /hitel/.test(cl) ? 'Hitel' : /kölcsön/.test(cl) ? 'Kölcsön' : 'Tartozás';
+        var d = { kind: kind, label: label };
+        if (dv.length) d.amount = dv[0].v;
+        var dh = { cat: 'debts', word: (cl.match(/(hitel|kölcsön|tartozás)[a-záéíóöőúüű]*/) || [''])[0] };
+        applyOwn(d, cl, dh); push('debts', d, ci);
+        if (!dv.length) questions.push('Mennyi a(z) ' + label.toLowerCase() + ' fennálló összege a fordulónapon?');
+        return;
+      }
+
+      var hits = findEntries(cl);
+      var coHit = CO_RE.test(cl); CO_RE.lastIndex = 0;
+      var stockHit = hits.some(function (h) { return h.en.kind === 'ertekpapir'; });
+
+      // 4) társasági részesedés
+      if (coHit && !stockHit) {
+        assignRoles(cl, toks, 'value');
+        var cn = companyName(cl);
+        var co = null;
+        if ((!cn || !cn.explicit) && lastOf.companies) co = lastOf.companies;
+        if (cn && cn.explicit && lastOf.companies && lastOf.companies.label === cn.name) co = lastOf.companies;
+        // „A cégem, a Minta Kft. …”: a név nélküli felvezetés és a megnevezett cég egy tétel
+        if (cn && cn.explicit && lastOf.companies && lastOf.companies.label === 'Társasági részesedés' && ci - (lastOf.companies._cl || 0) <= 2) { co = lastOf.companies; co.label = cn.name; }
+        var isNew = !co;
+        if (isNew) co = { label: cn ? cn.name : 'Társasági részesedés' };
+        Object.defineProperty(co, '_cl', { value: ci, writable: true, enumerable: false });
+        if (/nyrt|tőzsd/.test(cl)) co.listed = true;
+        if (/holding/.test(cl)) notes.push('Holdingtársaságnál a kalkulátorban ellenőrizze az értékelési módot (holding, összevont beszámoló nélkül).');
+        fillCompany(co, cl, toks);
+        if (isNew) push('companies', co, ci); else { last = { cat: 'companies', item: co }; }
+        hits.filter(function (h) { return h.en.cat !== 'realEstate' && h.en.cat !== 'movables'; }).length; // a cégmondatban lévő más tárgyszó a cégé
+        return;
+      }
+
+      // 5) általános tételek
+      if (hits.length) {
+        assignRoles(cl, toks, 'value');
+        // azonos fajtájú találatok összevonása
+        var groups = [];
+        hits.forEach(function (h) {
+          var g = groups.find(function (x) { return x.cat === h.en.cat && x.kind === h.en.kind && (h.en.cat !== 'movables' || h.en.kind !== 'jarmu' || x.hits.length === 0 || x.hits.every(function (y) { return !/^[A-Z]/.test(y.en.noun) || !/^[A-Z]/.test(h.en.noun); })); });
+          if (g && (h.en.cat === 'financial' || h.en.cat === 'realEstate' ? g.kind === h.en.kind : true) && !(h.en.cat === 'movables' && h.en.kind === 'jarmu' && /^[A-Z]/.test(h.en.noun) && g.hits.some(function (y) { return /^[A-Z]/.test(y.en.noun); }))) g.hits.push(h);
+          else groups.push({ cat: h.en.cat, kind: h.en.kind, hits: [h] });
+        });
+        // érték-összegek párosítása a legközelebbi tételhez (vessző miatti büntetéssel)
+        var vals = amts.filter(function (a) { return a.role === 'value'; });
+        var pairs = [];
+        groups.forEach(function (g, gi) {
+          vals.forEach(function (a, ai) {
+            var best = 1e9;
+            g.hits.forEach(function (h) {
+              var d = a.end <= h.pos ? h.pos - a.end : (a.pos >= h.end ? a.pos - h.end : 0);
+              var between = a.end <= h.pos ? cl.slice(a.end, h.pos) : cl.slice(h.end, a.pos);
+              if (/,/.test(between)) d += 40;
+              if (a.pos >= h.end) d += 3; // a magyarban az összeg többnyire a főnév előtt áll
+              best = Math.min(best, d);
+            });
+            pairs.push({ g: gi, a: ai, d: best });
+          });
+        });
+        pairs.sort(function (x, y) { return x.d - y.d; });
+        var gVal = {}, aUsed = {};
+        pairs.forEach(function (p) { if (gVal[p.g] == null && !aUsed[p.a]) { gVal[p.g] = vals[p.a].v; aUsed[p.a] = 1; } });
+
+        groups.forEach(function (g, gi) {
+          var best = g.hits.slice().sort(function (a, b) { return b.en.pri - a.en.pri; })[0];
+          var item = { kind: g.kind, label: labelFor(cl, best) };
+          if (g.cat === 'realEstate') {
+            item.valueMethod = /értékbecsl|szakértő/.test(cl) ? 'szakertoi' : 'egyeb';
+            if (FOREIGN_RE.test(cl)) { item.kind = 'kulfoldi'; item.valueMethod = 'kulfoldi'; }
+          }
+          if (gVal[gi] != null) item.value = gVal[gi];
+          applyOwn(item, cl, { cat: g.cat, word: best.word });
+          push(g.cat, item, ci);
+          if (item.value == null) placeholders.push({ cat: g.cat, item: item, cl: ci });
+        });
+        // adó / díj a tétel mondatában
+        amts.forEach(function (a) { modifierAmount(a, cl); });
+        return;
+      }
+
+      // 6) tárgyszó nélküli szakasz: kiegészítés az előző tételhez
+      assignRoles(cl, toks, 'auto');
+      // „az egyik 95 millió, a másik 120 millió”: újabb azonos fajtájú tétel
+      var valAmts = amts.filter(function (a) { return a.role === 'value'; });
+      if (valAmts.length && last && ['realEstate', 'financial', 'movables', 'other'].indexOf(last.cat) >= 0 && last.item.value != null &&
+          /(?<![a-záéíóöőúüű])(a|az) (másik|harmadik|negyedik|második|utolsó)|még egy|meg egy|egy másik/.test(cl)) {
+        var clone = { kind: last.item.kind, label: last.item.label.replace(/ \d+$/, '') + ' 2', value: valAmts[0].v };
+        if (last.item.valueMethod) clone.valueMethod = last.item.valueMethod;
+        ['ownerType', 'registeredTo', 'share', 'custody'].forEach(function (k) { if (last.item[k] != null) clone[k] = last.item[k]; });
+        if (last.item.label && !/ 1$/.test(last.item.label)) last.item.label += ' 1';
+        clone.label = last.item.label.replace(/ \d+$/, '') + ' ' + (data[last.cat].filter(function (x) { return x.kind === clone.kind; }).length + 1);
+        push(last.cat, clone, ci);
+        return;
+      }
+      if (last) applyOwn(last.item, cl, { cat: last.cat, word: '' });
+      if (pcts.length && last && last.cat === 'companies') {
+        if (REL_RE.test(cl)) last.item.relativesPct = Math.min(100, (last.item.relativesPct || 0) + pcts[0].v);
+        else if (last.item.sharePct == null) last.item.sharePct = pcts[0].v;
+      }
+      var profitTok = amts.filter(function (a) { return a.role === 'profit'; });
+      if (profitTok.length && lastOf.companies) setYears(lastOf.companies, cl, toks, profitTok);
+      amts.forEach(function (a) {
+        if (a.role === 'equity' && lastOf.companies) lastOf.companies.equity = a.v;
+        else if (a.role === 'hidden' && lastOf.companies) lastOf.companies.hiddenReserve = a.v;
+        else if (a.role === 'value' && last && last.cat !== 'companies' && last.item.value == null && last.cat !== 'debts') last.item.value = a.v;
+        else if (a.role === 'value' && last && last.cat === 'debts' && last.item.amount == null) last.item.amount = a.v;
+        else if (a.role === 'value' && last && last.cat === 'companies' && last.item.directValue == null && last.item.marketValue == null && !/saját|tők|eredmény|nyereség/.test(cl)) setCompanyValue(last.item, a.v);
+        else modifierAmount(a, cl);
+      });
+    });
+
+    function modifierAmount(a, cl) {
+      if (a.role === 'tax') { if (lastOf.realEstate) lastOf.realEstate.localTaxPaid = a.v; else notes.push('A helyi adót nem tudtam ingatlanhoz kötni; adja meg az ingatlannál.'); }
+      else if (a.role === 'vtax') { if (lastOf.vehicle) lastOf.vehicle.vehicleTaxPaid = a.v; else notes.push('A gépjárműadót nem tudtam járműhöz kötni; adja meg a járműnél.'); }
+      else if (a.role === 'fee') data.reductions.valuationFeePaid = a.v;
+    }
+    function setCompanyValue(co, v) { if (co.listed) co.marketValue = v; else { co.method = 'ertekeles'; co.directValue = v; } }
+    function setYears(co, cl, toks, profitTok) {
+      var years = toks.filter(function (x) { return x.type === 'year'; });
+      var list = profitTok.map(function (a, i) {
+        var y = null;
+        years.forEach(function (yt) { if (yt.end <= a.pos && a.pos - yt.end < 25) y = yt.v; });
+        if (y == null) { var pre = cl.slice(Math.max(0, a.pos - 25), a.pos), rel = pre.match(/tavalyelőtt|azelőtt|tavaly|idén|idei/g); if (rel) { var w = rel[rel.length - 1]; y = w === 'tavalyelőtt' ? -2 : w === 'azelőtt' ? -3 : w === 'tavaly' ? -1 : 0; } }
+        return { v: a.v, y: y, i: i };
+      });
+      if (list.every(function (x) { return x.y != null; })) list.sort(function (a, b) { return a.y - b.y; });
+      co.years = list.slice(-3).map(function (x) { return { profit: x.v, days: 365 }; });
+      if (/veszteség|mínusz|negatív/.test(cl) && list.length === 1) co.years[0].profit = -co.years[0].profit;
+    }
+    function fillCompany(co, cl, toks) {
+      var pc = toks.filter(function (x) { return x.type === 'pct'; });
+      pc.forEach(function (p) {
+        var near = cl.slice(Math.max(0, p.pos - 30), p.end + 25);
+        if (REL_RE.test(near) && !/enyém|nekem|az én/.test(cl.slice(p.end, p.end + 20))) co.relativesPct = Math.min(100, (co.relativesPct || 0) + p.v);
+        else if (co.sharePct == null) co.sharePct = p.v;
+      });
+      if (co.sharePct == null) { var fp = fractionPct(cl); if (fp != null) co.sharePct = fp; }
+      var amts = toks.filter(function (x) { return x.type === 'amt'; });
+      var prof = amts.filter(function (a) { return a.role === 'profit'; });
+      if (prof.length) setYears(co, cl, toks, prof);
+      amts.forEach(function (a) {
+        if (a.role === 'equity') co.equity = a.v;
+        else if (a.role === 'hidden') co.hiddenReserve = a.v;
+        else if (a.role === 'value') setCompanyValue(co, a.v);
+        else modifierAmount(a, cl);
+      });
+      if (/(?<![a-záéíóöőúüű])ő(?![a-záéíóöőúüű])|ideje|alapítottuk|alapítottam/.test(cl) && /(1|2|3|egy|két|három) éve|tavaly alapít|idén alapít/.test(cl)) co.method = 'fiatal';
+    }
+
+    // Kérdések a hiányzó adatokhoz
+    ['realEstate', 'financial', 'movables', 'other'].forEach(function (k) {
+      data[k].forEach(function (it) { if (it.value == null) questions.push('Mennyit ér: ' + (it.label || 'tétel') + '?'); });
+    });
+    data.companies.forEach(function (c) {
+      if (c.listed && c.marketValue == null) questions.push('Mennyi a(z) ' + c.label + ' részesedés piaci értéke?');
+      else if (!c.listed && c.directValue == null && c.equity == null) questions.push('Mennyi a(z) ' + c.label + ' saját tőkéje az utolsó lezárt beszámolóban?');
+      if (!c.listed && c.directValue == null && !c.years && !(c.equity != null && c.equity <= 100e6)) questions.push('Mennyi volt a(z) ' + c.label + ' adózott eredménye az utolsó 1–3 lezárt évben?');
+      if (!c.listed && c.directValue == null && c.sharePct == null) questions.push('Hány százalék a részesedése a(z) ' + c.label + '-ben?');
+    });
+    // üres kulcsok elhagyása
+    Object.keys(data).forEach(function (k) {
+      if (Array.isArray(data[k]) && !data[k].length) delete data[k];
+      else if (!Array.isArray(data[k]) && !Object.keys(data[k]).length) delete data[k];
+    });
+    return { data: data, questions: questions.slice(0, 5), notes: notes.filter(function (n, i, a) { return a.indexOf(n) === i; }), transcript: String(text || '').trim() };
+  }
+
+  function count(r) {
+    var d = r.data || {}, n = 0;
+    ['realEstate', 'companies', 'financial', 'movables', 'other', 'debts'].forEach(function (k) { n += (d[k] || []).length; });
+    return n;
+  }
+
+  /* ================= Ember által olvasható összefoglaló ================= */
+  function ft(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' Ft'; }
+  function mft(v) { return (Math.round(v / 1e5) / 10).toString().replace('.', ',') + ' M'; }
+  var OWNTXT = function (it) {
+    if (it.ownerType === 'kozos') return 'házastársi közös vagyon' + (it.registeredTo === 'hazastars' ? ' (házastárs nevén)' : '');
+    if (it.ownerType === 'gyermek') return 'kiskorú gyermek vagyona';
+    if (it.share != null && it.share < 100) return String(it.share).replace('.', ',') + '% tulajdoni hányad';
+    return '';
+  };
+  function describe(r) {
+    var d = r.data || {}, rows = [];
+    var CAT = { realEstate: 'Ingatlan', financial: 'Pénzügyi vagyon', movables: 'Ingóság', other: 'Egyéb vagyon' };
+    if (d.subject && d.subject.married) rows.push(['Családi állapot', 'házas (van házastársi közös vagyon)']);
+    if (d.subject && d.subject.residency === 'kulfoldi') rows.push(['Illetőség', 'külföldi – a kalkulátor ezt nem kezeli']);
+    ['realEstate', 'financial', 'movables', 'other'].forEach(function (k) {
+      (d[k] || []).forEach(function (it) {
+        var extra = [OWNTXT(it), it.localTaxPaid ? 'helyi adó ' + ft(it.localTaxPaid) : '', it.vehicleTaxPaid ? 'gépjárműadó ' + ft(it.vehicleTaxPaid) : '', it.personalUse === false ? 'nem személyes használatú' : ''].filter(Boolean).join(' · ');
+        rows.push([CAT[k], it.label + ': ' + (it.value != null ? ft(it.value) : 'érték hiányzik') + (extra ? ' · ' + extra : '')]);
+      });
+    });
+    (d.companies || []).forEach(function (c) {
+      var p = [];
+      if (c.sharePct != null) p.push(String(c.sharePct).replace('.', ',') + '%');
+      if (c.relativesPct) p.push('hozzátartozók: ' + c.relativesPct + '%');
+      if (c.marketValue != null) p.push('piaci érték ' + ft(c.marketValue));
+      if (c.directValue != null) p.push('érték ' + ft(c.directValue));
+      if (c.equity != null) p.push('saját tőke ' + ft(c.equity));
+      if (c.years) p.push('eredmény ' + c.years.map(function (y) { return mft(y.profit); }).join(' / '));
+      if (c.ownerType === 'kozos') p.push('házastársi közös vagyon');
+      rows.push(['Társasági részesedés', c.label + (p.length ? ': ' + p.join(' · ') : '')]);
+    });
+    (d.debts || []).forEach(function (x) { rows.push(['Tartozás', x.label + ': ' + (x.amount != null ? ft(x.amount) : 'összeg hiányzik') + (OWNTXT(x) ? ' · ' + OWNTXT(x) : '')]); });
+    if (d.reductions && d.reductions.valuationFeePaid) rows.push(['Szakértői díj', ft(d.reductions.valuationFeePaid)]);
+    return rows;
+  }
+
+  return { parse: parse, describe: describe, count: count, normalize: normalize, wordsToNumber: wordsToNumber, tokens: tokens, splitClauses: splitClauses };
+});
+
+/* ================= Böngészős rész: mikrofon, átirat, „Ezt értettem”, felvétel ================= */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  var S = window.FCVA.speech;
+  var CFG = window.FCVA_CONFIG || {};
+  var AI = CFG.ai || {};
+  var CONSENT_KEY = 'fcva-ai-consent';
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k === 'html') n.innerHTML = v;
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  var MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/></svg>';
+  var STOP = '<svg class="is-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
+
+  /* ---- opcionális MI-pontosítás (csak ha az admin beállította) ---- */
+  var token = AI.token || '';
+  function base() { return (CFG.restUrl || '').replace(/\/$/, ''); }
+  function refreshToken() {
+    return fetch(base() + '/token', { credentials: 'omit', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.token) token = j.token; });
+  }
+  function aiExtract(text, retried) {
+    return fetch(base() + '/extract', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-FCVA-Token': token }, body: JSON.stringify({ section: 'all', text: text }) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 403 && j && j.code === 'fcva_token' && !retried) return refreshToken().then(function () { return aiExtract(text, true); });
+          if (!r.ok) throw new Error((j && j.message) || ('HTTP ' + r.status));
+          return j;
+        });
+      });
+  }
+  function aiConsent() {
+    return new Promise(function (resolve) {
+      try { if (sessionStorage.getItem(CONSENT_KEY) === '1') return resolve(true); } catch (e) { /* */ }
+      var dlg = el('div', { class: 'fcva-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fcva-ai-t' });
+      var box = el('div', { class: 'fcva-modal__box' }, [
+        el('div', { id: 'fcva-ai-t', class: 'fcva-modal__title', text: 'Pontosítás mesterséges intelligenciával' }),
+        el('p', { text: AI.consentText || 'A szöveget a XLNT BI szervere egy mesterséges intelligencia szolgáltatásnak továbbítja értelmezésre. A szöveget nem tároljuk.' }),
+        AI.privacyUrl ? el('p', {}, [el('a', { href: AI.privacyUrl, target: '_blank', rel: 'noopener', text: 'Adatkezelési tájékoztató' })]) : null,
+        el('div', { class: 'fcva-modal__actions' }, [
+          el('button', { type: 'button', text: 'Mégsem', onclick: function () { dlg.remove(); resolve(false); } }),
+          el('button', { type: 'button', class: 'fcva-btn--primary', text: 'Elfogadom', onclick: function () { try { sessionStorage.setItem(CONSENT_KEY, '1'); } catch (e) { /* */ } dlg.remove(); resolve(true); } })
+        ])
+      ]);
+      dlg.appendChild(box); document.body.appendChild(dlg); box.querySelector('.fcva-btn--primary').focus();
+    });
+  }
+
+  /* ---- a diktáló doboz ---- */
+  S.mount = function (onApply) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    var IDLE = SR ? 'Koppintson a mikrofonra, és mondja el a saját szavaival, mije van: ingatlanok, cégek, bankszámlák, autók, hitelek.' : 'Ebben a böngészőben nincs beépített beszédfelismerés (például Firefoxban). Írja be a szöveget, a kalkulátor ugyanúgy értelmezi.';
+    var mic = el('button', { type: 'button', class: 'fcva-mic', 'aria-pressed': 'false', 'aria-label': 'Diktálás indítása', html: MIC });
+    var title = el('div', { class: 'fcva-dict__title', text: 'Mondja el, mije van' });
+    var status = el('p', { class: 'fcva-dict__status', 'aria-live': 'polite', text: IDLE });
+    var typeLink = el('button', { type: 'button', class: 'fcva-link', text: 'Inkább begépelem' });
+    var text = el('textarea', { rows: '3', 'aria-label': 'A diktált vagy begépelt szöveg', placeholder: 'Például: Van egy 420 milliós budapesti házunk a feleségemmel közösen, a Minta Kft. 60 százaléka az enyém, a cég saját tőkéje 620 millió, a nyeresége az elmúlt három évben 30, 45 és 60 millió volt. A bankban 85 millió van, és van egy 60 millió forintos jelzáloghitelünk.' });
+    var result = el('div', { class: 'fcva-dict__result' });
+    var apply = el('button', { type: 'button', class: 'fcva-btn fcva-btn--primary', text: 'Felveszem a kalkulátorba', disabled: true });
+    var aiBtn = AI.enabled ? el('button', { type: 'button', class: 'fcva-btn fcva-btn--ghost', text: 'Pontosítás mesterséges intelligenciával' }) : null;
+    var close = el('button', { type: 'button', class: 'fcva-link fcva-link--danger', text: 'Bezárás' });
+    var panel = el('div', { class: 'fcva-dict__panel', hidden: true }, [
+      el('label', { class: 'fcva-field' }, [el('span', { class: 'fcva-field__label', text: 'Amit értettem (javíthatja, kiegészítheti)' }), text]),
+      result,
+      el('div', { class: 'fcva-dict__actions' }, [apply, aiBtn, close]),
+      el('p', { class: 'fcva-dict__privacy', text: 'A beszédet a böngésző beépített beszédfelismerője alakítja szöveggé (Chrome-ban és Edge-ben ehhez a böngésző gyártójának felhőszolgáltatását használja). A szöveget a kalkulátor az Ön gépén értelmezi, nem küldi el és nem tárolja.' + (AI.enabled ? ' A „Pontosítás” gomb megnyomásakor a szöveg a XLNT BI szerverén keresztül MI-szolgáltatáshoz kerül.' : '') })
+    ]);
+    var box = el('div', { class: 'fcva-dict' + (SR ? '' : ' is-nosr') }, [
+      el('div', { class: 'fcva-dict__bar' }, [mic, el('div', { class: 'fcva-dict__text' }, [title, status, typeLink])]),
+      panel
+    ]);
+
+    var rec = null, listening = false, baseText = '', pending = null, timer = null, source = 'local';
+    function setStatus(t, cls) { status.textContent = t; status.className = 'fcva-dict__status' + (cls ? ' ' + cls : ''); }
+    function grow() { text.style.height = 'auto'; text.style.height = Math.min(260, text.scrollHeight + 2) + 'px'; }
+    function render(r, origin) {
+      result.innerHTML = '';
+      var rows = S.describe(r), n = S.count(r) + (r.data && r.data.reductions && r.data.reductions.valuationFeePaid ? 1 : 0);
+      pending = n || (r.data && r.data.subject && Object.keys(r.data.subject).length) ? r : null;
+      apply.disabled = !pending;
+      if (!rows.length) {
+        result.appendChild(el('p', { class: 'fcva-dict__none', text: 'Ebből még nem találtam felvehető tételt. Mondja például: „Van egy 300 milliós lakásom és 50 millió forint a bankszámlámon.”' }));
+        return;
+      }
+      result.appendChild(el('p', { class: 'fcva-dict__head', text: (origin === 'ai' ? 'Az MI ezt értette' : 'Ezt értettem') + ' – a „Felveszem” gombbal kerül a kalkulátorba, ott minden tételt ellenőrizhet:' }));
+      result.appendChild(el('dl', {}, rows.map(function (row) { return el('div', {}, [el('dt', { text: row[0] }), el('dd', { text: row[1] })]); })));
+      if (r.questions && r.questions.length) {
+        result.appendChild(el('p', { class: 'fcva-dict__q', text: 'Ezeket még mondja el vagy írja hozzá:' }));
+        result.appendChild(el('ul', {}, r.questions.map(function (q) { return el('li', { text: q }); })));
+      }
+      (r.notes || []).forEach(function (nt) { result.appendChild(el('p', { class: 'fcva-warn', text: nt })); });
+    }
+    function update() {
+      grow(); source = 'local';
+      var t = text.value.trim();
+      if (!t) { result.innerHTML = ''; apply.disabled = true; pending = null; return; }
+      render(S.parse(t), 'local');
+    }
+    function ui() {
+      mic.setAttribute('aria-pressed', String(listening));
+      mic.setAttribute('aria-label', listening ? 'Diktálás befejezése' : 'Diktálás indítása');
+      box.classList.toggle('is-listening', listening);
+      mic.innerHTML = listening ? STOP : MIC;
+      title.textContent = listening ? 'Hallgatom…' : 'Mondja el, mije van';
+    }
+    function open(on, focusText) { panel.hidden = !on; if (on && focusText) text.focus(); if (!on && rec) { try { rec.stop(); } catch (e) { /* */ } } }
+    function startRec() {
+      rec = new SR(); rec.lang = 'hu-HU'; rec.interimResults = true; rec.continuous = !mobile; rec.maxAlternatives = 1;
+      baseText = text.value.trim(); if (baseText) baseText += ' ';
+      rec.onresult = function (e) {
+        var fin = '', interim = '';
+        for (var k = 0; k < e.results.length; k++) { var r = e.results[k]; if (r.isFinal) fin += r[0].transcript + '. '; else interim += r[0].transcript; }
+        text.value = (baseText + fin + interim).replace(/\s+/g, ' ').replace(/\.\s*\./g, '.').trim();
+        clearTimeout(timer); timer = setTimeout(update, 150);
+      };
+      rec.onerror = function (e) {
+        var m = { 'not-allowed': 'A mikrofon használata nincs engedélyezve. Engedélyezze a böngésző címsorában, vagy írja be a szöveget.', 'service-not-allowed': 'A böngésző nem engedi a beszédfelismerést. Írja be a szöveget.', 'no-speech': 'Nem hallottam semmit. Koppintson újra a mikrofonra, és beszéljen.', 'audio-capture': 'Nem található mikrofon. Írja be a szöveget.', 'network': 'A beszédfelismeréshez internetkapcsolat kell. Írja be a szöveget.' }[e.error];
+        if (m) setStatus(m, 'is-warn');
+      };
+      rec.onend = function () {
+        listening = false; ui(); update();
+        if (!/is-warn/.test(status.className)) setStatus(text.value.trim() ? 'Kész. Nézze át, mit értettem, majd nyomja meg a „Felveszem” gombot. Újabb koppintással folytathatja.' : IDLE);
+      };
+      try { rec.start(); listening = true; ui(); setStatus(mobile ? 'Beszéljen most. Ha befejezte, egy kis szünet után magától leáll.' : 'Beszéljen most. Ha befejezte, koppintson újra a mikrofonra.', 'is-on'); }
+      catch (e) { setStatus('A beszédfelismerés nem indult el. Írja be a szöveget.', 'is-warn'); }
+    }
+    mic.addEventListener('click', function () {
+      if (!SR) { open(true, true); setStatus(IDLE, 'is-warn'); return; }
+      if (panel.hidden) open(true, false);
+      if (listening) { try { rec.stop(); } catch (e) { /* */ } } else startRec();
+    });
+    typeLink.addEventListener('click', function () { open(true, true); });
+    close.addEventListener('click', function () { open(false); mic.focus(); });
+    text.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(update, 200); });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { open(false); mic.focus(); } });
+    if (aiBtn) aiBtn.addEventListener('click', function () {
+      var t = text.value.trim(); if (t.length < 3) { text.focus(); return; }
+      aiConsent().then(function (ok) {
+        if (!ok) return;
+        aiBtn.disabled = true; var old = aiBtn.textContent; aiBtn.textContent = 'Értelmezés…';
+        aiExtract(t).then(function (j) { source = 'ai'; render({ data: j.data || {}, questions: j.questions || [], notes: j.notes ? [j.notes] : [], transcript: t }, 'ai'); })
+          .catch(function (e) { setStatus('Az MI-pontosítás nem sikerült (' + (e && e.message ? e.message : 'hiba') + '). A helyi értelmezés továbbra is használható.', 'is-warn'); })
+          .then(function () { aiBtn.disabled = false; aiBtn.textContent = old; });
+      });
+    });
+    apply.addEventListener('click', function () {
+      if (!pending) return;
+      if (rec && listening) { try { rec.stop(); } catch (e) { /* */ } }
+      var n = S.count(pending);
+      onApply(pending, source);
+      text.value = ''; grow(); result.innerHTML = ''; apply.disabled = true; pending = null;
+      setStatus('Felvettem ' + n + ' tételt. Lent sárgán jelölve találja őket: ellenőrizze, majd jelölje „Rendben”. Folytathatja a diktálást.', 'is-ok');
+    });
+    return box;
+  };
+})();

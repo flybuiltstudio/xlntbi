@@ -1,0 +1,353 @@
+/*!
+ * XLNT BI Vagyonadó-kalkulátor – PDF-jelentés elrendezése
+ * Függ: FCVA.engine, FCVA.pdf
+ */
+(function (root, factory) {
+  var api = factory(root);
+  if (typeof module === 'object' && module.exports) { module.exports = api; }
+  root.FCVA = root.FCVA || {};
+  root.FCVA.report = api;
+})(typeof self !== 'undefined' ? self : this, function (root) {
+  'use strict';
+
+  var BLUE = [42, 78, 196], NAVY = [20, 34, 92], INK = [34, 38, 49], MUTED = [104, 112, 130],
+    LINE = [222, 226, 236], SOFT = [244, 246, 251], WARN_BG = [253, 246, 232], WARN = [146, 96, 14], WHITE = [255, 255, 255];
+  var CAT_COLORS = [[42, 78, 196], [20, 34, 92], [110, 140, 225], [160, 178, 230], [196, 206, 236]];
+  var CAT_LABELS = { realEstate: 'Ingatlanok', companies: 'Társasági részesedések', financial: 'Pénzügyi vagyon', movables: 'Ingóságok', other: 'Egyéb vagyon' };
+  var KIND = {
+    lakas: 'Lakás, lakóház', udulo: 'Üdülő, nyaraló', telek: 'Telek, építési telek', termofold: 'Termőföld', garazs_uzlet: 'Garázs, üzlet, iroda', ipari: 'Ipari, kereskedelmi ingatlan', kulfoldi: 'Külföldi ingatlan', egyeb: 'Egyéb',
+    jarmu: 'Jármű', mutargy: 'Műtárgy', ekszer: 'Ékszer', gyujtemeny: 'Gyűjtemény', vallalkozasi: 'Vállalkozási / befektetési ingóság',
+    ev: 'Egyéni vállalkozói vagyon', jog: 'Vagyoni értékű jog', opcio: 'Opciós jog', szovetkezet: 'Tagsági jog'
+  };
+
+  function build(state, res, assets) {
+    var E = assets.engine || root.FCVA.engine, P = assets.pdf || root.FCVA.pdf;
+    var ft = E.fmtFt;
+    var doc = new P.Doc({ info: { title: 'Vagyonadó-számítás – 2026. tárgyév', author: 'XLNT BI', subject: 'Vagyonadó-becslés a 2026. évi LXXV. törvény alapján', creator: 'XLNT BI Vagyonadó-kalkulátor' } });
+    doc.addFont('R', assets.fontRegular, 'SourceSans3-Regular');
+    doc.addFont('B', assets.fontSemiBold, 'SourceSans3-SemiBold');
+    if (assets.logo) doc.addJpeg('logo', assets.logo);
+    if (assets.portrait) doc.addJpeg('portrait', assets.portrait);
+    var R = doc.font('R'), B = doc.font('B');
+    var W = doc.size[0], H = doc.size[1], M = 48, CW = W - 2 * M, BOTTOM = H - 64;
+    var expert = assets.expert || {};
+    var t = res.totals;
+    var today = assets.date || new Date();
+    var dateStr = today.getFullYear() + '. ' + ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'][today.getMonth()] + ' ' + today.getDate() + '.';
+
+    var page, y;
+    function newPage(first) {
+      page = doc.addPage();
+      if (first) return;
+      // kis fejléc a további oldalakon
+      if (assets.logo) { var lw = 78, lh = lw * doc.images.logo.h / doc.images.logo.w; page.image('logo', M, 30, lw, lh); }
+      page.text(W - M, 44, 'Vagyonadó-számítás · 2026. tárgyév', { size: 8.5, color: MUTED, align: 'right' });
+      page.line(M, 58, W - M, 58, { color: LINE, lw: 0.6 });
+      y = 84;
+    }
+    function ensure(h) { if (y + h > BOTTOM) newPage(false); }
+    function heading(txt, sub) {
+      ensure(60);
+      y += 14;
+      page.text(M, y, txt, { font: 'B', size: 13.5, color: NAVY });
+      page.line(M, y + 7, M + 28, y + 7, { color: BLUE, lw: 1.6 });
+      y += 22;
+      if (sub) { para(sub, { size: 9, color: MUTED }); y += 8; }
+    }
+    function para(txt, o) {
+      o = o || {};
+      var size = o.size || 9.5, lh = size * 1.38, x = o.x || M, w = o.w || CW;
+      P.wrap(o.font === 'B' ? B : R, txt, size, w).forEach(function (ln) {
+        ensure(lh); page.text(x, y + size, ln, { font: o.font || 'R', size: size, color: o.color || INK }); y += lh;
+      });
+    }
+    // táblázat: cols = [{t, w, align}], rows = [{cells:[...], sub:[...], bold, shade}]
+    function table(cols, rows, o) {
+      o = o || {};
+      var size = 9, lh = 12.4;
+      function header() {
+        ensure(22);
+        var x = M;
+        cols.forEach(function (c) {
+          page.text(c.align === 'right' ? x + c.w - 4 : x + (x > M ? 12 : 4), y + 10, c.t.toUpperCase(), { font: 'B', size: 7.2, color: MUTED, align: c.align === 'right' ? 'right' : 'left', charSpace: 0.4 });
+          x += c.w;
+        });
+        y += 16; page.line(M, y, M + CW, y, { color: LINE, lw: 0.8 }); y += 2;
+      }
+      header();
+      rows.forEach(function (r) {
+        var wrapped = r.cells.map(function (cell, i) { return P.wrap(r.bold ? B : R, String(cell === undefined ? '' : cell), size, cols[i].w - (i ? 16 : 8)); });
+        var subW = r.sub ? r.sub.map(function (s, i) { return s ? P.wrap(R, s, 7.8, cols[i].w - 8) : []; }) : [];
+        var nl = 0;
+        wrapped.forEach(function (w, i) { nl = Math.max(nl, w.length * lh + (subW[i] ? subW[i].length * 10.2 : 0)); });
+        var rh = nl + 8;
+        if (y + rh > BOTTOM) { newPage(false); header(); }
+        if (r.shade) page.rect(M, y, CW, rh, { fill: SOFT });
+        var x = M;
+        wrapped.forEach(function (lines, i) {
+          var c = cols[i], yy = y + 4;
+          lines.forEach(function (ln) {
+            page.text(c.align === 'right' ? x + c.w - 4 : x + (i ? 12 : 4), yy + size, ln, { font: r.bold ? 'B' : 'R', size: size, color: r.muted ? MUTED : INK, align: c.align === 'right' ? 'right' : 'left' });
+            yy += lh;
+          });
+          (subW[i] || []).forEach(function (ln) { page.text(x + 4, yy + 7.8, ln, { size: 7.8, color: MUTED }); yy += 10.2; });
+          x += c.w;
+        });
+        y += rh;
+        page.line(M, y, M + CW, y, { color: LINE, lw: 0.4 });
+      });
+      y += o.after === undefined ? 12 : o.after;
+    }
+    function bullets(list, o) {
+      o = o || {};
+      list.forEach(function (txt) {
+        var lines = P.wrap(R, txt, 9.5, CW - 22);
+        ensure(lines.length * 13.1 + 4);
+        if (o.check) page.rect(M + 2, y + 3, 8.5, 8.5, { stroke: BLUE, lw: 0.8, radius: 1.5 });
+        else page.circle(M + 5, y + 6.4, 1.7, { fill: o.color || BLUE });
+        lines.forEach(function (ln) { page.text(M + 18, y + 9.5, ln, { size: 9.5, color: INK }); y += 13.1; });
+        y += 4;
+      });
+    }
+
+    /* ================= 1. oldal ================= */
+    newPage(true);
+    y = 40;
+    if (assets.logo) {
+      var lh0 = 34, lw0 = lh0 * doc.images.logo.w / doc.images.logo.h;
+      page.image('logo', M - 2, y, lw0, lh0);
+    }
+    page.text(W - M, 52, 'VAGYONADÓ-SZÁMÍTÁS', { font: 'B', size: 8.5, color: MUTED, align: 'right', charSpace: 1.3 });
+    page.text(W - M, 66, '2026. tárgyév · fordulónap: 2026. december 31.', { size: 9, color: MUTED, align: 'right' });
+    page.line(M, 92, W - M, 92, { color: LINE, lw: 0.7 });
+    page.line(M, 92, M + 40, 92, { color: BLUE, lw: 1.6 });
+
+    y = 128;
+    page.text(M, y, 'Vagyonadó-számítás', { font: 'B', size: 22, color: NAVY });
+    y += 20;
+    var who = (state.subject && state.subject.name) ? String(state.subject.name).trim().slice(0, 120) + ' részére · ' : '';
+    var wl0 = P.wrap(R, who + 'Készült: ' + dateStr + ' · a 2026. évi LXXV. törvény alapján', 9.5, CW).slice(0, 2);
+    wl0.forEach(function (ln, i) { page.text(M, y + i * 13, ln, { size: 9.5, color: MUTED }); });
+    y += (wl0.length - 1) * 13;
+
+    // Eredménykártya
+    y += 22;
+    var cardY = y, cardH = 168;
+    page.rect(M, cardY, CW, cardH, { fill: SOFT, radius: 8 });
+    var lx = M + 22;
+    page.text(lx, cardY + 30, 'Fizetendő vagyonadó', { size: 9.5, color: MUTED });
+    page.text(lx, cardY + 64, ft(t.payableRounded), { font: 'B', size: 27, color: BLUE });
+    page.text(lx, cardY + 82, 'ezer forintra kerekítve [29. § (7)]', { size: 8, color: MUTED });
+    var dl = t.filingRequired ? ['Bevallás és befizetés határideje:', '2027. augusztus 31.'] : ['Fizetendő adó nincs, ezért', 'bevallást sem kell benyújtani [29. § (1)].'];
+    page.text(lx, cardY + 118, dl[0], { size: 9.5, color: INK });
+    page.text(lx, cardY + 132, dl[1], { font: 'B', size: 9.5, color: INK });
+
+    var rx = M + 236, rw = CW - 236 - 20, ry = cardY + 22;
+    var rowsK = [
+      ['Adóköteles vagyon', ft(t.gross)],
+      ['Levonható tartozások', t.debts ? '−' + ft(t.debts) : ft(0)],
+      ['Nettó adóköteles vagyon', ft(t.net), true],
+      ['Adóalapba nem tartozó rész', t.freePart ? '−' + ft(t.freePart) : ft(0)],
+      ['Adóalap', ft(t.base), true],
+      ['Számított adó (1% / 1,5%)', ft(t.computed)],
+      ['Adócsökkentések', t.reductions ? '−' + ft(t.reductions) : ft(0)],
+      ['Fizetendő adó', ft(t.payableRounded), true]
+    ];
+    rowsK.forEach(function (r, i) {
+      var yy = ry + i * 17.4;
+      page.text(rx, yy + 9, r[0], { font: r[2] ? 'B' : 'R', size: 9.3, color: r[2] ? NAVY : INK });
+      page.text(rx + rw, yy + 9, r[1], { font: r[2] ? 'B' : 'R', size: 9.3, color: r[2] ? NAVY : INK, align: 'right' });
+      if (i < rowsK.length - 1) page.line(rx, yy + 14.4, rx + rw, yy + 14.4, { color: LINE, lw: 0.4 });
+    });
+    y = cardY + cardH + 28;
+
+    // Összetétel
+    var cats = Object.keys(CAT_LABELS).filter(function (k) { return res.byCategory[k] > 0; });
+    if (t.gross > 0 && cats.length) {
+      page.text(M, y, 'A beszámított vagyon összetétele', { font: 'B', size: 10.5, color: NAVY });
+      y += 12;
+      var bx = M;
+      cats.forEach(function (k, i) {
+        var w = CW * res.byCategory[k] / t.gross;
+        page.rect(bx, y, Math.max(w - (i < cats.length - 1 ? 1.5 : 0), 0.5), 9, { fill: CAT_COLORS[Object.keys(CAT_LABELS).indexOf(k)] });
+        bx += w;
+      });
+      y += 24;
+      cats.forEach(function (k, i) {
+        var col = i % 2, xx = M + col * (CW / 2 + 6), ww = CW / 2 - 14;
+        page.rect(xx, y - 7.5, 7, 7, { fill: CAT_COLORS[Object.keys(CAT_LABELS).indexOf(k)], radius: 1.5 });
+        page.text(xx + 13, y, CAT_LABELS[k], { size: 9.3, color: INK });
+        page.text(xx + ww, y, ft(res.byCategory[k]) + '  ·  ' + (res.byCategory[k] / t.gross * 100).toFixed(1).replace('.', ',') + '%', { size: 9.3, color: MUTED, align: 'right' });
+        if (col === 1 || i === cats.length - 1) y += 17;
+      });
+      y += 10;
+    }
+
+    // Figyelmeztetések az első oldalon (rövid)
+    var warn = res.warnings.slice();
+    if (t.unverified) warn.unshift(t.unverified + ' tétel ellenőrzése nincs jóváhagyva (hangból vagy szövegből kitöltve).');
+    if (warn.length) {
+      var wl = [];
+      warn.slice(0, 4).forEach(function (w) { wl = wl.concat(P.wrap(R, w, 8.8, CW - 34).map(function (l, i) { return [l, i === 0]; })); });
+      var wh = wl.length * 12 + 34 + (warn.length > 4 ? 12 : 0);
+      if (y + wh < 650) {
+        page.rect(M, y, CW, wh, { fill: WARN_BG, radius: 6 });
+        page.text(M + 14, y + 18, 'Figyelmeztetések', { font: 'B', size: 9.5, color: WARN });
+        var wy = y + 32;
+        wl.forEach(function (l) { if (l[1]) page.circle(M + 17, wy + 5.8, 1.5, { fill: WARN }); page.text(M + 24, wy + 8.8, l[0], { size: 8.8, color: INK }); wy += 12; });
+        if (warn.length > 4) page.text(M + 24, wy + 8.8, 'További tételek a „Választások és figyelmeztetések” részben.', { size: 8.5, color: MUTED });
+        y += wh + 14;
+      }
+    }
+
+    // Szakértői kártya az oldal alján
+    var ey = BOTTOM - 96;
+    P.wrap(R, 'Tájékoztató becslés, nem minősül adótanácsadásnak. A jogi és az adatvédelmi nyilatkozatot az utolsó oldalon találja.', 7.8, CW).forEach(function (ln, i) { page.text(M, ey - 22 + i * 10, ln, { size: 7.8, color: MUTED }); });
+    page.line(M, ey - 12, W - M, ey - 12, { color: LINE, lw: 0.6 });
+    var ex = M;
+    if (assets.portrait) {
+      page.circleImage('portrait', M + 34, ey + 40, 34);
+      page.circle(M + 34, ey + 40, 34, { stroke: LINE, lw: 0.8 });
+      ex = M + 84;
+    }
+    var ny = ey + 22;
+    if (!expert.name && !assets.portrait) { expert = Object.assign({}, expert, { name: 'XLNT BI', title: 'Könyvelés, adótanácsadás, vagyonadó-bevallás', lines: (expert.lines && expert.lines.length) ? expert.lines : [assets.siteLabel || 'xlntbi.hu'] }); }
+    if (expert.name) { page.text(ex, ny, expert.name, { font: 'B', size: 11.5, color: NAVY }); ny += 15; }
+    if (expert.title) { page.text(ex, ny, expert.title, { size: 9.2, color: MUTED }); ny += 14; }
+    (expert.lines || []).slice(0, 3).forEach(function (l) { page.text(ex, ny, l, { size: 9.2, color: INK }); ny += 13; });
+    var noteX = W - M - 200;
+    P.wrap(R, expert.note || 'A számítás az Ön által megadott adatokon alapul. Bevallás előtt ellenőriztesse szakértővel – szívesen segítünk.', 8.8, 200).forEach(function (ln, i) {
+      page.text(noteX, ey + 22 + i * 12, ln, { size: 8.8, color: MUTED });
+    });
+
+    /* ================= 2. oldaltól ================= */
+    newPage(false);
+
+    heading('Hogyan számoltunk?');
+    [
+      '1. Összeadtuk a vagyonelemek 2026. december 31-i (fordulónapi) értékét, mindegyiknél csak az Önt illető részt (például a házastársi közös vagyon felét).',
+      '2. Levontuk a fordulónapon fennálló, igazolt tartozásokat. Így kaptuk a nettó adóköteles vagyont.',
+      '3. A nettó vagyon első 1 milliárd forintja után nem kell adót fizetni; a fennmaradó rész az adóalap.',
+      '4. Az adóalap 1 százaléka (a 99 milliárd forint feletti részének 1,5 százaléka) a számított adó. Ebből levontuk a törvény szerinti adócsökkentéseket.',
+      '5. A fizetendő adót ezer forintra kerekítettük. A bevallás és a befizetés határideje 2027. augusztus 31.'
+    ].forEach(function (tx) { para(tx, { size: 9 }); y += 1; });
+    y += 4;
+    heading('Vagyonleltár', 'Fordulónap: 2026. december 31. A „Teljes érték” a vagyonelem egészének (cégnél: a részesedésnek) a számított értéke, a „Figyelembe vett” az Önnél beszámított rész.');
+    para('A „Hozzárendelés” oszlop mutatja, a vagyonelem mekkora része számít Önnél. Saját vagyonnál ez a tulajdoni hányad. Házastársi közös vagyonnál alapesetben a fele; a házastársak egyező nyilatkozattal a teljes értéket egyikükhöz is rendelhetik, vagy vagyonjogi szerződésük szerinti arányt alkalmazhatnak. Szülői felügyelet alatt álló kiskorú gyermek ajándékba kapott vagyonánál közös felügyeletkor a fele, egyedüli felügyeletkor a teljes érték számít a szülőnél. Törvényhely: 10. §.', { size: 8, color: MUTED });
+    y += 6;
+    var cols = [{ t: 'Vagyonelem', w: CW * 0.40 }, { t: 'Teljes érték', w: CW * 0.18, align: 'right' }, { t: 'Hozzárendelés', w: CW * 0.24 }, { t: 'Figyelembe vett', w: CW * 0.18, align: 'right' }];
+    Object.keys(CAT_LABELS).forEach(function (cat) {
+      var ls = res.lines.filter(function (l) { return l.cat === cat; });
+      if (!ls.length) return;
+      ensure(70);
+      page.text(M, y + 10, CAT_LABELS[cat], { font: 'B', size: 10.5, color: INK });
+      y += 18;
+      var rows = ls.map(function (l) {
+        var name = l.label || KIND[l.kind] || CAT_LABELS[cat];
+        var sub = [(l.kind && KIND[l.kind] && l.label ? KIND[l.kind] + ' · ' : '') + (cat === 'financial' ? '' : '') + (l.note || ''), '', '', ''];
+        if (!l.verified) sub[0] = (sub[0] ? sub[0] + ' · ' : '') + 'ellenőrzésre vár';
+        return { cells: [name, ft(l.total), l.allocText, l.included ? ft(l.counted) : '—'], sub: sub, muted: !l.included };
+      });
+      rows.push({ cells: ['Összesen', '', '', ft(res.byCategory[cat])], bold: true, shade: true });
+      table(cols, rows);
+    });
+    if (!res.lines.length) para('Nincs megadott vagyonelem.', { color: MUTED });
+
+    if (res.companies.length) {
+      heading('Társasági részesedések értékelése', 'Levezetés a vagyonadóról szóló törvény 15. §-a és 1. melléklete szerint. Az egyes lépések alatt kisebb betűvel a magyarázat olvasható.');
+      res.companies.forEach(function (c) {
+        ensure(80);
+        para(c.label, { font: 'B', size: 10.5 });
+        y += 2;
+        var rows = c.steps.map(function (s, i) {
+          var last = i === c.steps.length - 1;
+          return { cells: [s[0], ft(s[1])], sub: s[2] ? [s[2], ''] : null, bold: last, shade: last };
+        });
+        rows.push({ cells: ['Önnél figyelembe vett érték (' + c.allocText + ')', ft(c.counted)], sub: [c.counted !== c.value ? 'A részesedés számított értékéből az Önt illető rész (lásd a „Hozzárendelés” magyarázatát).' : 'A részesedés teljes számított értéke Önnél számít.', ''], bold: true });
+        table([{ t: 'Számítási lépés', w: CW * 0.74 }, { t: 'Összeg', w: CW * 0.26, align: 'right' }], rows);
+      });
+    }
+
+    heading('Tartozások', 'Csak a 9. § (1) szerinti, a fordulónapon fennálló és igazolt tartozás vonható le.');
+    if (res.debts.length) {
+      var drows = res.debts.map(function (d) {
+        return { cells: [d.label, ft(d.total), d.allocText, ft(d.counted)], sub: [d.note + (d.verified ? '' : ' · ellenőrzésre vár'), '', '', ''] };
+      });
+      drows.push({ cells: ['Összesen', '', '', ft(t.debts)], bold: true, shade: true });
+      table([{ t: 'Tartozás', w: CW * 0.40 }, { t: 'Összeg', w: CW * 0.18, align: 'right' }, { t: 'Hozzárendelés', w: CW * 0.24 }, { t: 'Levonva', w: CW * 0.18, align: 'right' }], drows);
+    } else { para('Nincs megadott levonható tartozás.', { color: MUTED }); y += 6; }
+
+    heading('Az adó kiszámítása');
+    var X = function (txt) { return [txt, '']; };
+    var crow = [
+      { cells: ['Adóköteles vagyon összesen', ft(t.gross)], sub: X('A vagyonleltárban „Figyelembe vett” összegek együtt.') },
+      { cells: ['− Levonható tartozások', '−' + ft(t.debts)], sub: X('A fordulónapon fennálló, okirattal igazolt tartozások Önt illető része. Törvényhely: 9. § (1) bekezdés.') },
+      { cells: ['Nettó adóköteles vagyon', ft(t.net)], bold: true, sub: X('A vagyon és a tartozások különbözete.') },
+      { cells: ['− Adóalapba nem tartozó rész (1 milliárd forint)', '−' + ft(t.freePart)], sub: X('A nettó vagyon első 1 milliárd forintja után nem kell adót fizetni. Törvényhely: 9. §.') },
+      { cells: ['Adóalap', ft(t.base)], bold: true, sub: X('Az 1 milliárd forint feletti nettó vagyon: ez után kell az adót kiszámítani.') },
+      { cells: ['1% az adóalap 99 milliárd forintig terjedő részére', ft(t.tax1)], sub: X('Törvényhely: 12. § (1) bekezdés.') },
+      { cells: ['1,5% az adóalap 99 milliárd forint feletti részére', ft(t.tax2)], sub: X('Csak a 100 milliárd forintot meghaladó nettó vagyonnál van ilyen rész.') },
+      { cells: ['Számított adó', ft(t.computed)], bold: true, sub: X('A két sáv adójának összege.') }
+    ];
+    var REDX = [[/díj/, 'A kötelező szakértői értékelés megfizetett díjának fele, legfeljebb 2 millió forint vonható le az adóból.'], [/helyi adó/, 'A beszámított ingatlanok után 2026-ban megfizetett, vissza nem járó helyi adó levonható az adóból.'], [/gépjárműadó/, 'A beszámított járművek után megfizetett gépjárműadó levonható az adóból.'], [/egyeztetés/, 'A NAV-tól kért értékelési módszer-egyeztetés 100 000 forintos díja levonható.']];
+    res.reductions.forEach(function (r) {
+      var ex = (REDX.find(function (x) { return x[0].test(r.label); }) || [0, ''])[1];
+      if (r.applied < r.claimed) ex += ' Az adócsökkentés legfeljebb a számított adó összegéig érvényesíthető (igényelt: ' + ft(r.claimed) + ').';
+      crow.push({ cells: ['− ' + r.label, '−' + ft(r.applied)], sub: X(ex.trim()) });
+    });
+    crow.push({ cells: ['Fizetendő adó kerekítés előtt', ft(t.payable)], sub: X('A számított adó, csökkentve az adócsökkentésekkel; nem lehet negatív.') });
+    crow.push({ cells: ['Fizetendő adó, ezer forintra kerekítve', ft(t.payableRounded)], bold: true, shade: true, sub: X('Ezt az összeget kell bevallani és megfizetni 2027. augusztus 31-ig. Törvényhely: 29. § (7) bekezdés.') });
+    table([{ t: 'Lépés', w: CW * 0.74 }, { t: 'Összeg', w: CW * 0.26, align: 'right' }], crow);
+
+    var choices = res.choices.slice(), warnAll = warn;
+    if (choices.length || warnAll.length) {
+      heading('Választások és figyelmeztetések');
+      if (choices.length) { page.text(M, y + 9, 'Rögzített választások', { font: 'B', size: 9.8, color: INK }); y += 16; bullets(choices); y += 4; }
+      if (warnAll.length) { ensure(30); page.text(M, y + 9, 'Figyelmeztetések', { font: 'B', size: 9.8, color: WARN }); y += 16; bullets(warnAll, { color: WARN }); }
+    }
+
+    heading('Szükséges iratok', 'Ezeket őrizze meg az adó megállapításához való jog elévüléséig [29. § (9)–(10)].');
+    bullets(E.documentChecklist(state, res), { check: true });
+
+    heading('Fontos tudnivalók');
+    para('Ez a dokumentum tájékoztató becslés a vagyonadóról szóló 2026. évi LXXV. törvény alapján, az Ön által megadott adatokból. Nem minősül adótanácsadásnak, szakértői értékelésnek vagy hatósági döntésnek. Az értékelési módszereket (például ingatlannál az ügyleti érték, az indexálás vagy a NAV-modell sorrendjét) a törvény kötelező sorrendje szerint kell alkalmazni; a kalkulátor a megadott értékekkel számol.', { size: 9 });
+    y += 4;
+    para('A kalkulátor nem kezeli a külföldi illetőségű adóalanyokat, a nemzetközi egyezményeket, a vagyonkezelési adóalanyokat és a kapcsolt vagyonkezelési számítást. A vagyonadó-törvény 4. §-a szerint a törvény értékelési vagy adóalap-megállapítási szabályainak megkerülésére irányuló ügylet a törvény céljával ellentétes.', { size: 9 });
+    y += 4;
+    var LG = assets.legal || {};
+    heading('Jogi nyilatkozat');
+    String(LG.legalText || '').split(/\n+/).filter(Boolean).forEach(function (tx) { para(tx, { size: 8.3 }); y += 3; });
+    heading('Adatvédelmi nyilatkozat');
+    String(LG.privacyText || '').split(/\n+/).filter(Boolean).forEach(function (tx) { para(tx, { size: 8.3 }); y += 3; });
+    para('A megadott adatokat ez a PDF mellékletként tartalmazza (vagyonado-adatok.json), így a kalkulátorba később visszatölthetők. A PDF megőrzéséről és továbbításáról Ön dönt.' + (LG.privacyUrl ? ' Adatkezelési tájékoztató: ' + LG.privacyUrl : ''), { size: 8.3, color: MUTED });
+
+    // JSON-melléklet
+    var payload = JSON.stringify({ fcva: 1, app: 'xlnt-wealth-tax', version: assets.version || '1.4.0', generated: today.toISOString(), state: state });
+    doc.attach('vagyonado-adatok.json', payload, 'application/json', 'A kalkulátorba visszatölthető adatok');
+
+    // Lábléc minden oldalra
+    var n = doc.pages.length;
+    doc.pages.forEach(function (p, i) {
+      p.line(M, H - 44, W - M, H - 44, { color: LINE, lw: 0.6 });
+      p.text(M, H - 30, 'XLNT BI · Optimálisan, törvényesen · ' + (assets.siteLabel || 'xlntbi.hu'), { size: 8, color: MUTED });
+      p.link(M, H - 40, 220, 14, assets.siteUrl || 'https://xlntbi.hu/');
+      p.text(W - M, H - 30, (i + 1) + ' / ' + n, { size: 8, color: MUTED, align: 'right' });
+    });
+
+    return doc.build();
+  }
+
+  // Visszatöltés: a PDF-ben tömörítetlenül tárolt JSON kinyerése
+  function extractState(bytes) {
+    var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    var s = new TextDecoder('latin1').decode(u8);
+    var i = s.indexOf('{"fcva":1');
+    if (i < 0) return null;
+    var j = s.indexOf('\nendstream', i);
+    if (j < 0) return null;
+    var raw = new TextDecoder('utf-8').decode(u8.subarray(i, j));
+    try { var o = JSON.parse(raw); return o && o.state ? o : null; } catch (e) { return null; }
+  }
+
+  return { build: build, extractState: extractState };
+});

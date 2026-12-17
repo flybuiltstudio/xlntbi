@@ -15,6 +15,8 @@ import * as kata2027 from "./kata-atalanyado-osszehasonlito";
 import { adomatrixHu2027, adomatrixEn2027 } from "./adomatrix";
 import { netSalaryHu2027, netSalaryEn2027 } from "./netto-ber";
 
+import { wealthTaxHu2026, wealthTaxEn2026 } from "./vagyonado";
+
 type Version = { html: string; script: string; mount?: (host: HTMLElement) => () => void };
 
 /**
@@ -23,6 +25,8 @@ type Version = { html: string; script: string; mount?: (host: HTMLElement) => ()
  * version keeps running (and its year stays in titles and texts).
  */
 export const YEARLY_CALCULATORS = {
+  vagyonado: { 2026: wealthTaxHu2026 },
+  "wealth-tax": { 2026: wealthTaxEn2026 },
   adomatrix: { 2027: adomatrixHu2027 },
   "tax-matrix": { 2027: adomatrixEn2027 },
   "netto-ber": { 2027: netSalaryHu2027 },

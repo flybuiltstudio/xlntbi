@@ -1,0 +1,426 @@
+/*!
+ * XLNT BI Vagyonadó-kalkulátor – számítómotor
+ * Alap: a vagyonadóról szóló 2026. évi LXXV. törvény (Vagyontv.)
+ * Tiszta függvények, DOM nélkül. Böngészőben: window.FCVA.engine, Node-ban: module.exports.
+ * Minden összeg forintban (Number).
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) { module.exports = api; }
+  root.FCVA = root.FCVA || {};
+  root.FCVA.engine = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var C = {
+    YEAR: 2026,
+    CUTOFF: '2026. december 31.',
+    DEADLINE: '2027. augusztus 31.',
+    FREE_PART: 1e9,              // 9. § – adóalapba nem tartozó rész
+    BAND1_LIMIT: 99e9,           // 12. § (1) – 1% sáv felső határa (adóalap)
+    RATE1: 0.01,
+    RATE2: 0.015,
+    CAP_RATE: 0.15,              // 1. melléklet – tőkésítési ráta
+    SIMPLE_EQUITY_LIMIT: 100e6,  // 15. § (9)
+    HIDDEN_RESERVE_LIMIT: 500e6, // 1. melléklet 4. pont
+    ART_LIMIT: 3e6,              // 9. § (3) a)
+    VEHICLE_LIMIT: 10e6,         // 9. § (3) b)
+    FEE_SHARE: 0.5,              // 12. § (2) a)
+    FEE_CAP: 2e6,
+    METHOD_FEE: 100000           // 33. § (5)
+  };
+
+  function num(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var s = String(v).replace(/\s| /g, '').replace(',', '.');
+    var n = Number(s);
+    return isFinite(n) ? n : 0;
+  }
+  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+  function pct(v) { return clamp01(num(String(v === undefined || v === null ? '' : v).replace('%', '')) / 100); }
+  function pos(v) { return Math.max(0, num(v)); }
+  function pnum(v) { return num(String(v === undefined || v === null ? '' : v).replace('%', '')); }
+
+  /* ---------- Hozzárendelés (10. §) ---------- */
+  // Visszaad: { factor, text, warnings[] }
+  function allocation(o) {
+    o = o || {};
+    var share = o.share === undefined || o.share === '' ? 1 : pct(o.share);
+    var w = [];
+    var type = o.ownerType || 'sajat';
+    var f = share, text;
+    var shareTxt = share < 1 ? fmtPct(share * 100) + ' tulajdoni hányad' : '';
+    if (type === 'kozos') {
+      var mode = o.kozosMode || 'fele';
+      var reg = o.registeredTo || 'nincs';
+      var m = 0.5;
+      if (mode === 'szerzodes') {
+        m = (o.kozosPct === '' || o.kozosPct === undefined || o.kozosPct === null) ? 0.5 : pct(o.kozosPct);
+        text = 'házastársi közös vagyon, vagyonjogi szerződés szerint ' + fmtPct(m * 100);
+      } else if (mode === 'teljes') {
+        if (reg !== 'en') { w.push('A teljes beszámítás csak az Ön nevén nyilvántartott közös vagyonelemnél választható [10. § (2) b)]. Felezéssel számoltunk.'); m = 0.5; text = 'házastársi közös vagyon, felezve'; }
+        else { m = 1; text = 'házastársi közös vagyon, teljes érték Önnél (egyező házastársi nyilatkozat kell)'; }
+      } else if (mode === 'nulla') {
+        if (reg !== 'hazastars') { w.push('A közös vagyonelem csak akkor hagyható ki Önnél, ha a házastársa nevén van nyilvántartva, és ő a teljes beszámítást választja. Felezéssel számoltunk.'); m = 0.5; text = 'házastársi közös vagyon, felezve'; }
+        else { m = 0; text = 'házastársi közös vagyon, teljes érték a házastársnál'; }
+      } else {
+        text = 'házastársi közös vagyon, felezve';
+      }
+      f = share * m;
+    } else if (type === 'gyermek') {
+      var g = o.custody === 'egyedul' ? 1 : 0.5;
+      f = share * g;
+      text = 'kiskorú gyermek vagyona, ' + (g === 1 ? 'teljes érték (egyedüli szülői felügyelet)' : 'fele (közös szülői felügyelet)') + ' [10. § (5)]';
+    } else {
+      text = 'saját vagyon';
+    }
+    if (shareTxt) text = shareTxt + ', ' + text;
+    return { factor: f, text: text, warnings: w };
+  }
+
+  /* ---------- Társasági részesedés (15. §, 1. melléklet) ---------- */
+  function minorityRate(combinedPct) {
+    if (combinedPct < 33) return 0.30;
+    if (combinedPct < 50) return 0.25;
+    return 0;
+  }
+
+  function annualize(profit, days) {
+    var d = num(days) || 365;
+    return num(profit) * 365 / d;
+  }
+
+  function valueCompany(c) {
+    var steps = [], warnings = [], choices = [];
+    var share = pct(c.sharePct);
+    var label = c.label || 'Társasági részesedés';
+    var method = c.method || 'altalanos';
+    var value = 0;
+
+    if (c.listed) {
+      value = pos(c.marketValue);
+      steps.push(['Tőzsdei részesedés piaci értéke', value, 'Tőzsdén jegyzett részvénynél a fordulónapi záróárfolyam, illetve a forgalommal súlyozott átlagár alapján számított érték. Törvényhely: 15. § (2) bekezdés.']);
+      return { value: value, steps: steps, warnings: warnings, choices: choices, method: 'tozsdei' };
+    }
+    if (method === 'ertekeles') {
+      value = pos(c.directValue);
+      steps.push(['A részesedés értéke cégértékelés vagy ügyleti ár alapján', value, 'Független cégértékelő által megállapított érték, vagy egy éven belüli, egymástól független felek közötti, legalább 10 százalékos részesedés-átruházás ára. Törvényhely: 15. § (4) bekezdés, 1. melléklet 5. pont e) alpont.']);
+      return { value: value, steps: steps, warnings: warnings, choices: choices, method: method };
+    }
+
+    var stRaw = num(c.equity);
+    steps.push(['Saját tőke az utolsó lezárt beszámolóban', stRaw, 'A cég mérlegében szereplő saját tőke a bevallás elkészítésekor rendelkezésre álló legutolsó lezárt üzleti évi beszámolóból.']);
+
+    // 15. § (9) – legfeljebb 100 millió forint saját tőke: választható egyszerűsítés
+    var simpleEligible = stRaw <= C.SIMPLE_EQUITY_LIMIT;
+    if (c.simplified100 && !simpleEligible) {
+      warnings.push(label + ': a 100 millió forintos egyszerűsítés nem választható, mert a beszámoló szerinti saját tőke meghaladja a 100 millió forint-ot.');
+    }
+    if (c.simplified100 && simpleEligible) {
+      var st0 = Math.max(0, stRaw);
+      value = st0 * share;
+      steps.push(['Választott egyszerűsítés: saját tőke × tulajdoni hányad', value, 'Legfeljebb 100 millió forint saját tőkénél választható: a részesedés értéke a saját tőkének az Ön tulajdoni hányadára jutó része, hozamérték és kisebbségi csökkentés nélkül. Törvényhely: 15. § (9) bekezdés.']);
+      choices.push(label + ': a 15. § (9) szerinti, saját tőkén alapuló értékelést választotta (hozamérték és kisebbségi csökkentés nélkül).');
+      return { value: value, steps: steps, warnings: warnings, choices: choices, method: 'egyszerusitett' };
+    }
+
+    var st = Math.max(0, stRaw);
+    if (stRaw < 0) steps.push(['Negatív saját tőke helyett nulla', 0, 'Negatív saját tőkével a törvény nem számol, helyette nullát kell figyelembe venni. Törvényhely: 1. melléklet 5. pont a) alpont.']);
+
+    var hr = num(c.hiddenReserve);
+    if (stRaw > C.HIDDEN_RESERVE_LIMIT) {
+      if (!hr && !c.hiddenReserveZeroConfirmed) warnings.push(label + ': 500 millió forint feletti saját tőkénél a rejtett tartalékkal korrigálni kell [1. melléklet 4. a)]. Adja meg az összegét (ha nulla, jelölje).');
+      st += Math.max(0, hr);
+      steps.push(['+ Rejtett tartalék', Math.max(0, hr), 'A cég eszközeinek könyv szerinti és piaci értéke közötti különbség (például egy felértékelődött ingatlan), csökkentve az ezután fizetendő adóval. 500 millió forint feletti saját tőkénél kötelező figyelembe venni. Törvényhely: 1. melléklet 4. pont a) alpont.']);
+    } else if (c.includeHiddenReserve && hr > 0) {
+      st += hr;
+      steps.push(['+ Rejtett tartalék (önkéntesen figyelembe véve)', hr, 'A cég eszközeinek könyv szerinti és piaci értéke közötti különbség. 500 millió forint saját tőkéig nem kötelező, Ön mégis figyelembe vette.']);
+    } else if (hr > 0) {
+      choices.push(label + ': a legfeljebb 500 millió forint saját tőke miatt a rejtett tartalék korrekcióját elhagyta [1. melléklet 4. b)].');
+    }
+
+    var div = num(c.dividendAfter);
+    if (div > 0) {
+      st = Math.max(0, st - div);
+      steps.push(['− A beszámoló fordulónapja után jóváhagyott osztalék', -div, 'Az osztalék a jóváhagyás után már nem a cég vagyona, ezért a saját tőkéből levonjuk. Törvényhely: 1. melléklet 4. pont e) alpont.']);
+    }
+    steps.push(['Figyelembe vett saját tőke', st, 'A beszámoló szerinti saját tőke a fenti korrekciókkal.']);
+
+    if (method === 'holding') {
+      value = st * share;
+      steps.push(['Holdingtársaság: saját tőke × tulajdoni hányad', value, 'Összevont (konszolidált) beszámolót nem készítő holdingtársaságnál a korrigált saját tőkének az Ön tulajdoni hányadára jutó része. Törvényhely: 1. melléklet 2. pont.']);
+    } else {
+      var years = (c.years || []).filter(function (y) { return y && (y.profit !== '' && y.profit !== undefined && y.profit !== null); });
+      var H = 0, avg = 0;
+      if (method === 'fiatal' && c.youngZeroYield) {
+        H = 0;
+        steps.push(['Hozamérték: nulla', 0, 'Jogelőd nélkül alapított társaság első három üzleti évében a hozamérték nullának vehető. Törvényhely: 1. melléklet 3. pont.']);
+        choices.push(label + ': a fiatal társaságra vonatkozó nulla hozamértéket választotta [1. melléklet 3.].');
+      } else {
+        if (!years.length) warnings.push(label + ': nincs megadva lezárt üzleti évi adózott eredmény, a hozamérték 0.');
+        var sum = 0;
+        years.forEach(function (y, i) {
+          var a = annualize(y.profit, y.days);
+          sum += a;
+          var d = num(y.days) || 365;
+          steps.push([(i + 1) + '. lezárt üzleti év adózott eredménye' + (d !== 365 ? ' (' + d + ' napos év, teljes évre átszámítva)' : ''), Math.round(a), d !== 365 ? 'A 365 naptól eltérő hosszúságú üzleti év eredményét teljes évre arányosítottuk: eredmény × 365 ÷ ' + d + '.' : '']);
+        });
+        avg = years.length ? sum / years.length : 0;
+        H = Math.max(0, avg) / C.CAP_RATE;
+        steps.push(['Átlagos adózott eredmény', Math.round(avg), 'Az utolsó legfeljebb három lezárt üzleti év adózott eredményének számtani átlaga.']);
+        steps.push(['Hozamérték = átlagos adózott eredmény ÷ 15%', Math.round(H), 'A hozamérték azt fejezi ki, mennyit ér a cég a nyereségtermelő képessége alapján: az átlagos éves adózott eredményt elosztjuk 0,15-tel (ez körülbelül 6,67-szeres szorzó). Ha az átlag negatív, a hozamérték nulla.']);
+      }
+      value = (st + 2 * H) / 3 * share;
+      steps.push(['Részesedés értéke = (saját tőke + 2 × hozamérték) ÷ 3 × ' + fmtPct(share * 100), Math.round(value), 'A törvény a saját tőkét egyszeres, a hozamértéket kétszeres súllyal veszi figyelembe; ennek a súlyozott átlagnak az Ön tulajdoni hányadára jutó része a részesedés értéke. Törvényhely: 1. melléklet 1. pont.']);
+    }
+
+    var combined = pnum(c.sharePct) + pnum(c.relativesPct);
+    var mr = minorityRate(combined);
+    if (mr > 0 && c.applyMinority !== false) {
+      var red = value * mr;
+      value -= red;
+      steps.push(['− Kisebbségi csökkentés ' + fmtPct(mr * 100) + ' (Ön és közeli hozzátartozói együtt: ' + fmtPct(combined) + ')', -Math.round(red), 'Ha Ön a közeli hozzátartozóival együtt sem rendelkezik legalább 50 százalékos részesedéssel, nem irányítja a céget, ezért a részesedés kevésbé értékes: a törvény 33 százalék alatt 30 százalékkal, 33 és 50 százalék között 25 százalékkal csökkenti az értékét. Törvényhely: 1. melléklet 5. pont d) alpont.']);
+    }
+    steps.push(['Részesedés számított értéke', Math.round(value), '']);
+    return { value: value, steps: steps, warnings: warnings, choices: choices, method: method };
+  }
+
+  /* ---------- Ingóságok (9. § (3)) ---------- */
+  function movableIncluded(m) {
+    var v = pos(m.value);
+    var personal = m.personalUse !== false;
+    if (!personal) return { included: true, reason: 'nem személyes használatú, teljes érték [9. § (4)]' };
+    if (m.kind === 'jarmu') {
+      return v > C.VEHICLE_LIMIT
+        ? { included: true, reason: '10 millió forint feletti jármű, teljes érték [9. § (3) b)]' }
+        : { included: false, reason: 'legfeljebb 10 millió forintos, személyes használatú jármű – nem számít bele [9. § (3) b)]' };
+    }
+    if (m.kind === 'mutargy' || m.kind === 'ekszer' || m.kind === 'gyujtemeny') {
+      return v > C.ART_LIMIT
+        ? { included: true, reason: '3 millió forint feletti tétel, teljes érték [9. § (3) a)]' }
+        : { included: false, reason: 'legfeljebb 3 millió forintos, személyes használatú tétel – nem számít bele [9. § (3) a)]' };
+    }
+    return { included: false, reason: 'személyes használati / berendezési tárgy – nem számít bele [9. § (3)]' };
+  }
+
+  /* ---------- Fő számítás ---------- */
+  var CATS = ['realEstate', 'companies', 'financial', 'movables', 'other'];
+
+  function calculate(state) {
+    state = state || {};
+    var items = state.items || {};
+    var res = {
+      lines: [],            // minden vagyonelem
+      companies: [],        // cégértékelési levezetések
+      debts: [],
+      reductions: [],
+      warnings: [],
+      choices: [],
+      byCategory: {},
+      totals: {}
+    };
+    var subj = state.subject || {};
+    if (subj.residency === 'kulfoldi') {
+      res.warnings.push('Külföldi illetőségű adóalanynál csak a 7. § (2) szerinti magyarországi vagyon adóköteles, egyezmény is módosíthatja. Ezt az esetet a kalkulátor nem kezeli: forduljon szakértőhöz.');
+    }
+
+    var gross = 0;
+    CATS.forEach(function (cat) { res.byCategory[cat] = 0; });
+    var allItems = [].concat.apply([], CATS.map(function (c) { return items[c] || []; })).concat(state.debts || []);
+    if (subj.married === false && allItems.some(function (x) { return x && x.ownerType === 'kozos'; }))
+      res.warnings.push('Van házastársi közös vagyonként jelölt tétel, de a „Házas vagyok” nincs bejelölve. Ellenőrizze a tételek tulajdoni jellegét.');
+    if (subj.hasMinorChild === false && allItems.some(function (x) { return x && x.ownerType === 'gyermek'; }))
+      res.warnings.push('Van kiskorú gyermek vagyonaként jelölt tétel, de ez a lehetőség az adóalanynál nincs bejelölve. Ellenőrizze a tételek tulajdoni jellegét.');
+
+    function addLine(cat, it, total, alloc, included, note, extra) {
+      var counted = included ? total * alloc.factor : 0;
+      gross += counted;
+      res.byCategory[cat] += counted;
+      alloc.warnings.forEach(function (w) { res.warnings.push((it.label || 'Vagyonelem') + ': ' + w); });
+      var line = Object.assign({ cat: cat, id: it.id, label: it.label || '', kind: it.kind || '', total: total, factor: alloc.factor, allocText: alloc.text, included: included, counted: counted, note: note || '', verified: it.verified !== false }, extra || {});
+      res.lines.push(line);
+      if (alloc.factor === 1 && it.ownerType === 'kozos' && it.kozosMode === 'teljes') {
+        res.choices.push((it.label || 'Közös vagyonelem') + ': teljes beszámítás Önnél – mindkét házastárs egyező nyilatkozata szükséges a NAV űrlapján, a bevallási határidőig [10. § (2)–(3)].');
+      }
+      if (alloc.factor === 0 && it.ownerType === 'kozos' && it.kozosMode === 'nulla') {
+        res.choices.push((it.label || 'Közös vagyonelem') + ': teljes beszámítás a házastársnál – egyező nyilatkozat szükséges [10. § (2)–(3)].');
+      }
+      return line;
+    }
+
+    (items.realEstate || []).forEach(function (it) {
+      var a = allocation(it);
+      addLine('realEstate', it, pos(it.value), a, true, methodText(it.valueMethod), { localTaxPaid: pos(it.localTaxPaid) });
+    });
+
+    (items.companies || []).forEach(function (it) {
+      var v = valueCompany(it);
+      var a = allocation(Object.assign({}, it, { share: 100 }));
+      v.warnings.forEach(function (w) { res.warnings.push(w); });
+      v.choices.forEach(function (w) { res.choices.push(w); });
+      var line = addLine('companies', it, v.value, a, true, companyMethodText(v.method, it), {});
+      res.companies.push({ id: it.id, label: it.label || 'Társasági részesedés', steps: v.steps, value: v.value, counted: line.counted, allocText: a.text });
+    });
+
+    (items.financial || []).forEach(function (it) {
+      var a = allocation(it);
+      addLine('financial', it, pos(it.value), a, true, financialText(it.kind), {});
+    });
+
+    (items.movables || []).forEach(function (it) {
+      var a = allocation(it);
+      var inc = movableIncluded(it);
+      addLine('movables', it, pos(it.value), a, inc.included, inc.reason, { vehicleTaxPaid: pos(it.vehicleTaxPaid) });
+    });
+
+    (items.other || []).forEach(function (it) {
+      var a = allocation(it);
+      addLine('other', it, pos(it.value), a, true, otherText(it.kind), {});
+    });
+
+    // Tartozások (9. § (1))
+    var debtTotal = 0;
+    (state.debts || []).forEach(function (d) {
+      var a = allocation(d);
+      var amt = pos(d.amount) * a.factor;
+      debtTotal += amt;
+      a.warnings.forEach(function (w) { res.warnings.push((d.label || 'Tartozás') + ': ' + w); });
+      res.debts.push({ id: d.id, label: d.label || 'Tartozás', kind: d.kind || 'b', total: pos(d.amount), factor: a.factor, allocText: a.text, counted: amt, note: debtText(d.kind), verified: d.verified !== false });
+    });
+
+    var net = gross - debtTotal;
+    var base = Math.max(0, net - C.FREE_PART);
+    var t1 = Math.min(base, C.BAND1_LIMIT) * C.RATE1;
+    var t2 = Math.max(0, base - C.BAND1_LIMIT) * C.RATE2;
+    var computed = t1 + t2;
+
+    // Adócsökkentések (12. § (2), 33. § (5))
+    var red = state.reductions || {};
+    var wanted = [];
+    var feePaid = pos(red.valuationFeePaid);
+    if (feePaid > 0) wanted.push(['Kötelező értékelés díjának 50%-a, legfeljebb 2 millió forint [12. § (2) a)]', Math.min(feePaid * C.FEE_SHARE, C.FEE_CAP)]);
+    var lt = 0, vt = 0;
+    res.lines.forEach(function (l) {
+      if (!l.included || l.counted <= 0) return;
+      if (l.localTaxPaid) lt += l.localTaxPaid;
+      if (l.vehicleTaxPaid) vt += l.vehicleTaxPaid;
+    });
+    res.lines.forEach(function (l) {
+      if (!l.included && l.vehicleTaxPaid) res.warnings.push((l.label || 'Jármű') + ': a vagyonadóba nem számító jármű gépjárműadója nem vonható le [12. § (2) b)].');
+    });
+    if (lt > 0) wanted.push(['Beszámított ingatlan után megfizetett helyi adó (építmény-, telek-, kommunális adó) [12. § (2) ba)]', lt]);
+    if (vt > 0) wanted.push(['Beszámított jármű után megfizetett gépjárműadó [12. § (2) bb)]', vt]);
+    if (red.methodFee) wanted.push(['Értékelési módszer egyeztetésének díja [33. § (5)]', C.METHOD_FEE]);
+    var left = computed, redTotal = 0;
+    wanted.forEach(function (w) {
+      var use = Math.min(w[1], left);
+      left -= use; redTotal += use;
+      res.reductions.push({ label: w[0], claimed: w[1], applied: use });
+    });
+
+    var payable = Math.max(0, computed - redTotal);
+    var rounded = Math.round(payable / 1000) * 1000;
+
+    if (payable > 0 && rounded === 0) res.warnings.push('A fizetendő adó pozitív, de ezer forintra kerekítve nulla. A bevallási kötelezettséget külön vizsgálni kell [29. § (1), (7)].');
+
+    var unverified = res.lines.filter(function (l) { return !l.verified; }).length + res.debts.filter(function (d) { return !d.verified; }).length;
+
+    res.totals = {
+      gross: gross,
+      debts: debtTotal,
+      net: net,
+      freePart: Math.min(Math.max(net, 0), C.FREE_PART),
+      base: base,
+      tax1: t1,
+      tax2: t2,
+      computed: computed,
+      reductions: redTotal,
+      payable: payable,
+      payableRounded: rounded,
+      filingRequired: rounded > 0,
+      unverified: unverified
+    };
+    return res;
+  }
+
+  /* ---------- Szövegek ---------- */
+  function methodText(m) {
+    return ({
+      ugyleti: 'ügyleti érték (12 hónapon belüli szerzés) [19. §]',
+      indexalt: 'indexált ügyleti érték [19. §, 21. §]',
+      nav_modell: 'NAV tömeges értékelési modell [21. §]',
+      ksh: 'KSH-átlagár (termőföld) [21. §]',
+      hirdetes: 'hirdetési árakon alapuló érték [21. §]',
+      szakertoi: 'független szakértői forgalmi érték [21. § (7)]',
+      kulfoldi: 'külföldi ingatlan értéke [23. §]'
+    })[m] || 'értékelési mód megadva a felhasználó által';
+  }
+  function companyMethodText(m, c) {
+    return ({
+      tozsdei: 'tőzsdei részesedés',
+      ertekeles: 'cégértékelés / ügyleti ár',
+      egyszerusitett: 'saját tőke alapú egyszerűsítés [15. § (9)]',
+      holding: 'holding – korrigált saját tőke [1. melléklet 2.]',
+      fiatal: 'fiatal társaság [1. melléklet 3.]',
+      altalanos: 'általános képlet: (saját tőke + 2 × hozamérték) ÷ 3 [1. melléklet 1. pont]'
+    })[m] + (c && pnum(c.sharePct) ? ', ' + fmtPct(pnum(c.sharePct)) + ' részesedés' : '');
+  }
+  var FIN = {
+    bank: 'bankszámla, betét', keszpenz: 'készpénz', allampapir: 'állampapír, kötvény (20 kereskedési napos átlag) [25. §]',
+    ertekpapir: 'részvény, egyéb értékpapír [25. §]', befalap: 'befektetési jegy (nettó eszközérték) [25. § (4)]',
+    tbsz: 'tartós befektetési számla', kripto: 'kriptoeszköz (fordulónapi záróárfolyam) [25. § (12)]',
+    nemesfem: 'befektetési nemesfém, drágakő [25. § (13)]', kovetel: 'követelés, kölcsön, tagi kölcsön (tőkeösszeg) [25. § (6)]',
+    biztositas: 'biztosítás (visszavásárlási érték) [25. § (8)–(11)]', egyeb: 'egyéb pénzügyi vagyon'
+  };
+  function financialText(k) { return FIN[k] || FIN.egyeb; }
+  function otherText(k) {
+    return ({ ev: 'egyéni vállalkozói nettó vagyon [16. §]', jog: 'vagyoni értékű jog (haszonélvezet, használati jog) [26. §]', opcio: 'opciós és hasonló jog [27. §]', szovetkezet: 'tagsági jog nem gazdasági társaságban [17. §]' })[k] || 'egyéb vagyon';
+  }
+  function debtText(k) {
+    return ({ a: 'jogszabályon, jogerős bírósági / végleges hatósági döntésen alapuló [9. § (1) a)]', b: 'hitel- vagy kölcsönszerződés (köz- vagy teljes bizonyító erejű magánokirat) [9. § (1) b)]', c: 'részletvétel fennmaradó vételára [9. § (1) c)]' })[k] || '';
+  }
+
+  /* ---------- Iratlista ---------- */
+  function documentChecklist(state, res) {
+    var it = state.items || {};
+    var out = [];
+    if ((it.realEstate || []).length) {
+      out.push('Tulajdoni lapok a 2026. december 31-i állapotról, minden ingatlanra.');
+      out.push('Szerzési okiratok (adásvételi, ajándékozási szerződés, hagyatékátadó végzés) és az alkalmazott értékelési adat forrása.');
+      if ((it.realEstate || []).some(function (r) { return r.valueMethod === 'szakertoi'; })) out.push('Független szakértői értékbecslés, a díjáról szóló számla és a fizetési bizonylat.');
+      if ((it.realEstate || []).some(function (r) { return num(r.localTaxPaid) > 0; })) out.push('Helyi adó határozatok és a 2026. évi befizetések igazolása.');
+    }
+    if ((it.companies || []).length) {
+      out.push('A társaságok utolsó lezárt, elfogadott beszámolói (mérleg, eredménykimutatás, kiegészítő melléklet) – az e-beszámoló portálról.');
+      out.push('Tagjegyzék, létesítő okirat a fordulónapi tulajdoni hányadhoz; a közeli hozzátartozók hányadának igazolása.');
+      if ((it.companies || []).some(function (c) { return num(c.equity) > 500e6 || c.includeHiddenReserve; })) out.push('Rejtett tartalék számítása, piaci értékek, könyvvizsgálói felülvizsgálat; adatkérés a társaságtól [35. §].');
+      if ((it.companies || []).some(function (c) { return num(c.dividendAfter) > 0; })) out.push('Az osztalékról szóló döntés és a kifizetés bizonylata.');
+    }
+    if ((it.financial || []).length) out.push('Bank-, értékpapír- és TBSZ-számla igazolások a fordulónapi egyenlegről; biztosítói igazolás a visszavásárlási értékről; kölcsönszerződések.');
+    if ((it.movables || []).some(function (m) { return res.lines.some(function (l) { return l.id === m.id && l.included; }); })) out.push('Ingóságok értékének igazolása (vételi szerződés, összehasonlító piaci adat, szakértői vélemény); forgalmi engedély, gépjárműadó befizetése.');
+    if ((state.debts || []).length) out.push('Tartozások igazolása: kölcsönszerződés, bank fordulónapi egyenlegközlője, ítélet vagy határozat.');
+    if ((state.reductions || {}).valuationFeePaid) out.push('Kötelező értékelés számlája és a bevallás benyújtásáig teljesített fizetés bizonylata.');
+    if (res.choices.some(function (c) { return /nyilatkozat/.test(c); })) out.push('Házastársak egyező nyilatkozata a NAV űrlapján, a bevallási határidőig.');
+    out.push('Ügyleti feljegyzés a 2026. évi jelentős vagyoni döntések valós gazdasági vagy méltányolható indokáról [4. § (2)].');
+    return out;
+  }
+
+  /* ---------- Formázás ---------- */
+  function fmtFt(n, opts) {
+    n = Math.round(num(n));
+    var neg = n < 0; n = Math.abs(n);
+    var s = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return (neg ? '−' : '') + s + (opts && opts.noUnit ? '' : ' Ft');
+  }
+  function fmtPct(p) {
+    var r = Math.round(num(p) * 100) / 100;
+    return String(r).replace('.', ',') + '%';
+  }
+
+  return {
+    C: C, num: num, allocation: allocation, valueCompany: valueCompany, movableIncluded: movableIncluded,
+    minorityRate: minorityRate, annualize: annualize, calculate: calculate, documentChecklist: documentChecklist,
+    fmtFt: fmtFt, fmtPct: fmtPct, financialText: financialText, methodText: methodText, otherText: otherText, debtText: debtText
+  };
+});

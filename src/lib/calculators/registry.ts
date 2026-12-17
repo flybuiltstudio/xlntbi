@@ -18,6 +18,8 @@ export type CalculatorEntry = {
 };
 
 export const CALCULATORS: readonly CalculatorEntry[] = [
+  { key: "vagyonado", label: "Vagyonadó-kalkulátor", lang: "hu", enKey: "wealth-tax" },
+  { key: "wealth-tax", label: "Wealth tax calculator", lang: "en" },
   { key: "szamla-datumok", label: "Számla dátumok", lang: "hu", enKey: "invoice-dates-en" },
   { key: "berteszt", label: "Bérteszt", lang: "hu", enKey: "berteszt-en" },
   { key: "netto-ber", label: "Nettó bér", lang: "hu", enKey: "net-salary" },

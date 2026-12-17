@@ -1,0 +1,586 @@
+/*!
+ * XLNT BI Vagyonadó-kalkulátor – felület
+ * Függ: FCVA.engine, FCVA.pdf, FCVA.report, FCVA.speech (diktálás), window.FCVA_CONFIG
+ */
+(function () {
+  'use strict';
+  var E = window.FCVA.engine;
+  var CFG = window.FCVA_CONFIG || {};
+  var DRAFT_KEY = 'fcva-draft-v1';
+
+  /* ---------- Segédek ---------- */
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'html') n.innerHTML = v;
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v);
+      else if (v === true) n.setAttribute(k, '');
+      else n.setAttribute(k, v);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function uid() { return 'i' + Math.random().toString(36).slice(2, 9); }
+  function fmtNum(n) { n = Math.round(E.num(n)); return n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : ''; }
+  // „420 M”, „1,2 mrd”, „350 ezer”, „1 250 000” → Ft
+  function parseMoney(v) {
+    if (typeof v === 'number') return v;
+    var s = String(v || '').toLowerCase().replace(/ft|forint/g, '').replace(/ /g, ' ').trim();
+    if (!s) return '';
+    var mult = 1;
+    if (/(mrd|milliárd|milliard)\s*$/.test(s)) { mult = 1e9; s = s.replace(/(mrd|milliárd|milliard)\s*$/, ''); }
+    else if (/(m|millió|millio)\s*$/.test(s)) { mult = 1e6; s = s.replace(/(m|millió|millio)\s*$/, ''); }
+    else if (/(e|ezer|k)\s*$/.test(s)) { mult = 1e3; s = s.replace(/(e|ezer|k)\s*$/, ''); }
+    s = s.replace(/\s/g, '');
+    if (mult > 1) s = s.replace(',', '.'); else s = s.replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.');
+    var n = Number(s);
+    return isFinite(n) ? Math.round(n * mult) : '';
+  }
+  var ICON_MIC = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>';
+  var ICON_TXT = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg>';
+
+  /* ---------- Állapot ---------- */
+  function emptyState() {
+    return { subject: { name: '', residency: 'belfoldi', married: false, hasMinorChild: false },
+      items: { realEstate: [], companies: [], financial: [], movables: [], other: [] },
+      debts: [], reductions: { valuationFeePaid: '', methodFee: false } };
+  }
+  var DEFAULT_LEGAL = "A kalkulátor és az általa készített dokumentum tájékoztató jellegű becslés, amely kizárólag a felhasználó által megadott adatokon és a vagyonadóról szóló 2026. évi LXXV. törvényen alapul. Nem minősül adótanácsadásnak, szakértői véleménynek, értékbecslésnek vagy hatósági döntésnek, és nem helyettesíti a vagyonadó-bevallás szakszerű elkészítését.\nA XLNT BI (adószám: ) és Sarinay Dávid egyéni vállalkozó (adószám: ) a kalkulátor használatáért, az eredmény felhasználásáért és az azon alapuló döntésekért adótanácsadási felelősséget nem vállal, így különösen az ezekből eredő adókülönbözetért, adóbírságért, késedelmi pótlékért vagy egyéb kárért.\nKivétel: ha a felhasználó a XLNT BI-vel vagy Sarinay Dávid egyéni vállalkozóval megbízási szerződést kötött, a felelősség a megbízási szerződésben foglaltak szerint alakul.";
+  var DEFAULT_PRIVACY = "A kalkulátorba beírt vagy diktált adatokat a kalkulátor az Ön böngészőjében dolgozza fel: a számítás, a diktált szöveg értelmezése és a PDF az Ön eszközén készül. A XLNT BI szervere ezeket az adatokat nem kapja meg és nem tárolja.\nDiktáláskor a beszédet a böngésző beépített beszédfelismerője alakítja szöveggé. Chrome és Edge böngészőben ehhez a böngésző gyártójának (Google, illetve Microsoft) szolgáltatása működik, annak adatkezelési feltételei szerint.\nPiszkozatot csak akkor őrzünk meg az Ön eszközén, ha ezt kifejezetten bekapcsolja; az „Új számítás” gomb törli.";
+  var AI_PRIVACY = "Az opcionális „Pontosítás mesterséges intelligenciával” funkció használatakor a beírt szöveg a XLNT BI szerverén keresztül a beállított mesterséges intelligencia szolgáltatóhoz kerül értelmezésre; a szöveget nem tároljuk és nem naplózzuk.";
+  function legalTexts() {
+    var L = CFG.legal || {};
+    var priv = (L.privacyText || DEFAULT_PRIVACY) + (CFG.ai && CFG.ai.enabled ? '\n' + AI_PRIVACY : '');
+    return { legalText: L.legalText || DEFAULT_LEGAL, privacyText: priv, privacyUrl: L.privacyUrl || '' };
+  }
+  var state = emptyState();
+  var lastVoice = {}; // szakaszonkénti utolsó hangos eredmény
+
+  /* ---------- Mezőleírások ---------- */
+  var OPT = {
+    reKind: [['lakas', 'Lakás, lakóház'], ['udulo', 'Üdülő, nyaraló'], ['telek', 'Telek, építési telek'], ['termofold', 'Termőföld'], ['garazs_uzlet', 'Garázs, üzlet, iroda'], ['ipari', 'Ipari, kereskedelmi ingatlan'], ['kulfoldi', 'Külföldi ingatlan'], ['egyeb', 'Egyéb ingatlan']],
+    reMethod: [['nav_modell', 'NAV tömeges értékelési modell'], ['ugyleti', 'Ügyleti érték (12 hónapon belüli szerzés)'], ['indexalt', 'Indexált ügyleti érték'], ['ksh', 'KSH-átlagár (termőföld)'], ['hirdetes', 'Hirdetési árak alapján'], ['szakertoi', 'Független szakértői érték'], ['kulfoldi', 'Külföldi ingatlan értéke'], ['egyeb', 'Egyéb / nem tudom']],
+    coMethod: [['altalanos', 'Általános képlet: (saját tőke + 2 × hozamérték) ÷ 3'], ['holding', 'Holding (összevont beszámoló nélkül)'], ['fiatal', 'Jogelőd nélküli, legfeljebb 3 éves társaság'], ['ertekeles', 'Független cégértékelés / ügyleti ár']],
+    finKind: [['bank', 'Bankszámla, betét'], ['keszpenz', 'Készpénz'], ['allampapir', 'Állampapír, kötvény'], ['ertekpapir', 'Részvény, egyéb értékpapír'], ['befalap', 'Befektetési jegy'], ['tbsz', 'Tartós befektetési számla'], ['kripto', 'Kriptoeszköz'], ['nemesfem', 'Befektetési nemesfém, drágakő'], ['kovetel', 'Követelés, kölcsön, tagi kölcsön'], ['biztositas', 'Biztosítás (visszavásárlási érték)'], ['egyeb', 'Egyéb pénzügyi vagyon']],
+    movKind: [['jarmu', 'Jármű (autó, hajó, repülő)'], ['mutargy', 'Műtárgy'], ['ekszer', 'Ékszer'], ['gyujtemeny', 'Gyűjtemény'], ['vallalkozasi', 'Vállalkozási / befektetési ingóság'], ['egyeb', 'Egyéb ingóság']],
+    othKind: [['ev', 'Egyéni vállalkozói nettó vagyon (16. §)'], ['jog', 'Haszonélvezet, használati jog'], ['opcio', 'Opciós és hasonló jog'], ['szovetkezet', 'Tagsági jog (szövetkezet, iroda stb.)'], ['egyeb', 'Egyéb vagyon']],
+    debtKind: [['b', 'Hitel- vagy kölcsönszerződés'], ['a', 'Jogszabályon, ítéleten, határozaton alapuló'], ['c', 'Részletvétel fennmaradó vételára']],
+    owner: [['sajat', 'Saját vagyon'], ['kozos', 'Házastársi közös vagyon'], ['gyermek', 'Kiskorú gyermekem vagyona']],
+    reg: [['en', 'Az én nevemen'], ['hazastars', 'A házastársam nevén'], ['nincs', 'Egyikünk nevén sem / mindkettőnkén']],
+    kozos: [['fele', 'Fele-fele (alapértelmezett)'], ['teljes', 'Teljes érték nálam'], ['nulla', 'Teljes érték a házastársamnál'], ['szerzodes', 'Vagyonjogi szerződés szerinti arány']],
+    custody: [['kozos', 'Közös szülői felügyelet (50%)'], ['egyedul', 'Egyedüli szülői felügyelet (100%)']]
+  };
+
+  var BASE = {
+    realEstate: { lakas: 'Lakás', udulo: 'Nyaraló', telek: 'Telek', termofold: 'Termőföld', garazs_uzlet: 'Garázs, üzlet', ipari: 'Ipari ingatlan', kulfoldi: 'Külföldi ingatlan', egyeb: 'Ingatlan', _: 'Ingatlan' },
+    companies: { _: 'Társaság' },
+    financial: { bank: 'Bankszámla', keszpenz: 'Készpénz', allampapir: 'Állampapír', ertekpapir: 'Értékpapír', befalap: 'Befektetési jegy', tbsz: 'TBSZ-számla', kripto: 'Kriptoeszköz', nemesfem: 'Nemesfém', kovetel: 'Követelés', biztositas: 'Biztosítás', egyeb: 'Pénzügyi vagyon', _: 'Pénzügyi vagyon' },
+    movables: { jarmu: 'Jármű', mutargy: 'Műtárgy', ekszer: 'Ékszer', gyujtemeny: 'Gyűjtemény', vallalkozasi: 'Ingóság', egyeb: 'Ingóság', _: 'Ingóság' },
+    other: { ev: 'Egyéni vállalkozás', jog: 'Vagyoni értékű jog', opcio: 'Opciós jog', szovetkezet: 'Tagsági jog', egyeb: 'Egyéb vagyon', _: 'Egyéb vagyon' },
+    debts: { b: 'Hitel', a: 'Tartozás', c: 'Részletvétel', _: 'Tartozás' }
+  };
+  var EXAMPLE = {
+    realEstate: { lakas: 'Budapest, Fő utca 12.', udulo: 'Balatonfüred', telek: 'Szentendre, építési telek', termofold: 'Pest megyei szántó', garazs_uzlet: 'Belvárosi iroda', ipari: 'Debreceni raktár', kulfoldi: 'Isztriai apartman', egyeb: 'Tanya' },
+    companies: { _: 'Minta Kft.' },
+    financial: { bank: 'OTP', keszpenz: 'Otthoni széf', allampapir: 'MÁP Plusz', ertekpapir: 'Richter-részvény', befalap: 'OTP alap', tbsz: 'Erste TBSZ', kripto: 'Bitcoin', nemesfem: 'Aranyrúd', kovetel: 'Kölcsön a Minta Kft.-nek', biztositas: 'Allianz életbiztosítás', egyeb: 'Egyéb' },
+    movables: { jarmu: 'BMW X5', mutargy: 'Vaszary-festmény', ekszer: 'Rolex óra', gyujtemeny: 'Bélyeggyűjtemény', vallalkozasi: 'Munkagép', egyeb: 'Bútor' },
+    other: { ev: 'Egyéni vállalkozás', jog: 'Haszonélvezet a szülői házon', opcio: 'Részvényopció', szovetkezet: 'Szövetkezeti üzletrész', egyeb: 'Egyéb' },
+    debts: { b: 'OTP lakáshitel', a: 'Adótartozás', c: 'Autó részletre' }
+  };
+  function suggestLabel(key, it, list) {
+    var b = BASE[key] || {}, base = b[it.kind] || b._ || 'Tétel', n = 1;
+    while ((list || []).some(function (x) { return x !== it && x.label === base + ' ' + n; })) n++;
+    return base + ' ' + n;
+  }
+  function exampleFor(key, it) { var e = EXAMPLE[key] || {}; return e[it.kind] || e._ || ''; }
+  var DATA_KEYS = ['value', 'amount', 'equity', 'marketValue', 'directValue', 'hiddenReserve', 'dividendAfter', 'localTaxPaid', 'vehicleTaxPaid'];
+  // Érintetlen (csak bekínált névvel, adat nélkül álló) tétel: nem kerül a PDF-be
+  function isPristine(it) {
+    if (!it || it.autoLabel !== true) return false;
+    if (DATA_KEYS.some(function (k) { return it[k] !== '' && it[k] !== undefined && it[k] !== null && E.num(it[k]) !== 0; })) return false;
+    if ((it.years || []).some(function (y) { return y && y.profit !== '' && y.profit !== undefined && y.profit !== null; })) return false;
+    return true;
+  }
+  function cleanState(src) {
+    var s = JSON.parse(JSON.stringify(src));
+    Object.keys(s.items || {}).forEach(function (k) { s.items[k] = (s.items[k] || []).filter(function (x) { return !isPristine(x); }); });
+    s.debts = (s.debts || []).filter(function (x) { return !isPristine(x); });
+    return s;
+  }
+
+  function F(key, label, type, o) { return Object.assign({ key: key, label: label, type: type }, o || {}); }
+  var OWN = [
+    F('share', 'Tulajdoni hányad', 'pct', { def: 100, hint: 'Az Önt (házaspárt) illető hányad a vagyonelemből.' }),
+    F('ownerType', 'Tulajdon jellege', 'select', { opts: function (it) { return OPT.owner.filter(function (o) { return o[0] === 'sajat' || (o[0] === 'kozos' && state.subject.married) || (o[0] === 'gyermek' && state.subject.hasMinorChild) || (it && o[0] === it.ownerType); }); }, def: 'sajat', hideIf: function (it) { return !state.subject.married && !state.subject.hasMinorChild && (!it || !it.ownerType || it.ownerType === 'sajat'); } }),
+    F('registeredTo', 'Kinek a nevén van nyilvántartva?', 'select', { opts: OPT.reg, def: 'en', showIf: function (it) { return it.ownerType === 'kozos'; } }),
+    F('kozosMode', 'Hozzárendelés', 'select', { opts: OPT.kozos, def: 'fele', showIf: function (it) { return it.ownerType === 'kozos'; }, hint: 'A „teljes érték” választáshoz mindkét házastárs egyező nyilatkozata kell [10. § (2)–(3)].' }),
+    F('kozosPct', 'Az Önt illető arány', 'pct', { def: 50, showIf: function (it) { return it.ownerType === 'kozos' && it.kozosMode === 'szerzodes'; } }),
+    F('custody', 'Szülői felügyelet', 'select', { opts: OPT.custody, def: 'kozos', showIf: function (it) { return it.ownerType === 'gyermek'; }, hint: 'Az örökölt vagy saját keresményből szerzett vagyon a gyermeknél adózik, azt ne itt adja meg.' })
+  ];
+
+  var SECTIONS = [
+    { key: 'subject', title: 'Adóalany', help: 'Kire készül a számítás. A név csak a PDF-en jelenik meg.', voice: true },
+    { key: 'realEstate', title: 'Ingatlanok', item: 'ingatlan', help: 'Minden ingatlan beszámít, a saját lakás is. Adja meg a törvény szerinti értékelési sorrend alapján kapott értéket.', voice: true,
+      fields: [F('kind', 'Típus', 'select', { opts: OPT.reKind, def: 'lakas' }), F('label', 'Megnevezés', 'text'), F('value', 'Az ingatlan teljes értéke', 'money'), F('valueMethod', 'Értékelési mód', 'select', { opts: OPT.reMethod, def: 'nav_modell' })].concat(OWN, [F('localTaxPaid', 'Erre 2026-ban Ön által megfizetett helyi adó', 'money', { hint: 'Az Ön által megfizetett építmény-, telek- vagy kommunális adó, ha nem jár vissza. Közös tulajdonnál csak az Ön által fizetett rész [12. § (2) ba)].' })]) },
+    { key: 'companies', title: 'Társasági részesedések', item: 'részesedés', help: 'Kft., Bt., Kkt., Zrt., Nyrt. Nem tőzsdei cégnél a legutolsó lezárt beszámoló adataival számolunk.', voice: true,
+      fields: [
+        F('label', 'Cégnév', 'text'),
+        F('listed', 'Tőzsdén jegyzett részvény', 'check'),
+        F('marketValue', 'A részesedés piaci értéke', 'money', { showIf: function (it) { return it.listed; } }),
+        F('method', 'Értékelési mód', 'select', { opts: OPT.coMethod, def: 'altalanos', showIf: function (it) { return !it.listed; } }),
+        F('directValue', 'A részesedés értéke (cégértékelés / ügyleti ár)', 'money', { showIf: function (it) { return !it.listed && it.method === 'ertekeles'; } }),
+        F('sharePct', 'Saját közvetlen és közvetett részesedés', 'pct', { def: 100, showIf: function (it) { return !it.listed && it.method !== 'ertekeles'; } }),
+        F('relativesPct', 'Közeli hozzátartozók további részesedése', 'pct', { def: 0, showIf: function (it) { return !it.listed && it.method !== 'ertekeles'; }, hint: 'Csak a kisebbségi csökkentés vizsgálatához [1. melléklet 5. d)].' }),
+        F('equity', 'Saját tőke (utolsó lezárt beszámoló)', 'money', { structural: true, showIf: function (it) { return !it.listed && it.method !== 'ertekeles'; } }),
+        F('simplified100', 'A 100 millió forintos egyszerűsítést választom: saját tőke × hányad [15. § (9)]', 'check', { showIf: function (it) { return !it.listed && it.method !== 'ertekeles' && E.num(it.equity) <= 100e6 && it.equity !== ''; } }),
+        F('years', 'Adózott eredmény az utolsó 1–3 lezárt évben', 'years', { showIf: function (it) { return !it.listed && (it.method === 'altalanos' || it.method === 'fiatal') && !(it.simplified100 && E.num(it.equity) <= 100e6); } }),
+        F('youngZeroYield', 'Nulla hozamértéket választok (fiatal társaság) [1. melléklet 3.]', 'check', { showIf: function (it) { return !it.listed && it.method === 'fiatal'; } }),
+        F('hiddenReserve', 'Rejtett tartalék (halasztott adóval csökkentve)', 'money', { structural: true, showIf: function (it) { return !it.listed && it.method !== 'ertekeles' && !it.simplified100; }, hint: '500 millió forint feletti saját tőkénél kötelező [1. melléklet 4.].' }),
+        F('includeHiddenReserve', 'A rejtett tartalékot 500 millió forint alatt is figyelembe veszem', 'check', { showIf: function (it) { return !it.listed && it.method !== 'ertekeles' && !it.simplified100 && E.num(it.equity) <= 500e6 && E.num(it.hiddenReserve) > 0; } }),
+        F('dividendAfter', 'A beszámoló fordulónapja után jóváhagyott osztalék', 'money', { showIf: function (it) { return !it.listed && it.method !== 'ertekeles' && !it.simplified100; }, hint: 'Csökkenti a saját tőkét, ha a beszámoló még tartalmazza [1. melléklet 4. e)].' })
+      ].concat(OWN.slice(1)) },
+    { key: 'financial', title: 'Pénzügyi vagyon', item: 'tétel', help: 'A fordulónapi egyenleg, illetve a törvény szerinti árfolyamérték.', voice: true,
+      fields: [F('kind', 'Fajta', 'select', { opts: OPT.finKind, def: 'bank' }), F('label', 'Megnevezés', 'text'), F('value', 'Érték', 'money')].concat(OWN) },
+    { key: 'movables', title: 'Ingóságok', item: 'ingóság', help: 'Személyes használatú jármű 10 millió forint felett, műtárgy, ékszer, gyűjtemény 3 millió forint felett számít bele – akkor teljes értéken.', voice: true,
+      fields: [F('kind', 'Fajta', 'select', { opts: OPT.movKind, def: 'jarmu' }), F('label', 'Megnevezés', 'text'), F('value', 'Érték', 'money', { structural: true }), F('personalUse', 'Személyes használatú (nem vállalkozási, nem befektetési)', 'check', { def: true }), F('vehicleTaxPaid', '2026-ban Ön által megfizetett gépjárműadó', 'money', { showIf: function (it) { return it.kind === 'jarmu'; } })].concat(OWN) },
+    { key: 'other', title: 'Egyéb vagyon', item: 'tétel', help: 'Egyéni vállalkozói vagyon, haszonélvezet, opciós jog, egyéb tagsági jog.', voice: true,
+      fields: [F('kind', 'Fajta', 'select', { opts: OPT.othKind, def: 'egyeb' }), F('label', 'Megnevezés', 'text'), F('value', 'Érték', 'money')].concat(OWN) },
+    { key: 'debts', title: 'Tartozások', item: 'tartozás', help: 'Csak a fordulónapon fennálló, okirattal igazolt tartozás vonható le. A cég tartozása nem az Öné.', voice: true,
+      fields: [F('kind', 'Jogcím', 'select', { opts: OPT.debtKind, def: 'b' }), F('label', 'Megnevezés', 'text'), F('amount', 'Fennálló összeg (fordulónap)', 'money')].concat(OWN) },
+    { key: 'reductions', title: 'Adócsökkentések', help: 'A helyi adót és a gépjárműadót az adott ingatlannál, illetve járműnél adja meg.', voice: false }
+  ];
+
+  function listFor(key) { return key === 'debts' ? state.debts : state.items[key]; }
+  function newItem(sec) {
+    var it = { id: uid(), verified: true };
+    sec.fields.forEach(function (f) {
+      if (f.type === 'years') it.years = [{ profit: '', days: 365 }, { profit: '', days: 365 }, { profit: '', days: 365 }];
+      else it[f.key] = f.def !== undefined ? f.def : (f.type === 'check' ? false : '');
+    });
+    it.autoLabel = true;
+    it.label = suggestLabel(sec.key, it, listFor(sec.key));
+    return it;
+  }
+  var autoAdded = {};
+  function ensureItem(sec) {
+    var list = listFor(sec.key);
+    if (sec.fields && !list.length) { list.push(newItem(sec)); return true; }
+    return false;
+  }
+
+  /* ---------- Számítás ---------- */
+  var root, summaryEl, sectionsEl, mbarAmt;
+  function result() { return E.calculate(cleanState(state)); }
+  function recalc() {
+    var r = result();
+    renderSummary(r);
+    saveDraft();
+    return r;
+  }
+
+  /* ---------- Megjelenítés ---------- */
+  function renderAll() {
+    // a nyitott szakaszok megtartása
+    var open = null;
+    if (sectionsEl.children.length) {
+      open = {};
+      sectionsEl.querySelectorAll('.fcva-sec').forEach(function (n) { open[n.getAttribute('data-sec')] = n.classList.contains('is-open'); });
+    }
+    sectionsEl.innerHTML = '';
+    SECTIONS.forEach(function (sec, i) {
+      var willOpen = open && sec.key in open ? open[sec.key] : i < 2;
+      if (willOpen && !autoAdded[sec.key] && ensureItem(sec)) autoAdded[sec.key] = true;
+      var n = renderSection(sec, i);
+      if (open && sec.key in open) {
+        n.classList.toggle('is-open', open[sec.key]);
+        n.querySelector('.fcva-sec__head').setAttribute('aria-expanded', open[sec.key] ? 'true' : 'false');
+      }
+      sectionsEl.appendChild(n);
+    });
+    recalc();
+  }
+
+  function rerenderSection(key) {
+    // fókusz megőrzése: tétel + mező alapján
+    setTimeout(function () {
+      var a = document.activeElement, itemId = null, fkey = null, yi = null;
+      if (a && sectionsEl.contains(a)) {
+        var itn = a.closest('.fcva-item'); itemId = itn ? itn.getAttribute('data-id') : null;
+        fkey = a.getAttribute('data-f'); yi = a.getAttribute('data-y');
+      }
+      doRerender(key);
+      if (itemId && fkey) {
+        var sel = '.fcva-item[data-id="' + itemId + '"] [data-f="' + fkey + '"]' + (yi !== null ? '[data-y="' + yi + '"]' : '');
+        var n = sectionsEl.querySelector(sel); if (n) n.focus();
+      }
+    }, 0);
+  }
+  function doRerender(key) {
+    var idx = SECTIONS.findIndex(function (s) { return s.key === key; });
+    var old = sectionsEl.querySelector('[data-sec="' + key + '"]');
+    var open = old && old.classList.contains('is-open');
+    var neu = renderSection(SECTIONS[idx], idx);
+    if (open) neu.classList.add('is-open');
+    if (old) sectionsEl.replaceChild(neu, old);
+    recalc();
+  }
+
+  function sectionTotal(key, r) {
+    if (key === 'subject' || key === 'reductions') return '';
+    if (key === 'debts') return r.totals.debts ? E.fmtFt(r.totals.debts) : '';
+    return r.byCategory[key] ? E.fmtFt(r.byCategory[key]) : '';
+  }
+
+  function renderSection(sec, i) {
+    var wrap = el('div', { class: 'fcva-sec' + (i < 2 ? ' is-open' : ''), 'data-sec': sec.key });
+    var r = result();
+    var cnt = sec.fields ? listFor(sec.key).filter(function (x) { return !isPristine(x); }).length : null;
+    var head = el('button', { type: 'button', class: 'fcva-sec__head', 'aria-expanded': i < 2 ? 'true' : 'false', onclick: function () {
+      wrap.classList.toggle('is-open'); head.setAttribute('aria-expanded', wrap.classList.contains('is-open') ? 'true' : 'false');
+      // lenyitáskor rögtön egy kitölthető tétel
+      if (wrap.classList.contains('is-open') && ensureItem(sec)) {
+        autoAdded[sec.key] = true; doRerender(sec.key);
+        var first = sectionsEl.querySelector('[data-sec="' + sec.key + '"] .fcva-item [data-f="value"], [data-sec="' + sec.key + '"] .fcva-item [data-f="equity"], [data-sec="' + sec.key + '"] .fcva-item [data-f="amount"]');
+        if (first) first.focus();
+      }
+    } }, [
+      el('span', { class: 'fcva-sec__num', text: String(i + 1) }),
+      el('span', { class: 'fcva-sec__title', text: sec.title }),
+      el('span', { class: 'fcva-sec__meta', text: (cnt ? cnt + ' tétel' : '') + (sectionTotal(sec.key, r) ? ' · ' + sectionTotal(sec.key, r) : '') }),
+      el('span', { class: 'fcva-sec__chev', 'aria-hidden': 'true' })
+    ]);
+    wrap.appendChild(head);
+    var body = el('div', { class: 'fcva-sec__body' });
+    body.appendChild(el('p', { class: 'fcva-help', text: sec.help }));
+    if (lastVoice[sec.key]) body.appendChild(voiceFeedback(sec.key));
+
+    if (sec.key === 'subject') body.appendChild(renderSubject());
+    else if (sec.key === 'reductions') body.appendChild(renderReductions());
+    else {
+      var list = listFor(sec.key);
+      list.forEach(function (it, idx) { body.appendChild(renderItem(sec, it, idx)); });
+      body.appendChild(el('button', { type: 'button', class: 'fcva-btn fcva-btn--ghost', text: '+ Új ' + sec.item, onclick: function () {
+        list.push(newItem(sec)); doRerender(sec.key);
+        var items = sectionsEl.querySelectorAll('[data-sec="' + sec.key + '"] .fcva-item');
+        var last = items[items.length - 1]; if (last) { var inp = last.querySelector('input,select'); if (inp) inp.focus(); }
+      } }));
+    }
+    wrap.appendChild(body);
+    return wrap;
+  }
+
+  // Megnevezés: bekínált név, mellette „vagy írja be, például: …”
+  function labelRow(sec, it, f, onName) {
+    var inp = el('input', { type: 'text', 'data-f': 'label', value: it.label || '', autocomplete: 'off',
+      onfocus: function () { if (it.autoLabel) setTimeout(function () { inp.select(); }, 0); },
+      oninput: function () { it.label = inp.value; it.autoLabel = false; onName(); recalc(); },
+      onblur: function () { if (!inp.value.trim()) { it.autoLabel = true; it.label = suggestLabel(sec.key, it, listFor(sec.key)); inp.value = it.label; onName(); recalc(); } } });
+    var ex = exampleFor(sec.key, it);
+    return el('label', { class: 'fcva-field fcva-field--wide' }, [
+      el('span', { class: 'fcva-field__label', text: f.label }),
+      el('span', { class: 'fcva-name' }, [inp, ex ? el('span', { class: 'fcva-name__alt', text: 'vagy írja be, például: ' + ex }) : null])
+    ]);
+  }
+
+  function fieldRow(label, control, hint, wide) {
+    return el('label', { class: 'fcva-field' + (wide ? ' fcva-field--wide' : '') }, [el('span', { class: 'fcva-field__label', text: label }), control, hint ? el('span', { class: 'fcva-field__hint', text: hint }) : null]);
+  }
+
+  function control(f, obj, onChange) {
+    var v = obj[f.key];
+    if (f.type === 'select') {
+      var opts = typeof f.opts === 'function' ? f.opts(obj) : f.opts;
+      var s = el('select', { 'data-f': f.key, onchange: function () { obj[f.key] = s.value; onChange(true); } }, opts.map(function (o) { return el('option', { value: o[0], selected: o[0] === v, text: o[1] }); }));
+      return s;
+    }
+    if (f.type === 'check') {
+      var c = el('input', { type: 'checkbox', 'data-f': f.key, checked: !!v, onchange: function () { obj[f.key] = c.checked; onChange(true); } });
+      return c;
+    }
+    if (f.type === 'money') {
+      var m = el('input', { type: 'text', 'data-f': f.key, inputmode: 'decimal', autocomplete: 'off', value: fmtNum(v), placeholder: '0', oninput: function () { var mv = parseMoney(m.value.replace(/^\s*[-−]/, '')); obj[f.key] = mv; onChange(false); }, onblur: function () { m.value = fmtNum(obj[f.key]); onChange(f.structural); } });
+      return el('span', { class: 'fcva-unit' }, [m, el('span', { class: 'fcva-unit__u', text: 'Ft' })]);
+    }
+    if (f.type === 'pct') {
+      var p = el('input', { type: 'text', 'data-f': f.key, inputmode: 'decimal', value: v === '' || v === undefined || v === null ? (f.def !== undefined ? String(f.def) : '') : String(v).replace('.', ','), oninput: function () { var n = Number(String(p.value).replace(/[%\s]/g, '').replace(',', '.')); obj[f.key] = isFinite(n) ? Math.max(0, Math.min(100, n)) : ''; onChange(false); }, onblur: function () { onChange(true); } });
+      return el('span', { class: 'fcva-unit fcva-unit--short' }, [p, el('span', { class: 'fcva-unit__u', text: '%' })]);
+    }
+    var t = el('input', { type: 'text', 'data-f': f.key, value: v || '', placeholder: f.ph || '', oninput: function () { obj[f.key] = t.value; onChange(false); } });
+    return t;
+  }
+
+  function renderItem(sec, it, idx) {
+    var nameEl;
+    var box = el('div', { class: 'fcva-item' + (it.verified === false ? ' is-unverified' : ''), 'data-id': it.id });
+    var title = el('div', { class: 'fcva-item__head' }, [
+      nameEl = el('span', { class: 'fcva-item__name', text: it.label || (sec.item.charAt(0).toUpperCase() + sec.item.slice(1)) + ' ' + (idx + 1) }),
+      it.verified === false ? el('button', { type: 'button', class: 'fcva-badge', title: 'Hangból vagy szövegből kitöltve – ellenőrizze, majd jelölje rendben', text: 'Ellenőrizze · Rendben', onclick: function () { it.verified = true; rerenderSection(sec.key); } }) : null,
+      el('button', { type: 'button', class: 'fcva-link fcva-link--danger', text: 'Törlés', onclick: function () { var l = listFor(sec.key); l.splice(l.indexOf(it), 1); rerenderSection(sec.key); } })
+    ]);
+    box.appendChild(title);
+    var grid = el('div', { class: 'fcva-grid' });
+    function changed(structural) {
+      if (it.verified === false && structural) it.verified = true;
+      if (structural) rerenderSection(sec.key); else recalc();
+    }
+    sec.fields.forEach(function (f) {
+      if (f.showIf && !f.showIf(it)) return;
+      if (f.hideIf && f.hideIf(it)) return;
+      if (f.type === 'years') { grid.appendChild(renderYears(it, changed)); return; }
+      if (f.type === 'check') { grid.appendChild(el('label', { class: 'fcva-check fcva-field--wide' }, [control(f, it, changed), el('span', { text: f.label })])); return; }
+      if (f.key === 'label') { grid.appendChild(labelRow(sec, it, f, function () { if (nameEl) nameEl.textContent = it.label || ''; })); return; }
+      if (f.key === 'kind') { grid.appendChild(fieldRow(f.label, control(f, it, function (st) { if (it.autoLabel) it.label = suggestLabel(sec.key, it, listFor(sec.key)); changed(st); }), f.hint)); return; }
+      grid.appendChild(fieldRow(f.label, control(f, it, changed), f.hint));
+    });
+    box.appendChild(grid);
+    if (it.ownerType === 'kozos' && !state.subject.married) box.appendChild(el('p', { class: 'fcva-warn', text: 'Házastársi közös vagyonként jelölte, de a „Házas vagyok” nincs bejelölve. Jelölje be, vagy állítsa a tulajdon jellegét saját vagyonra.' }));
+    if (it.ownerType === 'gyermek' && !state.subject.hasMinorChild) box.appendChild(el('p', { class: 'fcva-warn', text: 'Kiskorú gyermek vagyonaként jelölte, de a kiskorú gyermekre vonatkozó jelölés nincs bekapcsolva. Jelölje be, vagy állítsa a tulajdon jellegét saját vagyonra.' }));
+    if (sec.key === 'companies') {
+      var v = E.valueCompany(it);
+      box.appendChild(el('div', { class: 'fcva-item__calc' }, [el('span', { text: 'A részesedés számított értéke: ' }), el('strong', { text: E.fmtFt(v.value) })]));
+      v.warnings.forEach(function (w) { box.appendChild(el('p', { class: 'fcva-warn', text: w })); });
+    }
+    if (sec.key === 'movables') {
+      var inc = E.movableIncluded(it);
+      box.appendChild(el('div', { class: 'fcva-item__calc' + (inc.included ? '' : ' is-muted'), text: inc.included ? 'Beszámít: ' + inc.reason : 'Nem számít bele: ' + inc.reason }));
+    }
+    return box;
+  }
+
+  function renderYears(it, changed) {
+    var wrap = el('div', { class: 'fcva-years fcva-field--wide' });
+    wrap.appendChild(el('span', { class: 'fcva-field__label', text: 'Adózott eredmény az utolsó 1–3 lezárt üzleti évben (a legrégebbitől). Az üres sor kimarad; a 365 naptól eltérő évet évesítjük.' }));
+    (it.years || []).forEach(function (y, i) {
+      var pr = el('input', { type: 'text', 'data-f': 'profit', 'data-y': String(i), inputmode: 'decimal', autocomplete: 'off', value: y.profit === '' ? '' : (E.num(y.profit) < 0 ? '-' : '') + fmtNum(Math.abs(E.num(y.profit))), placeholder: 'pl. 45 M',
+        oninput: function () { var neg = /^\s*[-−]/.test(pr.value); var v = parseMoney(pr.value.replace(/^\s*[-−]/, '')); y.profit = v === '' ? '' : (neg ? -v : v); recalc(); },
+        onblur: function () { pr.value = y.profit === '' ? '' : (E.num(y.profit) < 0 ? '-' : '') + fmtNum(Math.abs(E.num(y.profit))); } });
+      var dy = el('input', { type: 'text', 'data-f': 'days', 'data-y': String(i), inputmode: 'numeric', value: String(y.days || 365),
+        oninput: function () { var n = parseInt(dy.value, 10); y.days = n > 0 ? Math.min(n, 1000) : 365; recalc(); } });
+      wrap.appendChild(el('div', { class: 'fcva-years__row' }, [
+        el('span', { class: 'fcva-years__n', text: (i + 1) + '. év' }),
+        el('span', { class: 'fcva-unit' }, [pr, el('span', { class: 'fcva-unit__u', text: 'Ft' })]),
+        el('span', { class: 'fcva-unit fcva-unit--short' }, [dy, el('span', { class: 'fcva-unit__u', text: 'nap' })])
+      ]));
+    });
+    return wrap;
+  }
+
+  function renderSubject() {
+    var s = state.subject, g = el('div', { class: 'fcva-grid' });
+    function ch(structural) { if (structural) renderAll(); else recalc(); }
+    g.appendChild(fieldRow('Név (csak a PDF-en jelenik meg)', control(F('name', '', 'text', { ph: 'nem kötelező' }), s, ch), null, true));
+    g.appendChild(fieldRow('Adóügyi illetőség', control(F('residency', '', 'select', { opts: [['belfoldi', 'Belföldi illetőségű magánszemély'], ['kulfoldi', 'Külföldi illetőségű magánszemély']] }), s, ch)));
+    g.appendChild(el('label', { class: 'fcva-check fcva-field--wide' }, [control(F('married', '', 'check'), s, ch), el('span', { text: 'Házas vagyok (van házastársi közös vagyon)' })]));
+    g.appendChild(el('label', { class: 'fcva-check fcva-field--wide' }, [control(F('hasMinorChild', '', 'check'), s, ch), el('span', { text: 'Szülői felügyeletem alatt álló kiskorú gyermekemnek ajándékba kapott vagyona van [10. § (5)]' })]));
+    if (s.residency === 'kulfoldi') g.appendChild(el('p', { class: 'fcva-warn fcva-field--wide', text: 'Külföldi illetőségnél csak a magyarországi vagyon adóköteles, és egyezmény is módosíthatja. Ezt az esetet a kalkulátor nem kezeli – kérjen szakértői segítséget.' }));
+    return g;
+  }
+
+  function renderReductions() {
+    var r = state.reductions, g = el('div', { class: 'fcva-grid' });
+    function ch() { recalc(); }
+    g.appendChild(fieldRow('Kötelező értékelés számlával igazolt, megfizetett díja (áfával)', control(F('valuationFeePaid', '', 'money'), r, ch), 'Az 50%-a, legfeljebb 2 millió forint vonható le [12. § (2) a)]. A választott (nem kötelező) értékelés díja nem.', true));
+    g.appendChild(el('label', { class: 'fcva-check fcva-field--wide' }, [control(F('methodFee', '', 'check'), r, ch), el('span', { text: 'Értékelési módszer egyeztetését kértem a NAV-tól (100 000 Ft díj) [33. § (5)]' })]));
+    return g;
+  }
+
+  /* ---------- Összesítő ---------- */
+  function renderSummary(r) {
+    var t = r.totals;
+    if (mbarAmt) mbarAmt.textContent = E.fmtFt(t.payableRounded);
+    summaryEl.innerHTML = '';
+    var left = el('div', { class: 'fcva-sum__main' }), right = el('div', { class: 'fcva-sum__side' });
+    left.appendChild(el('p', { class: 'fcva-sum__label', text: 'Fizetendő vagyonadó (2026. tárgyév)' }));
+    left.appendChild(el('p', { class: 'fcva-sum__amount', text: E.fmtFt(t.payableRounded) }));
+    left.appendChild(el('p', { class: 'fcva-sum__sub', text: t.filingRequired ? 'Bevallás és befizetés: 2027. augusztus 31.' : 'Jelenleg nincs fizetendő adó.' }));
+    if (t.net > 0 && t.net < 1e9) {
+      var pctv = Math.min(100, t.net / 1e9 * 100);
+      left.appendChild(el('div', { class: 'fcva-meter', title: 'Nettó vagyon az 1 milliárdos határhoz képest' }, [el('span', { style: 'width:' + pctv.toFixed(1) + '%' })]));
+      left.appendChild(el('p', { class: 'fcva-sum__sub', text: 'Az 1 milliárd Ft-os határig még ' + E.fmtFt(1e9 - t.net) + '.' }));
+    }
+    if (t.unverified) left.appendChild(el('p', { class: 'fcva-warn', text: t.unverified + ' tétel ellenőrzésre vár. Nézze át, majd jelölje „Rendben”.' }));
+    var btn = el('button', { type: 'button', class: 'fcva-btn fcva-btn--primary fcva-sum__pdf', text: 'PDF letöltése', onclick: function () { downloadPdf(btn); } });
+    left.appendChild(btn);
+    var imp = el('input', { type: 'file', accept: 'application/pdf,.pdf,.json', class: 'fcva-hidden', onchange: function () { importFile(imp.files[0]); imp.value = ''; } });
+    left.appendChild(imp);
+    left.appendChild(el('div', { class: 'fcva-sum__tools' }, [
+      el('button', { type: 'button', class: 'fcva-link', text: 'Korábbi PDF betöltése', onclick: function () { imp.click(); } }),
+      el('button', { type: 'button', class: 'fcva-link fcva-link--danger', text: 'Új számítás', onclick: function () { if (confirm('Minden megadott adat törlődik. Folytatja?')) { state = emptyState(); lastVoice = {}; autoAdded = {}; clearDraft(); sectionsEl.innerHTML = ''; renderAll(); } } })
+    ]));
+    var dl = el('dl', { class: 'fcva-sum__list' });
+    [['Adóköteles vagyon', t.gross], ['Levonható tartozások', -t.debts], ['Nettó vagyon', t.net, 1], ['Adóalap (1 Mrd Ft felett)', t.base, 1], ['Számított adó', t.computed], ['Adócsökkentések', -t.reductions], ['Fizetendő (ezer Ft-ra kerekítve)', t.payableRounded, 1]].forEach(function (row) {
+      dl.appendChild(el('dt', { class: row[2] ? 'is-strong' : '', text: row[0] }));
+      dl.appendChild(el('dd', { class: row[2] ? 'is-strong' : '', text: E.fmtFt(row[1]) }));
+    });
+    right.appendChild(dl);
+    var draftCb = el('input', { type: 'checkbox', checked: isDraftOn(), onchange: function () { setDraftOn(draftCb.checked); } });
+    right.appendChild(el('label', { class: 'fcva-check fcva-check--small', style: 'margin-top:12px' }, [draftCb, el('span', { text: 'Piszkozat mentése ezen az eszközön' })]));
+    right.appendChild(el('p', { class: 'fcva-sum__note', text: 'A számítás, a diktált szöveg értelmezése és a PDF az Ön böngészőjében készül; az adatokat nem küldjük el.' + (CFG.ai && CFG.ai.enabled ? ' Kivétel: a „Pontosítás mesterséges intelligenciával” gomb.' : '') }));
+    summaryEl.appendChild(el('div', { class: 'fcva-sum__grid' }, [left, right]));
+  }
+
+  /* ---------- Hang / szöveg eredményének beolvasztása ---------- */
+  var KEYS = ['realEstate', 'companies', 'financial', 'movables', 'other', 'debts'];
+  function onVoiceResult(section, data) {
+    var payload = data && data.data ? data.data : {};
+    var added = 0;
+    if (payload.subject && typeof payload.subject === 'object') {
+      ['name', 'residency', 'married', 'hasMinorChild'].forEach(function (k) { if (payload.subject[k] !== undefined && payload.subject[k] !== null) state.subject[k] = payload.subject[k]; });
+    }
+    if (payload.reductions && typeof payload.reductions === 'object') {
+      if (payload.reductions.valuationFeePaid) state.reductions.valuationFeePaid = E.num(payload.reductions.valuationFeePaid);
+    }
+    KEYS.forEach(function (k) {
+      var arr = payload[k];
+      if (!Array.isArray(arr)) return;
+      var sec = SECTIONS.find(function (s) { return s.key === k; });
+      var lst = listFor(k);
+      for (var q = lst.length - 1; q >= 0; q--) if (isPristine(lst[q])) lst.splice(q, 1);
+      arr.forEach(function (src) {
+        var it = newItem(sec);
+        Object.keys(src || {}).forEach(function (f) {
+          if (f === 'id' || f === 'verified') return;
+          if (f === 'years' && Array.isArray(src.years)) {
+            it.years = src.years.slice(0, 3).map(function (y) { return { profit: E.num(y.profit), days: E.num(y.days) || 365 }; });
+            while (it.years.length < 3) it.years.push({ profit: '', days: 365 });
+          } else if (src[f] !== null && src[f] !== undefined) it[f] = src[f];
+        });
+        if (src && src.label) it.autoLabel = false; else it.label = suggestLabel(k, it, listFor(k));
+        if (!it.ownerType || (it.ownerType === 'kozos' && !state.subject.married)) { if (it.ownerType === 'kozos') state.subject.married = true; }
+        if (it.ownerType === 'gyermek') state.subject.hasMinorChild = true;
+        it.verified = false;
+        listFor(k).push(it); added++;
+      });
+    });
+    if (section !== 'all') lastVoice[section] = { transcript: data.transcript || '', questions: data.questions || [], added: added, notes: Array.isArray(data.notes) ? data.notes.join(' ') : (data.notes || '') };
+    renderAll();
+    var target = section === 'all' ? null : sectionsEl.querySelector('[data-sec="' + section + '"]');
+    if (target) target.classList.add('is-open');
+    if (section === 'all') {
+      KEYS.forEach(function (k) { if (Array.isArray(payload[k]) && payload[k].length) { var s = sectionsEl.querySelector('[data-sec="' + k + '"]'); if (s) { s.classList.add('is-open'); s.querySelector('.fcva-sec__head').setAttribute('aria-expanded', 'true'); } } });
+      var firstNew = sectionsEl.querySelector('.fcva-item.is-unverified');
+      if (firstNew && firstNew.scrollIntoView) setTimeout(function () { firstNew.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    }
+  }
+
+  function voiceFeedback(key) {
+    var v = lastVoice[key];
+    var box = el('div', { class: 'fcva-heard' });
+    if (v.transcript) box.appendChild(el('p', {}, [el('strong', { text: 'Ezt értettem: ' }), el('span', { text: '„' + v.transcript + '”' })]));
+    box.appendChild(el('p', { text: v.added ? v.added + ' új tételt vettem fel. Ellenőrizze az értékeket, és jelölje „Rendben”.' : 'Nem találtam felvehető tételt.' }));
+    if (v.notes) box.appendChild(el('p', { class: 'fcva-muted', text: v.notes }));
+    if (v.questions && v.questions.length) {
+      box.appendChild(el('p', { class: 'fcva-muted', text: 'Hiányzó adatok:' }));
+      box.appendChild(el('ul', {}, v.questions.map(function (q) { return el('li', { text: q }); })));
+    }
+    box.appendChild(el('button', { type: 'button', class: 'fcva-link', text: 'Bezárás', onclick: function () { delete lastVoice[key]; rerenderSection(key); } }));
+    return box;
+  }
+
+  /* ---------- PDF ---------- */
+  var assetCache = null;
+  function fetchBytes(url) { return fetch(url, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(function (b) { return new Uint8Array(b); }); }
+  function toJpeg(url) {
+    return new Promise(function (resolve) {
+      if (!url) return resolve(null);
+      var img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        var s = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { if (!b) return resolve(null); b.arrayBuffer().then(function (ab) { resolve(new Uint8Array(ab)); }); }, 'image/jpeg', 0.9);
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = url;
+    });
+  }
+  function loadAssets() {
+    if (assetCache) return Promise.resolve(assetCache);
+    var a = CFG.assets || {};
+    return Promise.all([fetchBytes(a.fontRegular), fetchBytes(a.fontSemiBold), fetchBytes(a.logo).catch(function () { return null; }), toJpeg(CFG.portraitUrl)]).then(function (r) {
+      assetCache = { fontRegular: r[0], fontSemiBold: r[1], logo: r[2], portrait: r[3] };
+      return assetCache;
+    });
+  }
+  function downloadPdf(btn) {
+    var r = result();
+    if (r.totals.unverified && !confirm(r.totals.unverified + ' tétel ellenőrzése nincs jóváhagyva. A PDF ezt jelezni fogja. Folytatja?')) return;
+    btn.disabled = true; var old = btn.textContent; btn.textContent = 'PDF készül…';
+    loadAssets().then(function (a) {
+      return window.FCVA.report.build(cleanState(state), r, Object.assign({}, a, { expert: CFG.expert || {}, siteUrl: CFG.siteUrl, siteLabel: CFG.siteLabel, version: CFG.version, legal: legalTexts() }));
+    }).then(function (bytes) {
+      var blob = new Blob([bytes], { type: 'application/pdf' });
+      var url = URL.createObjectURL(blob);
+      var nm = 'vagyonado-szamitas-2026' + (state.subject.name ? '-' + state.subject.name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : '') + '.pdf';
+      var a = el('a', { href: url, download: nm }); document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }).catch(function (e) { alert('A PDF elkészítése nem sikerült. ' + (e && e.message ? e.message : '')); })
+      .then(function () { btn.disabled = false; btn.textContent = old; });
+  }
+  function importFile(file) {
+    if (!file) return;
+    file.arrayBuffer().then(function (ab) {
+      var u8 = new Uint8Array(ab), o = null;
+      if (/\.json$/i.test(file.name)) { try { o = JSON.parse(new TextDecoder().decode(u8)); } catch (e) { o = null; } }
+      else o = window.FCVA.report.extractState(u8);
+      if (!o || !o.state) { alert('Ebben a fájlban nincs visszatölthető kalkulátoradat.'); return; }
+      state = normalize(o.state); lastVoice = {}; autoAdded = {}; sectionsEl.innerHTML = ''; renderAll();
+    });
+  }
+  function normalize(s) {
+    var e = emptyState();
+    e.subject = Object.assign(e.subject, s.subject || {});
+    function ids(arr) { return arr.filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { if (!x.id) x.id = uid(); return x; }); }
+    Object.keys(e.items).forEach(function (k) { e.items[k] = ids(Array.isArray(s.items && s.items[k]) ? s.items[k] : []); });
+    e.debts = ids(Array.isArray(s.debts) ? s.debts : []);
+    e.reductions = Object.assign(e.reductions, s.reductions || {});
+    return e;
+  }
+
+  /* ---------- Piszkozat ---------- */
+  function isDraftOn() { try { return localStorage.getItem(DRAFT_KEY + ':on') === '1'; } catch (e) { return false; } }
+  function setDraftOn(on) { try { if (on) { localStorage.setItem(DRAFT_KEY + ':on', '1'); saveDraft(); } else { localStorage.removeItem(DRAFT_KEY + ':on'); localStorage.removeItem(DRAFT_KEY); } } catch (e) { /* nincs tárhely */ } }
+  function saveDraft() { if (!isDraftOn()) return; try { localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (e) { /* tele */ } }
+  function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* */ } }
+  function loadDraft() { if (!isDraftOn()) return; try { var s = localStorage.getItem(DRAFT_KEY); if (s) state = normalize(JSON.parse(s)); } catch (e) { /* */ } }
+
+  /* ---------- Indítás ---------- */
+  function mount(node) {
+    root = node; root.innerHTML = '';
+    loadDraft();
+    var head = el('div', { class: 'fcva-head' }, [
+      CFG.assets && CFG.assets.logoPng ? el('img', { class: 'fcva-head__logo', src: CFG.assets.logoPng, alt: 'XLNT BI' }) : null,
+      el('div', {}, [el('div', { class: 'fcva-head__title', text: 'Vagyonadó-kalkulátor' }), el('div', { class: 'fcva-head__sub', text: '2026. tárgyév · fordulónap: 2026. december 31. · 2026. évi LXXV. törvény' })])
+    ]);
+    if (root.getAttribute('data-header') !== '0') root.appendChild(head);
+    if (window.FCVA.speech && window.FCVA.speech.mount && CFG.dictation !== false) {
+      root.appendChild(window.FCVA.speech.mount(function (r) { onVoiceResult('all', r); }));
+    }
+    var layout = el('div', { class: 'fcva-layout' });
+    sectionsEl = el('div', { class: 'fcva-sections' });
+    summaryEl = el('div', { class: 'fcva-sum', role: 'region', 'aria-label': 'Összesítés és PDF', 'aria-live': 'polite' });
+    mbarAmt = el('span', { class: 'fcva-mbar__amt' });
+    layout.appendChild(sectionsEl);
+    layout.appendChild(el('div', { class: 'fcva-mbar' }, [
+      el('span', {}, [el('span', { class: 'fcva-mbar__lbl', text: 'Fizetendő vagyonadó' }), mbarAmt]),
+      el('button', { type: 'button', class: 'fcva-btn fcva-btn--primary fcva-btn--sm', text: 'Összesítő és PDF', onclick: function () { summaryEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })
+    ]));
+    layout.appendChild(summaryEl);
+    root.appendChild(layout);
+    root.appendChild(el('p', { class: 'fcva-foot', text: 'Tájékoztató becslés, nem adótanácsadás. A kalkulátor nem kezeli a külföldi illetőségű adóalanyokat, az egyezményeket és a vagyonkezelési adóalanyokat.' }));
+    var LT = legalTexts();
+    var para = function (t) { return String(t).split(/\n+/).filter(Boolean).map(function (x) { return el('p', { text: x }); }); };
+    root.appendChild(el('details', { class: 'fcva-legal' }, [el('summary', { text: 'Jogi és adatvédelmi nyilatkozat' }), el('p', {}, [el('strong', { text: 'Jogi nyilatkozat' })])]
+      .concat(para(LT.legalText), [el('p', {}, [el('strong', { text: 'Adatvédelmi nyilatkozat' })])], para(LT.privacyText),
+        LT.privacyUrl ? [el('p', {}, [el('a', { href: LT.privacyUrl, target: '_blank', rel: 'noopener', text: 'Adatkezelési tájékoztató' })])] : [])));
+    renderAll();
+  }
+
+  window.FCVA.app = { mount: mount, parseMoney: parseMoney, getState: function () { return state; }, setState: function (s) { state = normalize(s); renderAll(); } };
+  function boot() { document.querySelectorAll('[data-fcva-app]').forEach(function (n) { if (!n.dataset.fcvaMounted) { n.dataset.fcvaMounted = '1'; mount(n); } }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

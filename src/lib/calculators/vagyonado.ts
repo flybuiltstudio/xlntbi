@@ -1,0 +1,10 @@
+import style from './vagyonado/style.css?raw';
+import markupHu from './vagyonado/markup-hu-2026.html?raw';
+import markupEn from './vagyonado/markup-en-2026.html?raw';
+import scriptHu from './vagyonado/script-hu-2026.txt?raw';
+import scriptEn from './vagyonado/script-en-2026.txt?raw';
+import mountHu from './vagyonado/mount-hu-2026.js';
+import mountEn from './vagyonado/mount-en-2026.js';
+const markup=(s:string)=>`<style>${style}</style><div class="fcva" data-fcva-app data-header="0">${s}</div>`;
+export const wealthTaxHu2026={html:markup(markupHu),script:scriptHu,mount:mountHu};
+export const wealthTaxEn2026={html:markup(markupEn),script:scriptEn,mount:mountEn};
