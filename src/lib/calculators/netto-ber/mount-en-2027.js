@@ -1,5 +1,6 @@
 /** Generated bilingual calculator; regenerate with scripts/build-net-salary.ts. */
 export default function mount(host){
+const CALC_LANG="en",DECIMAL_SEP=CALC_LANG==='en'?'.':',';
 const cleanup=[];
 const timeouts=new Set(),intervals=new Set(),frames=new Set(),observers=new Set();
 const byId=(id)=>host.querySelector('#'+id);
@@ -137,7 +138,7 @@ function efoBands(year, skilled) {
 }
 function calcEFO(year, X) {
     var B = efoBands(year, !!X.efsk), inc = 0, keret = 0, kozt = 0, nemEl = 0, sInc = 0, warn = [], rows = [];
-    ["m", "t", "the", "s"].forEach(function (k) {
+    ["m", "t", "a", "s"].forEach(function (k) {
         var d = X["ef" + k] || 0, w = X["ef" + k + "w"] || 0;
         if (!d || !w)
             return;
@@ -154,7 +155,7 @@ function calcEFO(year, X) {
         nemEl += d * Math.max(0, w - B.tao);
         if (w < B.minD)
             warn.push(k + "_min");
-        if (k === "the" && d > 15)
+        if (k === "a" && d > 15)
             warn.push("a_15");
         rows.push({ k: k, n: EFO_T[k].n, d: d, w: w, inc: i, kozt: kt, band: w < B.minD ? 0 : (k === "s" ? 1 : w <= B.keretD ? 1 : w <= B.tao ? 2 : 3) });
     });
@@ -266,7 +267,6 @@ window.__calcBusy = function () { return false; };
     function grp(n) { n = Math.round(n); var s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0"); return (n < 0 ? "\u2212" : "") + s; }
     function ft(n) { return grp(n) + "\u00A0Ft"; }
     function sg(n) { return (n > 0 ? "+" : n < 0 ? "\u2212" : "") + grp(Math.abs(n)) + "\u00A0Ft"; }
-    var API = "api/stat.php";
     var KEYS = [
         { k: "m3", t: "Mother raising 3 or more children", s26: "Szja tv. 29/D. \u00A7 (4+ children) and 2025. \u00E9vi XV. tv. (3 children), effective until 2026.12.31 \u00B7 exempt from personal income tax, no limit", s27: "Szja tv. 39. \u00A7, 44. \u00A7 (1) a), effective from 2027.01.01 \u00B7 exempt from personal income tax up to 1 M Ft per month", g: "mom" },
         { k: "m2", t: "Mother under 40 raising two children", s26: "2025. \u00E9vi XIV. tv., effective until 2026.12.31 \u00B7 exempt from personal income tax, without limit", s27: "Szja tv. 40. \u00A7, 44. \u00A7 (1) b), effective from 2027.01.01 \u00B7 exempt from personal income tax up to 1 M Ft per month", g: "mom" },
@@ -292,7 +292,7 @@ window.__calcBusy = function () { return false; };
     (function () {
         function L(y) {
             var a = efoBands(y, 0), b = efoBands(y, 1);
-            return "<b>" + y + (y === 2027 ? " (planned minimum wage: 347 000, guaranteed minimum wage: 396 000 Ft; no decree issued yet)" : "") + ":</b> " + "unskilled role: at least " + grp(a.minD) + " Ft/nap (" + grp(a.minH) + " Ft/hour); tax-exempt " + grp(a.keretD) + " Ft/day \u2013 recommended maximum " + grp(a.recH) + " Ft/hour = " + grp(a.recD) + " Ft/nap \u00B7 " + "skilled role: at least " + grp(b.minD) + " Ft/nap (" + grp(b.minH) + " Ft/hour); tax-exempt " + grp(b.keretD) + " Ft/day \u2013 recommended maximum " + grp(b.recH) + " Ft/hour = " + grp(b.recD) + " Ft/nap \u00B7 " + "recognised as a company expense up to " + grp(a.tao) + " Ft/day \u00B7 daily employer levy: seasonal work " + grp(a.kozt.m) + " (agricultural work after day 120 " + grp(a.kozt.m2) + "), alkalmi " + grp(a.kozt.a) + ", filmipari statiszta " + grp(a.kozt.s) + " Ft (daily net pay up to " + grp(a.sCap) + " Ft)";
+            return "<b>" + y + (y === 2027 ? " (planned minimum wage: 347 000, guaranteed minimum wage: 396 000 Ft; no decree issued yet)" : "") + ":</b> " + "unskilled role: at least " + grp(a.minD) + " Ft/day (" + grp(a.minH) + " Ft/hour); tax-exempt " + grp(a.keretD) + " Ft/day \u2013 recommended maximum " + grp(a.recH) + " Ft/hour = " + grp(a.recD) + " Ft/day \u00B7 " + "skilled role: at least " + grp(b.minD) + " Ft/day (" + grp(b.minH) + " Ft/hour); tax-exempt " + grp(b.keretD) + " Ft/day \u2013 recommended maximum " + grp(b.recH) + " Ft/hour = " + grp(b.recD) + " Ft/day \u00B7 " + "recognised as a company expense up to " + grp(a.tao) + " Ft/day \u00B7 daily employer levy: seasonal work " + grp(a.kozt.m) + " (agricultural work after day 120 " + grp(a.kozt.m2) + "), alkalmi " + grp(a.kozt.a) + ", filmipari statiszta " + grp(a.kozt.s) + " Ft (daily net pay up to " + grp(a.sCap) + " Ft)";
         }
         HELP.efo = { t: "Simplified employment (EFO)", e: "Employment registered on a daily basis: agricultural and tourism seasonal work, casual work, film extras. The employee's pay is exempt from tax and contributions as long as it does not exceed the <b>exempt threshold</b> (days \u00D7 130% of the daily minimum wage; for skilled roles where at least 87% of the guaranteed minimum wage is payable, 130% of the daily guaranteed minimum wage); 15% personal income tax on the excess must be paid through the annual tax return. The employer pays a daily public charge; the portion of daily pay above twice the daily minimum wage is not treated as a business expense (it increases the corporate income tax and small business tax bases). Time limit: a total of 120 days per year (plus a further 90 days for agricultural seasonal work); casual work for one employer is limited to 5 consecutive days and 15 days per month.<br><br>" + L(2026) + "<br><br>" + L(2027),
             r26: "Efo. tv. (2010. \u00E9vi LXXV. tv.) 1. \u00A7 (4)\u2013(4a), 2. \u00A7 3., 4. \u00A7 (1a)\u2013(2), 8. \u00A7 (2), 9. \u00A7 (2)\u2013(4); Tao tv. 3. sz. mell\u00E9klet A) 14.; Katv. (KIVA tax base: Tao tv. 3. sz. mell\u00E9klet A) r\u00E9sz)",
@@ -307,8 +307,8 @@ window.__calcBusy = function () { return false; };
         if (!e)
             return;
         var B = efoBands(2027, !!OTH.efsk), mx = B.tao * 1.25, pc = function (v) { return (v / mx * 100).toFixed(2) + "%"; };
-        e.innerHTML = "<div class=\"efbt\">2027 \u00B7 " + (OTH.efsk ? "skilled role (guaranteed minimum wage)" : "unskilled role (minimum wage)") + " \u00B7 Ft/nap</div><div class=\"efbar\"><span class=\"b0\" style=\"width:" + pc(B.minD) + "\">PROHIBITED</span><span class=\"b1\" style=\"width:" + pc(B.keretD - B.minD) + "\">RECOMMENDED</span><span class=\"b2\" style=\"width:" + pc(B.tao - B.keretD) + "\">+15% SZJA</span><span class=\"b3\" style=\"flex:1\">+TAO/KIVA</span></div>" + "<div class=\"efbl\"><span style=\"left:" + pc(B.minD) + "\">" + grp(B.minD) + "</span><span style=\"left:" + pc(B.keretD) + "\">" + grp(B.keretD) + "</span><span style=\"left:" + pc(B.tao) + "\">" + grp(B.tao) + "</span></div>" + "<p class=\"small\">Recommended daily wage in 2027: <b>" + grp(B.minD) + " \u2013 " + grp(B.recD) + " Ft/nap</b> (" + grp(B.minH) + " \u2013 " + grp(B.recH) + " Ft/hour, for 8 hours): tax-exempt for the employee; the employer pays only the daily levy (casual work: " + grp(B.kozt.a) + " Ft/day, seasonal work: " + grp(B.kozt.m) + " Ft/nap).</p>";
-        ["m", "t", "the", "s"].forEach(function (k) {
+        e.innerHTML = "<div class=\"efbt\">2027 \u00B7 " + (OTH.efsk ? "skilled role (guaranteed minimum wage)" : "unskilled role (minimum wage)") + " \u00B7 Ft/day</div><div class=\"efbar\"><span class=\"b0\" style=\"width:" + pc(B.minD) + "\">PROHIBITED</span><span class=\"b1\" style=\"width:" + pc(B.keretD - B.minD) + "\">RECOMMENDED</span><span class=\"b2\" style=\"width:" + pc(B.tao - B.keretD) + "\">+15% SZJA</span><span class=\"b3\" style=\"flex:1\">+TAO/KIVA</span></div>" + "<div class=\"efbl\"><span style=\"left:" + pc(B.minD) + "\">" + grp(B.minD) + "</span><span style=\"left:" + pc(B.keretD) + "\">" + grp(B.keretD) + "</span><span style=\"left:" + pc(B.tao) + "\">" + grp(B.tao) + "</span></div>" + "<p class=\"small\">Recommended daily wage in 2027: <b>" + grp(B.minD) + " \u2013 " + grp(B.recD) + " Ft/day</b> (" + grp(B.minH) + " \u2013 " + grp(B.recH) + " Ft/hour, for 8 hours): tax-exempt for the employee; the employer pays only the daily levy (casual work: " + grp(B.kozt.a) + " Ft/day, seasonal work: " + grp(B.kozt.m) + " Ft/day).</p>";
+        ["m", "t", "a", "s"].forEach(function (k) {
             var c = $("efb_" + k);
             if (!c)
                 return;
@@ -324,7 +324,7 @@ window.__calcBusy = function () { return false; };
             c.title = b === 2 ? "The daily wage exceeds the daily allowance; however, the exempt allowance is calculated for all simplified employment (EFO) days combined (Efo. tv. 9. \u00A7 (2))." : "";
         });
     }
-    function inf(k, y) { return "<button type=\"button\" class=\"inf\" data-k=\"" + k + "\" data-y=\"" + y + "\" aria-label=\"Mit jelent? " + HELP[k].t + "\" aria-expanded=\"false\">i</button>"; }
+    function inf(k, y) { return "<button type=\"button\" class=\"inf\" data-k=\"" + k + "\" data-y=\"" + y + "\" aria-label=\"What does this mean? " + HELP[k].t + "\" aria-expanded=\"false\">i</button>"; }
     var S = { 26: { kids: 0, kidsDis: 0 }, 27: { kids: 0, kidsDis: 0, claim: true } }, touched = {};
     function opts(y) { var s = S[y], o = { kids: s.kids, kidsDis: s.kidsDis, u25: s.u25, pers: s.pers, first: s.first, nyug: s.nyug, nonwage: y === 27 ? s.nonwage : false, claim: s.claim !== false && !(y === 27 && s.late) }; o.mom = s.m3 ? "m3" : s.m2 ? "m2" : s.m30 ? "m30" : ""; return o; }
     function buildBoxes(y) {
@@ -335,9 +335,9 @@ window.__calcBusy = function () { return false; };
             h += "<label class=\"bx\" data-y=\"" + y + "\" data-k=\"" + d.k + "\"><input type=\"checkbox\"><span><b>" + d.t + "</b><i>" + (y === 26 ? d.s26 : d.s27) + "</i></span>" + inf(d.k, y) + "</label>";
             if (d.k === "nyug") { }
         });
-        h += "<div class=\"bx wide\" data-y=\"" + y + "\"><b>Family allowance (" + (y === 26 ? "Szja tv. 29/A. \u00A7, effective until 2026.12.31)" : "Szja tv. 36. \u00A7, effective from 2027.01.01)") + "</b><i>per dependent child \u00B7 per month of eligibility</i>" + inf("fam", y) + "<div class=\"rowsel\"><select data-y=\"" + y + "\" data-f=\"kids\" aria-label=\"Eltartottak sz\u00E1ma\"></select><select data-y=\"" + y + "\" data-f=\"kidsDis\" aria-label=\"Ebb\u0151l tart\u00F3san beteg vagy s\u00FAlyosan fogyat\u00E9kos\"></select></div></div>";
+        h += "<div class=\"bx wide\" data-y=\"" + y + "\"><b>Family allowance (" + (y === 26 ? "Szja tv. 29/A. \u00A7, effective until 2026.12.31)" : "Szja tv. 36. \u00A7, effective from 2027.01.01)") + "</b><i>per dependent child \u00B7 per month of eligibility</i>" + inf("fam", y) + "<div class=\"rowsel\"><select data-y=\"" + y + "\" data-f=\"kids\" aria-label=\"Number of dependants\"></select><select data-y=\"" + y + "\" data-f=\"kidsDis\" aria-label=\"Of these, chronically ill or severely disabled\"></select></div></div>";
         if (y === 27)
-            h += "<div class=\"bx wide crbx\" data-y=\"27\"><b>Tax credit (Szja tv. 33. \u00A7, effective from 2027.01.01)</b><i>6% up to the minimum wage, phased out at 2 minimum wages (694 000 Ft) \u00B7 available only on \u201Cwages\u201D</i>" + "<div class=\"crrow\"><span>I am eligible for the tax credit</span><div class=\"seg2 crseg\" data-cr=\"claim\" role=\"radiogroup\" aria-label=\"Jogosult vagyok ad\u00F3j\u00F3v\u00E1\u00EDr\u00E1sra\"><button type=\"button\" data-v=\"1\">Yes</button><button type=\"button\" data-v=\"0\">No</button></div>" + inf("claim", 27) + "</div>" + "<div class=\"crrow\" id=\"crLateRow\"><span>When to claim</span><div class=\"seg2 crseg\" data-cr=\"late\" role=\"radiogroup\" aria-label=\"Mikor veszem ig\u00E9nybe az ad\u00F3j\u00F3v\u00E1\u00EDr\u00E1st\"><button type=\"button\" data-v=\"0\">Monthly, through payroll</button><button type=\"button\" data-v=\"1\">At year-end, in the tax return</button></div>" + inf("late", 27) + "</div></div>";
+            h += "<div class=\"bx wide crbx\" data-y=\"27\"><b>Tax credit (Szja tv. 33. \u00A7, effective from 2027.01.01)</b><i>6% up to the minimum wage, phased out at 2 minimum wages (694 000 Ft) \u00B7 available only on \u201Cwages\u201D</i>" + "<div class=\"crrow\"><span>I am eligible for the tax credit</span><div class=\"seg2 crseg\" data-cr=\"claim\" role=\"radiogroup\" aria-label=\"I am eligible for the tax credit\"><button type=\"button\" data-v=\"1\">Yes</button><button type=\"button\" data-v=\"0\">No</button></div>" + inf("claim", 27) + "</div>" + "<div class=\"crrow\" id=\"crLateRow\"><span>When to claim</span><div class=\"seg2 crseg\" data-cr=\"late\" role=\"radiogroup\" aria-label=\"When do you claim the tax credit?\"><button type=\"button\" data-v=\"0\">Monthly, through payroll</button><button type=\"button\" data-v=\"1\">At year-end, in the tax return</button></div>" + inf("late", 27) + "</div></div>";
         $("bx" + y).innerHTML = h;
         var k = document.querySelector("select[data-y=\"" + y + "\"][data-f=\"kids\"]"), d = document.querySelector("select[data-y=\"" + y + "\"][data-f=\"kidsDis\"]");
         var kh = "";
@@ -400,7 +400,7 @@ window.__calcBusy = function () { return false; };
     function curNet(y) { return calc(opts(y), G[y], y === 26 ? 2026 : 2027); }
     var MED26 = 615500, MINW = { 26: P.y26.mw, 27: P.y27.mw }, GMAX = 2000000, C26 = "#94b8ac", C27 = "#10b981";
     function cl(y, v) { return Math.max(MINW[y], Math.min(GMAX, Math.round(v))); }
-    function pct(x) { return (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toFixed(1).replace(".", ",") + "%"; }
+    function pct(x) { return (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toFixed(1).replace(".", DECIMAL_SEP) + "%"; }
     function setG(y, v) { if (OTH.W.on && !wApplying)
         wDetach(); G[y] = cl(y, v); if (y === 26 && follow)
         G[27] = cl(27, G[26]); if (y === 27)
@@ -410,7 +410,7 @@ window.__calcBusy = function () { return false; };
     function BS(id, c) {
         var el = $(id), me = { v: 0, min: 0, max: 1, edit: null };
         el.className = "bsr";
-        el.innerHTML = "<div class=\"bsw\"><button type=\"button\" class=\"bst\" data-d=\"-1\" aria-label=\"" + c.aria + " cs\u00F6kkent\u00E9se\">\u2212</button><div class=\"bstr\" tabindex=\"0\" role=\"slider\" aria-label=\"" + c.aria + "\"><div class=\"bsfill\"></div>" + (c.zero ? "<div class=\"bszero\"></div>" : "") + "<div class=\"bslock\" hidden></div><div class=\"bsmk\"></div><div class=\"bsgh\"></div><i class=\"bsptr pt\" aria-hidden=\"true\"></i><i class=\"bsptr pb\" aria-hidden=\"true\"></i><div class=\"bsth\"><span class=\"bsv\" data-e=\"v\" title=\"Kattints, \u00E9s \u00EDrd be az \u00F6sszeget\"></span>" + (c.pct ? "<span class=\"bsp\" data-e=\"p\" title=\"Kattints, \u00E9s \u00EDrd be a sz\u00E1zal\u00E9kot\"></span>" : "") + "</div></div><button type=\"button\" class=\"bst\" data-d=\"1\" aria-label=\"" + c.aria + " n\u00F6vel\u00E9se\">+</button></div><div class=\"bsband\" hidden></div><div class=\"bslb\"></div>";
+        el.innerHTML = "<div class=\"bsw\"><button type=\"button\" class=\"bst\" data-d=\"-1\" aria-label=\"" + c.aria + " decrease\">\u2212</button><div class=\"bstr\" tabindex=\"0\" role=\"slider\" aria-label=\"" + c.aria + "\"><div class=\"bsfill\"></div>" + (c.zero ? "<div class=\"bszero\"></div>" : "") + "<div class=\"bslock\" hidden></div><div class=\"bsmk\"></div><div class=\"bsgh\"></div><i class=\"bsptr pt\" aria-hidden=\"true\"></i><i class=\"bsptr pb\" aria-hidden=\"true\"></i><div class=\"bsth\"><span class=\"bsv\" data-e=\"v\" title=\"Click to enter the amount\"></span>" + (c.pct ? "<span class=\"bsp\" data-e=\"p\" title=\"Click to enter the percentage\"></span>" : "") + "</div></div><button type=\"button\" class=\"bst\" data-d=\"1\" aria-label=\"" + c.aria + " increase\">+</button></div><div class=\"bsband\" hidden></div><div class=\"bslb\"></div>";
         var tr = el.querySelector(".bstr"), th = el.querySelector(".bsth"), fill = el.querySelector(".bsfill"), zr = el.querySelector(".bszero"), mk = el.querySelector(".bsmk"), gh = el.querySelector(".bsgh"), lb = el.querySelector(".bslb"), sv = el.querySelector(".bsv"), sp = el.querySelector(".bsp"), pts = el.querySelectorAll(".bsptr"), bnd = el.querySelector(".bsband"), lk = el.querySelector(".bslock");
         function t(v) { var u = (v - me.min) / ((me.max - me.min) || 1); u = Math.max(0, Math.min(1, u)); return c.pow ? Math.pow(u, c.pow) : u; }
         function inv(u) { u = Math.max(0, Math.min(1, u)); if (c.pow)
@@ -550,7 +550,7 @@ window.__calcBusy = function () { return false; };
             inp.className = "bsin";
             inp.inputMode = part === "p" || c.dec ? "decimal" : "numeric";
             inp.enterKeyHint = "enter";
-            inp.value = part === "p" ? c.pctVal().toFixed(1).replace(".", ",") : (c.dec ? String(me.v).replace(".", ",") : String(Math.round(me.v)));
+            inp.value = part === "p" ? c.pctVal().toFixed(1).replace(".", DECIMAL_SEP) : (c.dec ? String(me.v).replace(".", DECIMAL_SEP) : String(Math.round(me.v)));
             inp.setAttribute("aria-label", part === "p" ? c.aria + " \u2013 enter percentage" : c.aria + " \u2013 enter amount");
             host.textContent = "";
             host.appendChild(inp);
@@ -670,17 +670,17 @@ window.__calcBusy = function () { return false; };
         var mk27 = [[P.y27.gm, "guaranteed minimum wage: " + grp(P.y27.gm)], [2 * P.y27.mw, "the tax credit reaches zero here: " + grp(2 * P.y27.mw)]];
         if (o[27].mom)
             mk27.push([P.momCap, "mothers: 1 M Ft limit"]);
-        var mk26 = [[MINW[26], "legkisebb: " + grp(MINW[26]) + " (minimum wage, 8 hours per day)", "lo"], [P.y26.gm, "guaranteed minimum wage: " + grp(P.y26.gm)], [MED26, "median: " + grp(MED26) + " (KSH, 2026. szept.)", "med"]];
-        mk27.unshift([MINW[27], "legkisebb: " + grp(MINW[27]) + " (minimum wage, 8 hours per day)", "lo"]);
+        var mk26 = [[MINW[26], "minimum: " + grp(MINW[26]) + " (minimum wage, 8 hours per day)", "lo"], [P.y26.gm, "guaranteed minimum wage: " + grp(P.y26.gm)], [MED26, "median: " + grp(MED26) + " (KSH, 2026. szept.)", "med"]];
+        mk27.unshift([MINW[27], "minimum: " + grp(MINW[27]) + " (minimum wage, 8 hours per day)", "lo"]);
         SL.g26.update({ v: G[26], min: 0, max: GMAX, hmin: MINW[26], hmax: GMAX, lockTxt: "You cannot set a gross salary below the full-time (8 hours a day) minimum wage; you can calculate part-time work in the Part-time work section below.", txt: ft(G[26]), marks: mk26, l0: "0", l1: grp(GMAX) });
         SL.g27.update({ v: G[27], min: 0, max: GMAX, hmin: MINW[27], hmax: GMAX, lockTxt: "You cannot set a gross salary below the full-time (8 hours a day) minimum wage.", txt: ft(G[27]), ptxt: pct(pG), ghost: G[26], marks: mk27, band: (S[27].claim !== false && !o[27].nonwage) ? [P.y27.mw, 2 * P.y27.mw] : null, bandTxt: crTxt(false), bandShort: crTxt(true), l0: "0", l1: grp(GMAX) });
-        SL.n26.update({ v: Math.round(a.net), min: 0, max: GMAX, hmin: nmin[26], hmax: nmax[26], txt: ft(a.net), marks: [[nmin[26], "legkisebb: " + grp(nmin[26]) + " (net minimum wage)", "lo"]], l0: "0", l1: grp(GMAX) });
-        SL.n27.update({ v: Math.round(b.net), min: 0, max: GMAX, hmin: nmin[27], hmax: nmax[27], txt: ft(b.net), ptxt: pct(pN), ghost: Math.round(a.net), marks: [[nmin[27], "legkisebb: " + grp(nmin[27]) + " (net minimum wage)", "lo"]], l0: "0", l1: grp(GMAX) });
+        SL.n26.update({ v: Math.round(a.net), min: 0, max: GMAX, hmin: nmin[26], hmax: nmax[26], txt: ft(a.net), marks: [[nmin[26], "minimum: " + grp(nmin[26]) + " (net minimum wage)", "lo"]], l0: "0", l1: grp(GMAX) });
+        SL.n27.update({ v: Math.round(b.net), min: 0, max: GMAX, hmin: nmin[27], hmax: nmax[27], txt: ft(b.net), ptxt: pct(pN), ghost: Math.round(a.net), marks: [[nmin[27], "minimum: " + grp(nmin[27]) + " (net minimum wage)", "lo"]], l0: "0", l1: grp(GMAX) });
         var fLo = nmin[27] - a.net, fHi = nmax[27] - a.net, R1 = Math.max(60000, rnd(a.net * .3, 10000)), R2 = Math.max(120000, rnd(a.net * .5, 10000));
         var vLo = Math.max(fLo, -R1), vHi = 400000, same = calc(o[27], G[26], 2027).net - a.net;
         var mkF = [[same, "at the same gross salary, due solely to rule changes: " + sg(same)]];
         if (fLo > 0 && Math.abs(fLo - same) > 500)
-            mkF.push([fLo, "legkisebb: " + sg(fLo) + " (due to the 2027 minimum wage)", "lo"]);
+            mkF.push([fLo, "minimum: " + sg(fLo) + " (due to the 2027 minimum wage)", "lo"]);
         SL.dF.update({ v: Math.round(dN), min: Math.min(0, vLo), max: vHi, hmin: fLo, hmax: fHi, txt: sg(dN), ptxt: pct(pN), marks: mkF, l0: vLo > 0 ? "0" : sg(vLo), l1: sg(vHi) });
         var pLo = a.net ? fLo / a.net * 100 : -30, pHi = a.net ? fHi / a.net * 100 : 60, qLo = Math.max(pLo, -30), qHi = a.net ? Math.max(10, Math.round(400000 / a.net * 100)) : 60;
         SL.dP.update({ v: Math.round(pN * 10) / 10, min: Math.min(0, qLo), max: qHi, hmin: pLo, hmax: pHi, txt: pct(pN), marks: [[a.net ? same / a.net * 100 : 0, "rule changes only"]], l0: qLo > 0 ? "0%" : pct(qLo), l1: pct(qHi) });
@@ -723,7 +723,7 @@ window.__calcBusy = function () { return false; };
         var ticks = "";
         for (var i = 1; i < 10; i++)
             ticks += "<i style=\"left:" + i * 10 + "%\"></i>";
-        e.innerHTML = "<div class=\"wh\"><div class=\"whl\"><b>Where do you stand?</b> Your 2026 gross salary (" + ft(G[26]) + ") indicate that, among full-time employees, approximately <b>" + pr + "%</b> of full-time employees earn less than you \u2013 this is the " + dec + ". decile; your pay relative to the median (" + ft(DEC.v[2]) + ", first half of 2026) <span class=\"nw\">" + Math.round(G[26] / DEC.v[2] * 100) + "%." + inf("hol", 26) + "</span></div>" + "<div class=\"whbar\" role=\"img\" aria-label=\"Helyed a kereseti tizedek k\u00F6z\u00F6tt: " + pr + "%\">" + ticks + "<span style=\"left:" + p.toFixed(1) + "%\"></span></div><div class=\"whsc\"><span>lowest earners</span><span>median</span><span>highest earners</span></div></div>" + "<div class=\"wh\"><div class=\"whl\"><b>In real terms</b> (assuming the 3,1% inflation expected for 2027), your 2027 monthly take-home pay is <b class=\"" + (rr >= 0 ? "up" : "dn") + "\">" + sg(rr) + "</b> (" + pct(rp) + ") change in purchasing power <span class=\"nw\">compared with 2026." + inf("real", 27) + "</span></div></div>";
+        e.innerHTML = "<div class=\"wh\"><div class=\"whl\"><b>Where do you stand?</b> Your 2026 gross salary (" + ft(G[26]) + ") indicate that, among full-time employees, approximately <b>" + pr + "%</b> of full-time employees earn less than you \u2013 this is the " + dec + ". decile; your pay relative to the median (" + ft(DEC.v[2]) + ", first half of 2026) <span class=\"nw\">" + Math.round(G[26] / DEC.v[2] * 100) + "%." + inf("hol", 26) + "</span></div>" + "<div class=\"whbar\" role=\"img\" aria-label=\"Your position among earnings deciles: " + pr + "%\">" + ticks + "<span style=\"left:" + p.toFixed(1) + "%\"></span></div><div class=\"whsc\"><span>lowest earners</span><span>median</span><span>highest earners</span></div></div>" + "<div class=\"wh\"><div class=\"whl\"><b>In real terms</b> (assuming the 3,1% inflation expected for 2027), your 2027 monthly take-home pay is <b class=\"" + (rr >= 0 ? "up" : "dn") + "\">" + sg(rr) + "</b> (" + pct(rp) + ") change in purchasing power <span class=\"nw\">compared with 2026." + inf("real", 27) + "</span></div></div>";
     }
     var HZ = { on: false, g26: 0, g27: null, k: "", a27: null };
     function hzOpts() { var o = { kids: 0, kidsDis: 0, u25: HZ.k === "u25", nyug: HZ.k === "nyug", claim: true }; o.mom = /^m/.test(HZ.k) ? HZ.k : ""; return o; }
@@ -749,7 +749,7 @@ window.__calcBusy = function () { return false; };
         var bestTxt = function (y) { var x = r[y]; if (!x.D)
             return "\u2013"; if (!(y === 26 ? HZ.g26 : (HZ.g27 == null ? HZ.g26 : HZ.g27)))
             return "nothing to split"; return "te: " + ft(x.best.a) + "<br>your partner: " + ft(x.D - x.best.a); };
-        var h = "<div class=\"tblw\"><table class=\"xt\"><thead><tr><th>Havonta</th><th>2026</th><th>2027</th></tr></thead><tbody>" +
+        var h = "<div class=\"tblw\"><table class=\"xt\"><thead><tr><th>Monthly</th><th>2026</th><th>2027</th></tr></thead><tbody>" +
             row("Your take-home pay (with the optimal allocation)", function (y) { return ft(r[y].best.A.net); }) + row("Your spouse\u2019s net pay", function (y) { return ft(r[y].best.B.net); }) +
             row("<b>Combined net income</b>", function (y) { return "<b>" + ft(r[y].best.net) + "</b>"; }, "tot") +
             row("Total family tax relief", function (y) { return ft(r[y].D); }) + row("Best allocation", bestTxt) +
@@ -787,7 +787,7 @@ window.__calcBusy = function () { return false; };
             hzView();
         } });
     }
-    var SHK = [["parbaj", "Head-to-head", "percentage only"], ["evente", "What does it mean over a year?", "annual, monthly, daily"], ["napi", "Daily breakdown", "daily, hourly"], ["holallok", "Where do I rank?", "kereseti tized"], ["adonap", "Tax Freedom Day", "the date until which you work to pay taxes"], ["berpapir", "Before-and-after payslip", "2026 and 2027 items"], ["foglalkozas", "My occupation", "using the national average salary"], ["county", "Megyei rangsor", "using the county average salary"], ["kviz", "Guessing quiz", "question about the minimum wage"], ["hivas", "Calculate yours too!", "no personal data"]], SH = { k: "parbaj", qr: null };
+    var SHK = [["parbaj", "Head-to-head", "percentage only"], ["evente", "What does it mean over a year?", "annual, monthly, daily"], ["napi", "Daily breakdown", "daily, hourly"], ["holallok", "Where do I rank?", "earnings decile"], ["adonap", "Tax Freedom Day", "the date until which you work to pay taxes"], ["berpapir", "Before-and-after payslip", "2026 and 2027 items"], ["foglalkozas", "My occupation", "using the national average salary"], ["megye", "County ranking", "using the county average salary"], ["kviz", "Guessing quiz", "question about the minimum wage"], ["hivas", "Calculate yours too!", "no personal data"]], SH = { k: "parbaj", qr: null };
     var PAGE = location.origin + location.pathname, PAGE_T = "XLNT BI \u00B7 xlntbi.hu";
     function shUrl() { var u = PAGE + "?kartya=" + SH.k; if (SH.k === "parbaj") {
         var a = curNet(26), b = curNet(27);
@@ -888,8 +888,8 @@ window.__calcBusy = function () { return false; };
         c.fillStyle = "#ffffff";
         c.textBaseline = "alphabetic";
         c.font = "400 44px Inter, \"Arial Black\", sans-serif";
-        c.fillText("HOW MUCH IT CHANGES", 80, 180);
-        c.fillText("MY SALARY IN 2027?", 80, 240);
+        c.fillText("HOW MUCH WILL MY PAY", 80, 180);
+        c.fillText("CHANGE IN 2027?", 80, 240);
         if (SH.lg && SH.lg.width) {
             var lw = 214, lh = lw * SH.lg.height / SH.lg.width;
             c.save();
@@ -904,20 +904,20 @@ window.__calcBusy = function () { return false; };
         if (k === "parbaj") {
             big = pct(pN);
             bc = up ? GR : RD;
-            T = "Ennyivel " + (up ? "increases" : "changes") + " my net pay in 2027.";
+            T = CALC_LANG === "en" ? "This is how much my net pay " + (up ? "increases" : "changes") + " in 2027." : "Ennyivel " + (up ? "increases" : "changes") + " my net pay in 2027.";
             S1 = "What about yours? Calculate it and send it back!";
         }
         else if (k === "evente") {
             big = sg(dN * 12);
             bc = up ? GR : RD;
             T = "ennyivel " + (up ? "more" : "other") + " net pay over one year in 2027";
-            S1 = "havonta " + sg(dN) + " \u00B7 naponta " + sg(dN * 12 / 365);
+            S1 = "per month " + sg(dN) + " \u00B7 per day " + sg(dN * 12 / 365);
         }
         else if (k === "napi") {
             big = sg(dN * 12 / 365);
             bc = up ? GR : RD;
-            T = "naponta \u2013 ennyivel " + (up ? "more" : "other") + " my net pay in 2027";
-            S1 = "per working hour " + sg(dN / 174) + " \u00B7 havonta " + sg(dN);
+            T = "per day \u2013 this much " + (up ? "more" : "other") + " my net pay in 2027";
+            S1 = "per working hour " + sg(dN / 174) + " \u00B7 per month " + sg(dN);
         }
         var own = k === "parbaj" || k === "evente" || k === "napi";
         if (own && Math.abs(dN) < 0.5) {
@@ -976,7 +976,7 @@ window.__calcBusy = function () { return false; };
                 note = "KSH, 2025, full-time \u00B7 net pay in 2027 " + ft(x7) + ", without allowances \u00B7 FEOR " + f[0];
             }
         }
-        else if (k === "county") {
+        else if (k === "megye") {
             var R = mgRank(), m = $("stMegye").value, sm0 = $("shMegye");
             if (sm0 && document.activeElement !== sm0)
                 sm0.value = m;
@@ -1096,8 +1096,8 @@ window.__calcBusy = function () { return false; };
         var fw = $("shFw"), sh = $("shSh");
         function fwShow(o) { fw.hidden = !o; sh.setAttribute("aria-expanded", o ? "true" : "false"); if (o)
             shFwSet(); }
-        function sel(k) { SH.k = k; t.querySelectorAll("button").forEach(function (b) { var o = b.dataset.k === k; b.classList.toggle("on", o); b.setAttribute("aria-checked", o); }); $("shOccW").hidden = k !== "foglalkozas"; $("shMegW").hidden = k !== "county"; fwShow(false); if (k === "county" && !MAP.data.megye)
-            loadLvl("county", shDraw); if (k === "foglalkozas")
+        function sel(k) { SH.k = k; t.querySelectorAll("button").forEach(function (b) { var o = b.dataset.k === k; b.classList.toggle("on", o); b.setAttribute("aria-checked", o); }); $("shOccW").hidden = k !== "foglalkozas"; $("shMegW").hidden = k !== "megye"; fwShow(false); if (k === "megye" && !MAP.data.megye)
+            loadLvl("megye", shDraw); if (k === "foglalkozas")
             occLoad(function () { }); qrLoad(function () { lgLoad(shDraw); }); try {
             engEv("kartya:" + k);
         }
@@ -1117,11 +1117,11 @@ window.__calcBusy = function () { return false; };
             st.onchange();
         }
         catch (e) { } if (!MAP.data.megye)
-            loadLvl("county", shDraw);
+            loadLvl("megye", shDraw);
         else
             shDraw(); };
         $("shDl").onclick = function () { shDraw(); shBlob(function (bl) { if (!bl)
-            return; var a = document.createElement("the"); a.href = URL.createObjectURL(bl); a.download = "berem_2027_" + SH.k + ".png"; host.appendChild(a); a.click(); trackTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); try {
+            return; var a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "berem_2027_" + SH.k + ".png"; host.appendChild(a); a.click(); trackTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); try {
             engEv("kartya-le:" + SH.k);
         }
         catch (e) { } }); };
@@ -1148,7 +1148,7 @@ window.__calcBusy = function () { return false; };
                     fwShow(true); });
             });
         };
-        listen(fw, "click", function (e) { var a = e.target.closest("the"); if (a) {
+        listen(fw, "click", function (e) { var a = e.target.closest("a"); if (a) {
             try {
                 engEv("tovabbit:" + a.id);
             }
@@ -1196,11 +1196,11 @@ window.__calcBusy = function () { return false; };
         localStorage.removeItem(k);
     }
     catch (e) { } }
-    function pc1(x) { return x.toFixed(1).replace(".", ",") + "%"; }
+    function pc1(x) { return x.toFixed(1).replace(".", DECIMAL_SEP) + "%"; }
     function qkMom() { var s = S[26]; return s.m3 ? "m3" : s.m2 ? "m2" : s.m30 ? "m30" : s.u25 ? "u25" : s.nyug ? "nyug" : ""; }
     function QSl(id, c) {
         var el = $(id), me = { v: 0, min: 0, max: 1, hmin: null, hmax: null };
-        el.innerHTML = "<div class=\"qtop\"><span class=\"qlb\">" + c.label + "</span><button type=\"button\" class=\"qval\" data-go=\"" + c.go + "\" title=\"Megnyit\u00E1s a r\u00E9szletes kalkul\u00E1torban\"></button></div>" + "<div class=\"qtrk\" tabindex=\"0\" role=\"slider\" aria-label=\"" + c.aria + "\" title=\"" + (c.zero ? "Drag the slider" : "Drag the slider; the striped area cannot be selected due to the minimum wage") + "\"><div class=\"qfill\"></div><div class=\"qlock\" hidden></div>" + (c.zero ? "<div class=\"qzero\"></div>" : "") + "<div class=\"qth\"></div></div>" +
+        el.innerHTML = "<div class=\"qtop\"><span class=\"qlb\">" + c.label + "</span><button type=\"button\" class=\"qval\" data-go=\"" + c.go + "\" title=\"Open in the detailed calculator\"></button></div>" + "<div class=\"qtrk\" tabindex=\"0\" role=\"slider\" aria-label=\"" + c.aria + "\" title=\"" + (c.zero ? "Drag the slider" : "Drag the slider; the striped area cannot be selected due to the minimum wage") + "\"><div class=\"qfill\"></div><div class=\"qlock\" hidden></div>" + (c.zero ? "<div class=\"qzero\"></div>" : "") + "<div class=\"qth\"></div></div>" +
             (c.zero ? "<div class=\"qsc\"><span class=\"s0\"></span><span class=\"qpc\"></span><span class=\"s1\"></span></div>" : "<div class=\"qpc\"></div>");
         var tr = el.querySelector(".qtrk"), fill = el.querySelector(".qfill"), th = el.querySelector(".qth"), lk = el.querySelector(".qlock"), zr = el.querySelector(".qzero"), val = el.querySelector(".qval"), pc = el.querySelector(".qpc");
         function t(v) { var u = (v - me.min) / ((me.max - me.min) || 1); return Math.max(0, Math.min(1, u)); }
@@ -1459,7 +1459,7 @@ window.__calcBusy = function () { return false; };
     function wDetach() { wOff(false); toast("You manually changed the gross salary above, so the hourly rate/pay supplement calculation has been disabled. If you enable it again, the new gross salary will be the starting point.", null, null, 5000); }
     function xFmt(k, v) { if (!v)
         return ""; if (k === "akr" || k === "eur" || k === "hrs" || WK.indexOf(k) >= 0)
-        return String(v).replace(".", ","); return grp(v); }
+        return String(v).replace(".", DECIMAL_SEP); return grp(v); }
     function xSync(all) {
         var W = OTH.W, ae = document.activeElement;
         document.querySelectorAll("#secOth input[data-x]").forEach(function (e) { if (all || e !== ae)
@@ -1546,7 +1546,7 @@ window.__calcBusy = function () { return false; };
         function rw(l, a, b) { return "<tr><td class=\"tet\">" + l + "</td><td>" + grp(a) + "</td><td>" + grp(b) + "</td></tr>"; }
         var h = "<div class=\"scroll\"><table class=\"t\"><tr><th style=\"text-align:left\">Salary (monthly)</th><th>2026</th><th>2027</th></tr>" +
             rw(W.mode === "h" ? "Hourly wage (supplement basis), Ft/hour" : "Supplement basis: monthly base salary / 174, Ft/hour", x[26].h, x[27].h) +
-            rw(W.mode === "h" ? "Regular working hours: " + String(W.hrs).replace(".", ",") + " hours \u00D7 hourly rate" : "Monthly base salary (the original gross amount)", x[26].reg, x[27].reg) +
+            rw(W.mode === "h" ? "Regular working hours: " + String(W.hrs).replace(".", DECIMAL_SEP) + " hours \u00D7 hourly rate" : "Monthly base salary (the original gross amount)", x[26].reg, x[27].reg) +
             rw("Pay supplements (night, shift, Sunday, public holiday)", x[26].pot, x[27].pot) + rw("Overtime (base pay + supplement)", x[26].tul, x[27].tul) +
             rw("<b>Monthly gross salary</b>", x[26].tot, x[27].tot) + "</table></div>";
         var m = [];
@@ -1556,7 +1556,7 @@ window.__calcBusy = function () { return false; };
             m.push("Night supplements cannot be claimed together with shift supplements (Mt. 142. \u00A7), so night hours have not been included.");
         if (x[26].low || x[27].low)
             m.push("<b>Note:</b> the calculated salary is below the minimum wage; the calculator assumes full-time employment and therefore uses the minimum wage (for part-time work, see above).");
-        m.push("Only the standard rates under the Munka T\u00F6rv\u00E9nyk\u00F6nyve (Mt. 139\u2013143. \u00A7). Sunday supplements apply only to certain jobs (Mt. 140. \u00A7 (1)); a collective agreement may provide more. Supplements count as wages, so they may also reduce the tax credit in 2027.");
+        m.push("Only the standard rates under the Hungarian Labour Code (Mt. 139\u2013143. \u00A7). Sunday supplements apply only to certain jobs (Mt. 140. \u00A7 (1)); a collective agreement may provide more. Supplements count as wages, so they may also reduce the tax credit in 2027.");
         r.innerHTML = h + "<div class=\"othmsg\">" + m.map(function (z) { return "<p>" + z + "</p>"; }).join("") + "</div>";
     }
     function other(o) {
@@ -1595,11 +1595,11 @@ window.__calcBusy = function () { return false; };
         if (OTH.akm)
             h += r("Commuting by private car \u2013 tax-free portion", A.autoEx, B.autoEx, grp(OTH.akm) + " km \u00D7 legfeljebb 30 Ft/km, Szja tv. 25. \u00A7 (2) b)");
         if (OTH.nd)
-            h += r("Flat-rate domestic daily allowance (" + OTH.nd + " nap \u00D7 9 000 Ft)", A.ndEx, B.ndEx, "deductible without supporting documents, 437/2015. Korm. r. 5. \u00A7; Szja tv. 3. sz. mell\u00E9klet II. 3.");
+            h += r("Flat-rate domestic daily allowance (" + OTH.nd + " days \u00D7 9 000 Ft)", A.ndEx, B.ndEx, "deductible without supporting documents, 437/2015. Korm. r. 5. \u00A7; Szja tv. 3. sz. mell\u00E9klet II. 3.");
         if (OTH.kd)
-            h += r("International daily allowance (" + OTH.kd + " nap \u00D7 85 EUR \u00D7 " + String(OTH.eur).replace(".", ",") + " Ft)", A.kdEx, B.kdEx, "deductible without supporting documents, 285/2011. Korm. r. 1. \u00A7; Szja tv. 3. sz. mell\u00E9klet II. 7. a)");
+            h += r("International daily allowance (" + OTH.kd + " days \u00D7 85 EUR \u00D7 " + String(OTH.eur).replace(".", DECIMAL_SEP) + " Ft)", A.kdEx, B.kdEx, "deductible without supporting documents, 285/2011. Korm. r. 1. \u00A7; Szja tv. 3. sz. mell\u00E9klet II. 7. a)");
         if (A.ef.inc || B.ef.inc) {
-            A.ef.rows.forEach(function (q, i) { var q2 = B.ef.rows[i]; h += r("EFO \u2013 " + q.n + " (" + q.d + " nap \u00D7 " + grp(q.w) + " Ft)", q.inc, q2.inc, q.k === "s" ? "teljesen mentes (Efo. tv. 9. \u00A7 (4))" : "tax-exempt up to the threshold (Efo. tv. 9. \u00A7 (2))"); });
+            A.ef.rows.forEach(function (q, i) { var q2 = B.ef.rows[i]; h += r("EFO \u2013 " + q.n + " (" + q.d + " days \u00D7 " + grp(q.w) + " Ft)", q.inc, q2.inc, q.k === "s" ? "teljesen mentes (Efo. tv. 9. \u00A7 (4))" : "tax-exempt up to the threshold (Efo. tv. 9. \u00A7 (2))"); });
             if (A.ef.taxable || B.ef.taxable)
                 h += r("EFO: amount above the limit \u2013 15% personal income tax in the annual tax return", A.ef.szja, B.ef.szja, "keret: 2026: " + ft(A.ef.keret) + ", 2027: " + ft(B.ef.keret) + "; taxable: " + ft(A.ef.taxable) + " / " + ft(B.ef.taxable) + " (Efo. tv. 9. \u00A7 (3))");
         }
@@ -1638,7 +1638,7 @@ window.__calcBusy = function () { return false; };
             var dd = (OTH.efm || 0) + (OTH.eft || 0) + (OTH.efa || 0) + (OTH.efs || 0);
             if (dd * 12 > 120)
                 ww.push("Simplified employment (EFO) is limited to a total of 120 days per year (plus a further 90 days for agricultural seasonal work) \u2013 the monthly " + dd + " days over 12 months " + dd * 12 + " nap lenne (Efo. tv. 1. \u00A7 (4)\u2013(4a)).");
-            ww.push("<b>Employer side (2027):</b> total daily tax charge " + ft(B.ef.kozt) + " havonta (Efo. tv. 8. \u00A7 (2)); " + (B.ef.nemEl > 0 ? "of the daily pay, the " + grp(bb.tao) + " Ft excess portion (" + ft(B.ef.nemEl) + "/month) is not a cost incurred in the interests of the business (Tao tv. 3. sz. mell\u00E9klet A) 14.; increases the kiva tax base)." : "the full salary is recognised as an expense (the daily " + grp(bb.tao) + " Ft limit, below which this applies (Tao tv. 3. sz. mell\u00E9klet A) 14.)."));
+            ww.push("<b>Employer side (2027):</b> total daily tax charge " + ft(B.ef.kozt) + " per month (Efo. tv. 8. \u00A7 (2)); " + (B.ef.nemEl > 0 ? "of the daily pay, the " + grp(bb.tao) + " Ft excess portion (" + ft(B.ef.nemEl) + "/month) is not a cost incurred in the interests of the business (Tao tv. 3. sz. mell\u00E9klet A) 14.; increases the kiva tax base)." : "the full salary is recognised as an expense (the daily " + grp(bb.tao) + " Ft limit, below which this applies (Tao tv. 3. sz. mell\u00E9klet A) 14.)."));
             ww.push("EFO wages are not \u201Cwages\u201D under 33. \u00A7, so they do not affect the tax credit; no contributions are deducted, and the employee acquires entitlement to pension benefits, accident-related healthcare and jobseeker benefits (Efo. tv. 10. \u00A7 (1)).");
             msg = msg.concat(ww);
         }
@@ -1761,8 +1761,8 @@ window.__calcBusy = function () { return false; };
             if (im && !im.complete)
                 listen(im, "load", lbh);
         }
-        var ids = ["secKedv", "secBer", "secRes", "secPdf"], links = nav.querySelectorAll("the");
-        listen(nav, "click", function (e) { var a = e.target.closest("the"); if (!a)
+        var ids = ["secKedv", "secBer", "secRes", "secPdf"], links = nav.querySelectorAll("a");
+        listen(nav, "click", function (e) { var a = e.target.closest("a"); if (!a)
             return; e.preventDefault(); $(a.dataset.s).scrollIntoView({ behavior: "smooth", block: "start" }); });
         function chk() {
             var y = (lb ? lb.getBoundingClientRect().bottom : 0) + nav.offsetHeight + 40, cur = 0;
@@ -1823,7 +1823,7 @@ window.__calcBusy = function () { return false; };
                 cur = b;
                 b.setAttribute("aria-expanded", "true");
                 var d = HELP[b.dataset.k], y = +b.dataset.y;
-                pop.innerHTML = "<button class=\"x\" type=\"button\" aria-label=\"Bez\u00E1r\u00E1s\">\u00D7</button><b>" + d.t + "</b><p>" + d.e + "</p>" + ((y === 26 ? d.r26 : d.r27) ? "<small>" + (y === 26 ? d.r26 : d.r27) + "</small>" : "");
+                pop.innerHTML = "<button class=\"x\" type=\"button\" aria-label=\"Close\">\u00D7</button><b>" + d.t + "</b><p>" + d.e + "</p>" + ((y === 26 ? d.r26 : d.r27) ? "<small>" + (y === 26 ? d.r26 : d.r27) + "</small>" : "");
                 pop.hidden = false;
                 var r = b.getBoundingClientRect(), pw = pop.offsetWidth, left = Math.max(10, Math.min(host.clientWidth - pw - 10, r.right - pw + 10));
                 pop.style.left = (left + window.scrollX) + "px";
@@ -2003,7 +2003,7 @@ window.__calcBusy = function () { return false; };
             var s = "";
             ticks.forEach(function (t, i) { var px = X(t[1]); s += "<line x1=\"" + px + "\" x2=\"" + px + "\" y1=\"" + T + "\" y2=\"" + yb + "\" stroke=\"#202e29\"/>"; if (i % ev === 0)
                 s += "<text x=\"" + px + "\" y=\"" + (yb + 16) + "\" fill=\"#e4f4ed\" font-size=\"12.5\" font-weight=\"700\" text-anchor=\"middle\">" + grp(t[1]) + "</text><text x=\"" + px + "\" y=\"" + (yb + 31) + "\" fill=\"#94b8ac\" font-size=\"10.5\" text-anchor=\"middle\">" + grp(t[0]) + "</text>"; });
-            s += "<text x=\"" + (L - 8) + "\" y=\"" + (yb + 16) + "\" fill=\"#e4f4ed\" font-size=\"11\" font-weight=\"700\" text-anchor=\"end\">brutt\u00F3</text><text x=\"" + (L - 8) + "\" y=\"" + (yb + 31) + "\" fill=\"#94b8ac\" font-size=\"10.5\" text-anchor=\"end\">2026-os nett\u00F3ja</text>";
+            s += "<text x=\"" + (L - 8) + "\" y=\"" + (yb + 16) + "\" fill=\"#e4f4ed\" font-size=\"11\" font-weight=\"700\" text-anchor=\"end\">gross</text><text x=\"" + (L - 8) + "\" y=\"" + (yb + 31) + "\" fill=\"#94b8ac\" font-size=\"10.5\" text-anchor=\"end\">2026-os netja</text>";
             return s;
         }
         var lo = Math.min.apply(null, y26.concat(y27)), hi = Math.max.apply(null, y26.concat(y27)), st = nice(hi - lo, 8), y0 = Math.floor(lo / st) * st, y1 = Math.ceil(hi / st) * st, H = 420, B = 66;
@@ -2022,8 +2022,8 @@ window.__calcBusy = function () { return false; };
         function dot(g, v, c, lab, dx, an) { if (g < gLo || g > gHi)
             return ""; return "<circle cx=\"" + X(g) + "\" cy=\"" + Y(v) + "\" r=\"8\" fill=\"" + c + "\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"" + (X(g) + dx) + "\" y=\"" + (Y(v) + 5) + "\" fill=\"" + c + "\" font-size=\"14\" font-weight=\"700\" text-anchor=\"" + an + "\">" + lab + "</text>"; }
         s += dot(G[26], a.net, C26, grp(a.net), -15, "end") + dot(G[27], b.net, C27, grp(b.net), 15, "start");
-        s += "<g font-size=\"13\"><rect x=\"" + (L + 10) + "\" y=\"" + (T + 6) + "\" width=\"250\" height=\"52\" rx=\"8\" fill=\"#0d1412\" stroke=\"#2a3a35\"/><line x1=\"" + (L + 20) + "\" x2=\"" + (L + 50) + "\" y1=\"" + (T + 22) + "\" y2=\"" + (T + 22) + "\" stroke=\"" + C27 + "\" stroke-width=\"3\"/><text x=\"" + (L + 58) + "\" y=\"" + (T + 26) + "\" fill=\"#e4f4ed\">2027 nett\u00F3</text><line x1=\"" + (L + 20) + "\" x2=\"" + (L + 50) + "\" y1=\"" + (T + 43) + "\" y2=\"" + (T + 43) + "\" stroke=\"" + C26 + "\" stroke-width=\"3\"/><text x=\"" + (L + 58) + "\" y=\"" + (T + 47) + "\" fill=\"#e4f4ed\">2026 nett\u00F3</text></g>";
-        s += "<text x=\"14\" y=\"14\" fill=\"#96a8a0\" font-size=\"11\">nett\u00F3, Ft/h\u00F3</text>";
+        s += "<g font-size=\"13\"><rect x=\"" + (L + 10) + "\" y=\"" + (T + 6) + "\" width=\"250\" height=\"52\" rx=\"8\" fill=\"#0d1412\" stroke=\"#2a3a35\"/><line x1=\"" + (L + 20) + "\" x2=\"" + (L + 50) + "\" y1=\"" + (T + 22) + "\" y2=\"" + (T + 22) + "\" stroke=\"" + C27 + "\" stroke-width=\"3\"/><text x=\"" + (L + 58) + "\" y=\"" + (T + 26) + "\" fill=\"#e4f4ed\">2027 net</text><line x1=\"" + (L + 20) + "\" x2=\"" + (L + 50) + "\" y1=\"" + (T + 43) + "\" y2=\"" + (T + 43) + "\" stroke=\"" + C26 + "\" stroke-width=\"3\"/><text x=\"" + (L + 58) + "\" y=\"" + (T + 47) + "\" fill=\"#e4f4ed\">2026 net</text></g>";
+        s += "<text x=\"14\" y=\"14\" fill=\"#96a8a0\" font-size=\"11\">net, Ft/month</text>";
         $("ch1").setAttribute("viewBox", "0 0 1000 " + H);
         $("ch1").innerHTML = s;
         var M2 = 60, d = [], bx = D.bx;
@@ -2044,7 +2044,7 @@ window.__calcBusy = function () { return false; };
         var dm = D.dm;
         if (G[27] >= gLo && G[27] <= gHi)
             s2 += "<line x1=\"" + X(G[27]) + "\" x2=\"" + X(G[27]) + "\" y1=\"" + T + "\" y2=\"" + (H2 - B2) + "\" stroke=\"" + C27 + "\" stroke-dasharray=\"4 4\" stroke-width=\"2\"/><circle cx=\"" + X(G[27]) + "\" cy=\"" + Y2(dm) + "\" r=\"7\" fill=\"" + C27 + "\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"" + Math.min(W - R - 60, Math.max(L + 60, X(G[27]))) + "\" y=\"" + (T - 8) + "\" fill=\"" + C27 + "\" font-size=\"13\" font-weight=\"700\" text-anchor=\"middle\">change in net pay at your gross salary level: " + sg(dm) + " / month</text>";
-        s2 += "<text x=\"14\" y=\"14\" fill=\"#96a8a0\" font-size=\"11\">v\u00E1ltoz\u00E1s, Ft/h\u00F3</text>";
+        s2 += "<text x=\"14\" y=\"14\" fill=\"#96a8a0\" font-size=\"11\">change, Ft/month</text>";
         $("ch2").setAttribute("viewBox", "0 0 1000 " + H2);
         $("ch2").innerHTML = s2;
         $("chcap").innerHTML = "<b>How to read the charts</b> The horizontal axis shows <b>gross salary</b> (top number), with the corresponding 2026 net salary below in orange; the axis runs from 90% of the lower of your two net salaries to 110% of the higher. In the upper chart, the <b style=\"color:" + C26 + "\">orange</b> line represents 2026, and the <b style=\"color:" + C27 + "\">blue</b> shows 2027 net pay at the same gross salaries; the green band indicates where you keep more in 2027, and red where you keep less. Each bar in the lower chart shows how much higher (green) or lower (red) 2027 net pay is than 2026 net pay <i>at the same gross salary</i>. The \u201Cpyramid\u201D shape comes from the new tax credit: the gain is greatest around the minimum wage (347 000 Ft) and disappears at twice the minimum wage (694 000 Ft). The dots represent your selected salaries; calculations use your selected allowances.";
@@ -2087,7 +2087,7 @@ window.__calcBusy = function () { return false; };
             row("", "15. TOTAL EMPLOYER COST", a.g + e26, b.g + e27, "gross salary + employer public charges", 1);
             row("", "16. STATE TAX AND CONTRIBUTION REVENUE", a.szja + a.tb + e26, b.szja + b.tb + e27, "personal income tax + social security contribution + employer public charges", 1);
             var dC = (b.g + e27) - (a.g + e26), dS = (b.szja + b.tb + e27) - (a.szja + a.tb + e26);
-            EMP.sum = "<div class=\"empsum\"><div class=\"es " + (dC > 0 ? "dn" : "up") + "\"><small>Monthly cost to your employer</small><b>" + sg(dC) + "</b><span>" + (a.g + e26 ? pct(dC / (a.g + e26) * 100) : "") + " \u00B7 annually " + sg(dC * 12) + "</span></div><div class=\"es " + (dS >= 0 ? "up" : "dn") + "\"><small>Monthly revenue for the state</small><b>" + sg(dS) + "</b><span>" + (dS < 0 ? "less income" : "more income") + " \u00B7 annually " + sg(dS * 12) + "</span></div><div class=\"es " + (b.net - a.net >= 0 ? "up" : "dn") + "\"><small>Neked havonta</small><b>" + sg(b.net - a.net) + "</b><span>" + pct(a.net ? (b.net / a.net - 1) * 100 : 0) + " \u00B7 annually " + sg((b.net - a.net) * 12) + "</span></div></div>";
+            EMP.sum = "<div class=\"empsum\"><div class=\"es " + (dC > 0 ? "dn" : "up") + "\"><small>Monthly cost to your employer</small><b>" + sg(dC) + "</b><span>" + (a.g + e26 ? pct(dC / (a.g + e26) * 100) : "") + " \u00B7 annually " + sg(dC * 12) + "</span></div><div class=\"es " + (dS >= 0 ? "up" : "dn") + "\"><small>Monthly revenue for the state</small><b>" + sg(dS) + "</b><span>" + (dS < 0 ? "less income" : "more income") + " \u00B7 annually " + sg(dS * 12) + "</span></div><div class=\"es " + (b.net - a.net >= 0 ? "up" : "dn") + "\"><small>Your monthly amount</small><b>" + sg(b.net - a.net) + "</b><span>" + pct(a.net ? (b.net / a.net - 1) * 100 : 0) + " \u00B7 annually " + sg((b.net - a.net) * 12) + "</span></div></div>";
         }
         else
             EMP.sum = "";
@@ -2155,13 +2155,13 @@ window.__calcBusy = function () { return false; };
         for (var i = 0; i < 12; i++)
             k2.push(i % 3 === 2 ? g * 2.2 : g * 0.4);
         var Kf = annual(o, k2, 2027);
-        items.push(["Pay settled quarterly", "For two months " + ft(g * 0.4) + ", in the third " + ft(g * 2.2) + " (e.g. a commission-based role). " + (crOn ? "More in low-pay months, and in high-pay months " + (g * 2.2 >= M2 ? "semmi" : "kevesebb") + " tax credit is available each month." : "Calculated without the tax credit."), m(k2), Kf.szja]);
+        items.push(["Pay settled quarterly", "For two months " + ft(g * 0.4) + ", in the third " + ft(g * 2.2) + " (e.g. a commission-based role). " + (crOn ? "More in low-pay months, and in high-pay months " + (g * 2.2 >= M2 ? "semmi" : "less") + " tax credit is available each month." : "Calculated without the tax credit."), m(k2), Kf.szja]);
         var jkN = A.famD > 0 && !o.nyug ? "<p class=\"small\">This compares personal income tax only: the annual reconciliation of family contribution relief (Tbj. 81. \u00A7) is not included in this figure, so the actual difference may vary.</p>" : "";
         $("scen").innerHTML = items.map(function (x) { var diff = x[2] - x[3]; var t = Math.abs(diff) < 50 ? "No material difference." : diff > 0 ? "Based on the annual reconciliation, <b class=\"up\">" + ft(diff) + "</b> refundable." : "Based on the annual reconciliation, <b class=\"dn\">" + ft(-diff) + "</b> in additional tax payable."; return "<div class=\"card\"><h4>" + x[0] + "</h4><p>" + x[1] + "</p><p>Total monthly deductions: " + ft(x[2]) + "</p><p>Personal income tax based on annual assessment: " + ft(x[3]) + "</p><p>" + t + "</p>" + jkN + "</div>"; }).join("");
         $("scen").innerHTML += "<div class=\"card warnc\"><h4>\u26A0 Too much tax credit claimed during the year</h4><p>If you receive more tax credit during the year than your annual wages entitle you to (e.g. you claim it from two employers, your salary rises during the year, or it is applied to ineligible income), you must pay the difference in your annual tax return. A shortfall penalty \u2013 12% of the payment shortfall \u2013 is payable if you requested the tax credit in your tax advance declaration without a legal basis despite the circumstances at the time of the declaration, and the resulting payment shortfall exceeds 50 000 Ft (Szja tv. 48. \u00A7 (4) b), effective from 2027.01.01). If unsure, claim it from only one employer during the year, or choose to claim it at year-end.</p></div>";
     }
     function calSvg() {
-        var d = new Date(), y = d.getFullYear(), m = d.getMonth(), t = d.getDate(), off = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate(), w = ["H", "K", "Sz", "Cs", "P", "Sz", "V"], rows = Math.ceil((off + dim) / 7), H = 22 + rows * 13;
+        var d = new Date(), y = d.getFullYear(), m = d.getMonth(), t = d.getDate(), off = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate(), w = CALC_LANG === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["H", "K", "Sz", "Cs", "P", "Sz", "V"], rows = Math.ceil((off + dim) / 7), H = 22 + rows * 13;
         var s = "<svg viewBox=\"0 0 196 " + H + "\" aria-hidden=\"true\" font-family=\"Inter,Arial,sans-serif\"><defs><linearGradient id=\"cal-g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9fefd4\" stop-opacity=\".95\"/><stop offset=\".45\" stop-color=\"#4fe0b0\" stop-opacity=\".92\"/><stop offset=\"1\" stop-color=\"#2aae82\" stop-opacity=\".95\"/></linearGradient><linearGradient id=\"cal-h\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient></defs><rect width=\"196\" height=\"" + H + "\" rx=\"12\" fill=\"url(#cal-g)\"/><rect x=\"1\" y=\"1\" width=\"194\" height=\"" + (H / 2) + "\" rx=\"11\" fill=\"url(#cal-h)\"/><rect x=\".5\" y=\".5\" width=\"195\" height=\"" + (H - 1) + "\" rx=\"11.5\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".7\"/>";
         w.forEach(function (l, i) { s += "<text x=\"" + (16 + 27.4 * i) + "\" y=\"14\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"700\" fill=\"" + (i < 5 ? "#ffffff" : "#e7fbf4") + "\" fill-opacity=\"" + (i < 5 ? 1 : .8) + "\">" + l + "</text>"; });
         s += "<path d=\"M7 18H189\" stroke=\"#ffffff\" stroke-opacity=\".55\" stroke-width=\"1\"/>";
@@ -2177,7 +2177,7 @@ window.__calcBusy = function () { return false; };
         e.textContent = t; }); $("clkD").textContent = d.toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" }); $("clkW").textContent = d.toLocaleDateString("en-GB", { weekday: "long" }); }
     function headInit() {
         var d = new Date();
-        $("cc").innerHTML = "<span class=\"calw\" role=\"img\" aria-label=\"Napt\u00E1r\">" + calSvg() + "</span><div class=\"clk\"><b id=\"clkT\"></b><small id=\"clkD\"></small><small id=\"clkW\"></small></div>";
+        $("cc").innerHTML = "<span class=\"calw\" role=\"img\" aria-label=\"Calendar\">" + calSvg() + "</span><div class=\"clk\"><b id=\"clkT\"></b><small id=\"clkD\"></small><small id=\"clkW\"></small></div>";
         var lb = document.querySelector(".logobar .in");
         if (lb && !$("clkT2")) {
             var m = document.createElement("div");
@@ -2451,7 +2451,7 @@ window.__calcBusy = function () { return false; };
     function loadAux(n, cb) { if (window.__T && window.__T[n]) {
         cb(window.__T[n]);
         return;
-    } var sc = document.createElement("script"); sc.src = "/calculator-assets/netto-ber-2027/map/" + n + ".js?v=" + TV; sc.onload = function () { cb(window.__T && window.__T[n]); }; sc.onerror = function () { $("mapNote").textContent = "A t\u00E9rk\u00E9padat nem t\u00F6lthet\u0151 be: a helyi " + n + ".js file is missing from the calculator folder."; cb(null); }; document.head.appendChild(sc); }
+    } var sc = document.createElement("script"); sc.src = "/calculator-assets/netto-ber-2027/map/" + n + ".js?v=" + TV; sc.onload = function () { cb(window.__T && window.__T[n]); }; sc.onerror = function () { $("mapNote").textContent = "Map data could not be loaded: the local " + n + ".js file is missing from the calculator folder."; cb(null); }; document.head.appendChild(sc); }
     function loadLvl(n, cb) {
         if (MAP.data[n]) {
             cb();
@@ -2465,7 +2465,7 @@ window.__calcBusy = function () { return false; };
         var sc = document.createElement("script");
         sc.src = "/calculator-assets/netto-ber-2027/map/" + n + ".js?v=" + TV;
         sc.onload = ok;
-        sc.onerror = function () { $("mapNote").textContent = "A t\u00E9rk\u00E9padat nem t\u00F6lthet\u0151 be: a helyi " + n + ".js file is missing from the calculator folder."; };
+        sc.onerror = function () { $("mapNote").textContent = "Map data could not be loaded: the local " + n + ".js file is missing from the calculator folder."; };
         document.head.appendChild(sc);
     }
     function loadMany(a, cb) { var i = 0; (function nx() { if (i >= a.length) {
@@ -2494,7 +2494,7 @@ window.__calcBusy = function () { return false; };
     function drawMap() {
         var lvl = MAP.lvl, names, fillN, bd = [];
         if (lvl === 0) {
-            var ch = ["county", "jaras", "telep"].filter(function (n) { return MAP.L[n]; });
+            var ch = ["megye", "jaras", "telep"].filter(function (n) { return MAP.L[n]; });
             names = ch;
             fillN = ch[ch.length - 1];
             bd = ch.slice(0, -1);
@@ -2543,7 +2543,7 @@ window.__calcBusy = function () { return false; };
                 var xy = pt(centroid(f.geometry)).split(" "), d = (n26 / n25 - 1) * 100, r = lvl === 1 ? 9 : 5.5, cl = d >= 0 ? "#1fc46a" : "#ee5d5d";
                 h += "<circle cx=\"" + xy[0] + "\" cy=\"" + xy[1] + "\" r=\"" + r + "\" fill=\"" + cl + "\" stroke=\"#0a0d0c\" stroke-width=\"1.2\"/><text x=\"" + xy[0] + "\" y=\"" + (+xy[1] + (lvl === 1 ? 3.5 : 2.3)) + "\" text-anchor=\"middle\" font-size=\"" + (lvl === 1 ? 10 : 6.5) + "\" font-weight=\"800\" fill=\"#0a0d0c\">" + (d >= 0 ? "\u25B2" : "\u25BC") + "</text>";
                 if (lvl === 1)
-                    h += "<text x=\"" + (+xy[0] + 12) + "\" y=\"" + (+xy[1] + 4) + "\" font-size=\"12\" font-weight=\"800\" fill=\"#ffffff\" stroke=\"#0a0d0c\" stroke-width=\"3\" paint-order=\"stroke\">" + (d >= 0 ? "+" : "\u2212") + Math.abs(d).toFixed(1).replace(".", ",") + "%</text>";
+                    h += "<text x=\"" + (+xy[0] + 12) + "\" y=\"" + (+xy[1] + 4) + "\" font-size=\"12\" font-weight=\"800\" fill=\"#ffffff\" stroke=\"#0a0d0c\" stroke-width=\"3\" paint-order=\"stroke\">" + (d >= 0 ? "+" : "\u2212") + Math.abs(d).toFixed(1).replace(".", DECIMAL_SEP) + "%</text>";
             });
             h += "</g>";
         }
@@ -2558,7 +2558,7 @@ window.__calcBusy = function () { return false; };
         else if (lvl === 1)
             lab = px ? "Budapest \u2013 districts" : MAP.megye + " county \u2013 districts";
         else
-            lab = MAP.megye + " megye, " + MAP.jaras + " District";
+            lab = MAP.megye + " county, " + MAP.jaras + " District";
         $("maplabel").textContent = lab;
         $("layers").style.display = lvl === 0 ? "" : "none";
         var c = "<button data-l=\"0\">Hungary</button>";
@@ -2577,7 +2577,7 @@ window.__calcBusy = function () { return false; };
         $("lgcap").textContent = cap;
         var t = "<b>Colour:</b> average gross earnings of full-time employees by employees\u2019 <b>registered address</b>, <b>2025</b> (KSH TIMEA, TYWN005), at county, district and municipality level \u2013 the latest complete actual data available down to municipality level. No 2025 data is available for Budapest districts; their colours use KSH Monitor data for January\u2013September 2026. " + "<b>2026:</b> the bubble shows KSH Monitor\u2019s January\u2013September 2026 average gross earnings by place of residence at <b>district</b> level (preliminary), and the change from 2025; municipalities use their district\u2019s data. The \u201C2026 change\u201D toggle displays the same change as \u25B2/\u25BC symbols at district centres. <b>Note:</b> the 2026 data excludes December (including December bonuses and 13th-month pay), so the change may underestimate actual wage growth; the two KSH datasets also differ slightly in coverage (2025: TIMEA, by registered address; 2026: Monitor, all employers, preliminary), so the change is indicative only.";
         if (f)
-            t += " <b>Occupation filter (estimate):</b> we multiply the area's average by the ratio of the selected occupation's national average earnings in 2025 (KSH STADAT 20.1.1.52, FEOR " + f[0] + ": " + ft(f[2]) + ") and the national average for 2025 (" + ft(MS.F.avg) + ") to the national average (\u00D7" + ratio().toFixed(2).replace(".", ",") + "). Lower limit: " + (f[0].charAt(0) === "9" ? "the minimum wage (2025: 290 800, 2026: 322 800 Ft), because this is an elementary occupation requiring no vocational qualifications (FEOR 9)" : "the guaranteed minimum wage (2025: 348 800, 2026: 373 200 Ft), because the occupation typically requires at least secondary education or vocational qualifications") + ". This assumes that the occupation's wage advantage or disadvantage is the same in every area \u2013 in reality it may vary; KSH does not publish earnings broken down by occupation \u00D7 area.";
+            t += " <b>Occupation filter (estimate):</b> we multiply the area's average by the ratio of the selected occupation's national average earnings in 2025 (KSH STADAT 20.1.1.52, FEOR " + f[0] + ": " + ft(f[2]) + ") and the national average for 2025 (" + ft(MS.F.avg) + ") to the national average (\u00D7" + ratio().toFixed(2).replace(".", DECIMAL_SEP) + "). Lower limit: " + (f[0].charAt(0) === "9" ? "the minimum wage (2025: 290 800, 2026: 322 800 Ft), because this is an elementary occupation requiring no vocational qualifications (FEOR 9)" : "the guaranteed minimum wage (2025: 348 800, 2026: 373 200 Ft), because the occupation typically requires at least secondary education or vocational qualifications") + ". This assumes that the occupation's wage advantage or disadvantage is the same in every area \u2013 in reality it may vary; KSH does not publish earnings broken down by occupation \u00D7 area.";
         t += " Population: 2022 census. " + (lvl === 0 ? "Click/tap an area to enter; click the empty (black) area to go back. Scroll or pinch with two fingers to zoom, drag to pan." : "Click/tap an area to continue; click the empty (black) area to go back. Scroll or pinch to zoom, drag to pan.") + " Grey: no published data.";
         $("mapNote").innerHTML = t;
     }
@@ -2733,14 +2733,14 @@ window.__calcBusy = function () { return false; };
         if (t.matches && t.matches("#map path[data-i]") && MAP.cur) {
             var p = MAP.cur[+t.dataset.i].properties, N = MAP.curN;
             if (MAP.lvl === 0) {
-                var bpst = (N === "county" && p.n === "Budapest") || p.m === "Budapest" || (N !== "county" && p.n === "Budapest");
+                var bpst = (N === "megye" && p.n === "Budapest") || p.m === "Budapest" || (N !== "megye" && p.n === "Budapest");
                 if (bpst) {
                     MAP.megye = "Budapest";
                     MAP.lvl = 1;
                     drawMap();
                     return;
                 }
-                if (N === "county") {
+                if (N === "megye") {
                     MAP.megye = p.n;
                     MAP.lvl = 1;
                 }
@@ -2782,9 +2782,9 @@ window.__calcBusy = function () { return false; };
                 T2 += "<br>2026. jan\u2013szept." + jr + ": <b>" + ft(y26) + "</b>";
                 var base = N === "bp" ? null : (N === "telep" ? j25 : y25);
                 if (base)
-                    T2 += "<br>change" + (N === "telep" ? " (district)" : "") + ": <b class=\"" + (y26 >= base ? "up" : "dn") + "\">" + (y26 >= base ? "+" : "\u2212") + Math.abs((y26 / base - 1) * 100).toFixed(1).replace(".", ",") + "%</b> <span style=\"color:#96a8a0\">(2026 december n\u00E9lk\u00FCl)</span>";
+                    T2 += "<br>change" + (N === "telep" ? " (district)" : "") + ": <b class=\"" + (y26 >= base ? "up" : "dn") + "\">" + (y26 >= base ? "+" : "\u2212") + Math.abs((y26 / base - 1) * 100).toFixed(1).replace(".", DECIMAL_SEP) + "%</b> <span style=\"color:#96a8a0\">(excluding December 2026)</span>";
             }
-            else if (N === "county")
+            else if (N === "megye")
                 T2 += "<br><span style=\"color:#96a8a0\">2026: j\u00E1r\u00E1sonk\u00E9nt \u00E9rhet\u0151 el</span>";
             if (MS.feor) {
                 var e25 = y25 != null ? est(y25, 2025) : null, e26 = y26 != null ? est(y26, 2026) : null, r1 = function (v) { return "kb. " + ft(Math.round(v / 1000) * 1000); };
@@ -3096,7 +3096,7 @@ window.__calcBusy = function () { return false; };
         ["Bill No. T/929. and consolidated proposal T/929/12. adopted on 24 November 2026 (background) \u2013 Orsz\u00E1ggy\u0171l\u00E9s", "https://www.parlament.hu/irom43/00929/00929-0011.pdf"],
         ["1995. \u00E9vi CXVII. t\u00F6rv\u00E9ny a szem\u00E9lyi j\u00F6vedelemad\u00F3r\u00F3l (text effective until 2026.12.31: 3. \u00A7, 29/A\u201329/H. \u00A7; text effective from 2027.01.01: 33\u201344. \u00A7, 48\u201349. \u00A7, 116. \u00A7) \u2013 Nemzeti Jogszab\u00E1lyt\u00E1r", "https://njt.hu/jogszabaly/1995-117-00-00"],
         ["2025. \u00E9vi XIII., XIV., XV. \u00E9s XVI. t\u00F6rv\u00E9ny (allowance for mothers under 30 and mothers raising two or three children; allowance for infant care benefit, child care benefit and adoption benefit), effective until 2026.12.31 \u2013 Nemzeti Jogszab\u00E1lyt\u00E1r", "https://njt.hu"],
-        ["Munka T\u00F6rv\u00E9nyk\u00F6nyve (2012. \u00E9vi I. tv.) 139\u2013143. \u00A7 \u2013 wage supplements; 437/2015. \u00E9s 285/2011. Korm. rendelet \u2013 daily allowances; Tbj. (2019. \u00E9vi CXXII. tv.) 27., 34., 37. \u00A7 \u2013 Nemzeti Jogszab\u00E1lyt\u00E1r", "https://njt.hu"],
+        ["Hungarian Labour Code (2012. \u00E9vi I. tv.) 139\u2013143. \u00A7 \u2013 wage supplements; 437/2015. \u00E9s 285/2011. Korm. rendelet \u2013 daily allowances; Tbj. (2019. \u00E9vi CXXII. tv.) 27., 34., 37. \u00A7 \u2013 Nemzeti Jogszab\u00E1lyt\u00E1r", "https://njt.hu"],
         ["NAV: personal income tax, tax reliefs, tax return guide (25SZJA, 2553)", "https://nav.gov.hu/ado/szja"],
         ["KSH TIMEA (TYWN005): average gross earnings by registered address, 2025 \u2013 map colours", "https://www.ksh.hu/teruleti-idosorok"],
         ["KSH Monitor \u2013 Earnings: average gross earnings by district, January\u2013September 2026 (by place of residence, provisional) \u2013 the map\u2019s 2026 layer and Budapest districts", "https://www.ksh.hu/heti-monitor/keresetek.html"],
@@ -3109,10 +3109,10 @@ window.__calcBusy = function () { return false; };
         ["KSH: average gross earnings (under-25s\u2019 relief cap: 2026: 715 765 Ft, 2027: 745 500 Ft)", "https://www.ksh.hu"],
         ["Calculation and editing: XLNT BI", "https://xlntbi.hu"]
     ];
-    function texts() { var tp = $("tip"); if (tp)
+    function texts() { var tp = $("tipp"); if (tp)
         tp.innerHTML = TIPP; $("srcList").innerHTML = SRC.map(function (x) { return "<li>" + x[0] + " \u2013 <a href=\"" + x[1] + "\" target=\"_blank\" rel=\"noopener\">" + (function (u) { u = u.replace(/^https?:\/\//, ""); return u.length > 48 ? u.split("/")[0] + "/\u2026" : u; })(x[1]) + "</a></li>"; }).join(""); $("notes").innerHTML = NOTES.map(function (n) { return "<p style=\"margin:0 0 8px\">" + n + "</p>"; }).join(""); $("discl").innerHTML = DISC; }
     window.__DISC = function () { return DISC.replace(/<h2>.*?<\/h2>/, "").replace(/<\/p><p>/g, "\n\n").replace(/<[^>]+>/g, ""); };
-    function crTxt(sh) { var o = opts(27); o.claim = true; var g = G[27], c = calc(o, g, 2027).cr, p = g ? (c / g * 100).toFixed(2).replace(".", ",") : "0,00"; return sh ? p + "%" : "tax credit: " + grp(c) + " Ft (of gross pay " + p + "%)"; }
+    function crTxt(sh) { var o = opts(27); o.claim = true; var g = G[27], c = calc(o, g, 2027).cr, p = g ? (c / g * 100).toFixed(2).replace(".", DECIMAL_SEP) : (CALC_LANG === "en" ? "0.00" : "0,00"); return sh ? p + "%" : "tax credit: " + grp(c) + " Ft (of gross pay " + p + "%)"; }
     function lateOn() { return S[27].claim !== false && !!S[27].late; }
     function LRnow() { if (!lateOn())
         return null; var o = opts(27); o.claim = true; return lateRefund(o, G[27]); }
@@ -3129,7 +3129,7 @@ window.__calcBusy = function () { return false; };
     var BAD_TOK = ["fasz", "faszom", "faszt", "faszos", "pina", "pinat", "pinaja", "szar", "szarok", "szart", "szaros", "szarzsak", "geci", "cock", "dick", "cum", "tits", "tit", "rape", "nazi", "tiszas", "dk", "kdnp", "mkkp", "fkgp", "ndk"];
     function norm(s) {
         s = String(s || "").toLowerCase();
-        var map = { "0": "o", "1": "i", "3": "e", "4": "the", "5": "s", "7": "t", "8": "b", "9": "g", "@": "the", "$": "s", "!": "i", "|": "i", "\u20AC": "e", "+": "t", "\u00DF": "ss" };
+        var map = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "9": "g", "@": "a", "$": "s", "!": "i", "|": "i", "\u20AC": "e", "+": "t", "\u00DF": "ss" };
         s = s.replace(/[0134578@$!|€+9ß]/g, function (c) { return map[c] || c; });
         s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ő/g, "o").replace(/ű/g, "u");
         return s;
@@ -3187,7 +3187,7 @@ window.__calcBusy = function () { return false; };
     function occRegion(T) {
         var nm = null, v = null, src = "";
         if (MAP.lvl >= 2 && MAP.jaras && T.j[MAP.jaras]) {
-            nm = MAP.jaras + " district (" + T.j[MAP.jaras][0] + " megye)";
+            nm = MAP.jaras + " district (" + T.j[MAP.jaras][0] + " county)";
             v = T.j[MAP.jaras][1];
             src = "the district selected on the map";
         }
@@ -3277,7 +3277,7 @@ window.__calcBusy = function () { return false; };
     window.__makePdf = function (l) { return makePdf(l); };
     window.__badNick = badNick;
     function pdfCal(doc, x, y, w, h) {
-        var d = new Date(), yy = d.getFullYear(), m = d.getMonth(), t = d.getDate(), off = (new Date(yy, m, 1).getDay() + 6) % 7, dim = new Date(yy, m + 1, 0).getDate(), wd = ["H", "K", "Sz", "Cs", "P", "Sz", "V"];
+        var d = new Date(), yy = d.getFullYear(), m = d.getMonth(), t = d.getDate(), off = (new Date(yy, m, 1).getDay() + 6) % 7, dim = new Date(yy, m + 1, 0).getDate(), wd = CALC_LANG === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["H", "K", "Sz", "Cs", "P", "Sz", "V"];
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(4, 120, 87);
         doc.setLineWidth(.7);
@@ -3327,7 +3327,7 @@ window.__calcBusy = function () { return false; };
     function pdfPage2(doc) {
         doc.addPage();
         var y = 12, W = 190, pg = 2, a = calc(opts(26), G[26], 2026), b = calc(opts(27), G[27], 2027);
-        function foot() { doc.setFont("DV", "normal"); doc.setFontSize(6.2); doc.setTextColor(110); doc.text("XLNT BI salary calculator \u00B7 xlntbi.hu \u00B7 " + pg + ". oldal", 105, 290, { align: "center" }); doc.setTextColor(0); }
+        function foot() { doc.setFont("DV", "normal"); doc.setFontSize(6.2); doc.setTextColor(110); doc.text("XLNT BI salary calculator \u00B7 xlntbi.hu \u00B7 " + (CALC_LANG === "en" ? "page " + pg : pg + ". oldal"), 105, 290, { align: "center" }); doc.setTextColor(0); }
         function np() { foot(); doc.addPage(); pg++; y = 12; }
         function h(t) { y += 2; if (y > 255)
             np(); doc.setFont("DV", "bold"); doc.setFontSize(10); doc.setTextColor(0); doc.text(t, 10, y); y += 2; doc.setDrawColor(4, 120, 87); doc.setLineWidth(.5); doc.line(10, y, 200, y); y += 4; }
@@ -3387,7 +3387,7 @@ window.__calcBusy = function () { return false; };
             rw.push(["Your gross salary in 2026", G[26]], ["Your gross salary in 2027", G[27]]);
             tbl(["Item", "Ft/month"], rw, [150, 40]);
             if (OA.R && !OA.pub)
-                p("Estimated regional average = regional average \u00D7 (national average for the occupation / national average = " + String(Math.round(OA.ra * 100) / 100).replace(".", ",") + ")" + (OA.low ? "; the result uses the 2025 " + (f[0].charAt(0) === "9" ? "minimum wage (" + ft(OA.fl) + ")" : "guaranteed minimum wage (" + ft(OA.fl) + ")") + " would fall below this, so we used that amount" : "") + ". " + (OA.R ? "Area: " + OA.R.src + "." : ""), 6.8);
+                p("Estimated regional average = regional average \u00D7 (national average for the occupation / national average = " + String(Math.round(OA.ra * 100) / 100).replace(".", DECIMAL_SEP) + ")" + (OA.low ? "; the result uses the 2025 " + (f[0].charAt(0) === "9" ? "minimum wage (" + ft(OA.fl) + ")" : "guaranteed minimum wage (" + ft(OA.fl) + ")") + " would fall below this, so we used that amount" : "") + ". " + (OA.R ? "Area: " + OA.R.src + "." : ""), 6.8);
             h("Where do you rank within your occupation?");
             p("Your 2026 gross salary (" + ft(G[26]) + ") the " + (OA.R && !OA.pub ? "estimated regional average " : "of the national average for the occupation ") + Math.round(OA.pos) + "%" + (OA.low ? " " : ", vagyis ") + OA.posTxt + " The estimate is for 2025; average earnings continued to rise in 2026, so the actual gap may be a few percentage points less favourable.");
             p("2027: if your occupation is " + (OA.R && !OA.pub ? "estimated regional " : "national ") + "average salary (approx. " + ft(Math.round(OA.e / 1000) * 1000) + ") in both years, with your selected allowances your net pay " + (OA.e7 > OA.e6 ? "with the increase in the minimum wage (" + ft(OA.e6) + " \u2192 " + ft(OA.e7) + ") and including the rule change" : "due solely to rule changes") + (Math.abs(OA.eN) < 0.5 ? " would remain unchanged. " : " monthly " + sg(OA.eN) + " would change by this amount. ") + (OA.e7 > OA.e ? "The estimated average is below the minimum wage, so we used at least the minimum wage for both years; this pay level falls within the tax credit range." : OA.e < 2 * P.y27.mw ? "This pay level is within the tax credit range (from the minimum wage to twice that amount, 347 000 \u2013 694 000 Ft in 2027)." : "This pay level is above the tax credit range (up to 694 000 Ft in 2027), so the tax credit provides no additional benefit here."));
@@ -3415,13 +3415,13 @@ window.__calcBusy = function () { return false; };
             if (OTH.W.on) {
                 var wx = wageCalc();
                 h("Pay based on hourly rate / supplements (monthly, Ft)");
-                tbl(["Item", "2026", "2027"], [[OTH.W.mode === "h" ? "Hourly wage, Ft/hour (supplement basis)" : "Supplement basis: monthly base salary / 174, Ft/hour", wx[26].h, wx[27].h], [OTH.W.mode === "h" ? "Regular working hours: " + String(OTH.W.hrs).replace(".", ",") + " hours \u00D7 hourly rate" : "Monthly base salary (original gross amount)", wx[26].reg, wx[27].reg], ["Pay supplements (night, shift, Sunday, public holiday)", wx[26].pot, wx[27].pot], ["Overtime (base pay + supplement)", wx[26].tul, wx[27].tul], ["*Monthly gross pay", G[26], G[27]]], [110, 40, 40]);
+                tbl(["Item", "2026", "2027"], [[OTH.W.mode === "h" ? "Hourly wage, Ft/hour (supplement basis)" : "Supplement basis: monthly base salary / 174, Ft/hour", wx[26].h, wx[27].h], [OTH.W.mode === "h" ? "Regular working hours: " + String(OTH.W.hrs).replace(".", DECIMAL_SEP) + " hours \u00D7 hourly rate" : "Monthly base salary (original gross amount)", wx[26].reg, wx[27].reg], ["Pay supplements (night, shift, Sunday, public holiday)", wx[26].pot, wx[27].pot], ["Overtime (base pay + supplement)", wx[26].tul, wx[27].tul], ["*Monthly gross pay", G[26], G[27]]], [110, 40, 40]);
                 var hr = [];
                 [["ej", "Night work (+15%)"], ["mu", "Hours with shift supplement (+30%)"], ["va", "Sunday work (+50%)"], ["un", "Work on public holidays (+100%)"], ["t50", "Overtime on a working day (100% + 50%)"], ["t100", "Overtime on a rest day/public holiday (100% + 100%)"]].forEach(function (k) { if (OTH.W[k[0]])
-                    hr.push(k[1] + ": " + String(OTH.W[k[0]]).replace(".", ",") + " hours"); });
+                    hr.push(k[1] + ": " + String(OTH.W[k[0]]).replace(".", DECIMAL_SEP) + " hours"); });
                 if (hr.length)
                     p("Hours entered per month: " + hr.join("; ") + "." + (wx.ejIgn ? " Night work supplement is not payable alongside shift supplement (Mt. 142. \u00A7), so night hours were not included." : ""));
-                p("Legal basis: Mt. 139. \u00A7 (2)\u2013(3) \u2013 supplements are based on the hourly base wage, or 1/174 of the monthly base salary for monthly-paid employees; Mt. 140\u2013143. \u00A7 \u2013 standard rates under the Munka T\u00F6rv\u00E9nyk\u00F6nyve (a collective agreement may provide more). Original gross salary: " + ft(OTH.W.g0[0]) + " / " + ft(OTH.W.g0[1]) + "." + (OTH.W.mode === "h" ? (Math.round(wx[27].h) === Math.round(wx[26].h) ? " In 2027, the hourly rate is unchanged (the two original gross salaries are identical)." : " For 2027, we increased the hourly rate in proportion to the two original gross salaries.") : "") + ((wx[26].low || wx[27].low) ? " The calculated pay is below the minimum wage; the calculator assumes full-time employment and therefore used the minimum wage." : ""));
+                p("Legal basis: Mt. 139. \u00A7 (2)\u2013(3) \u2013 supplements are based on the hourly base wage, or 1/174 of the monthly base salary for monthly-paid employees; Mt. 140\u2013143. \u00A7 \u2013 standard rates under the Hungarian Labour Code (a collective agreement may provide more). Original gross salary: " + ft(OTH.W.g0[0]) + " / " + ft(OTH.W.g0[1]) + "." + (OTH.W.mode === "h" ? (Math.round(wx[27].h) === Math.round(wx[26].h) ? " In 2027, the hourly rate is unchanged (the two original gross salaries are identical)." : " For 2027, we increased the hourly rate in proportion to the two original gross salaries.") : "") + ((wx[26].low || wx[27].low) ? " The calculated pay is below the minimum wage; the calculator assumes full-time employment and therefore used the minimum wage." : ""));
             }
             if (xAny()) {
                 var X = xObj(), A = calcX(opts(26), G[26], 2026, X), B = calcX(opts(27), G[27], 2027, X);
@@ -3446,11 +3446,11 @@ window.__calcBusy = function () { return false; };
                 if (OTH.akm)
                     rr.push(["Commuting by private car \u2013 tax-free portion (" + grp(OTH.akm) + " km)", A.autoEx, B.autoEx, d(A.autoEx, B.autoEx)]);
                 if (OTH.nd)
-                    rr.push(["Flat-rate domestic daily allowance (" + OTH.nd + " nap \u00D7 9 000 Ft)", A.ndEx, B.ndEx, d(A.ndEx, B.ndEx)]);
+                    rr.push(["Flat-rate domestic daily allowance (" + OTH.nd + " days \u00D7 9 000 Ft)", A.ndEx, B.ndEx, d(A.ndEx, B.ndEx)]);
                 if (OTH.kd)
-                    rr.push(["International daily allowance (" + OTH.kd + " nap \u00D7 85 EUR \u00D7 " + String(OTH.eur).replace(".", ",") + " Ft)", A.kdEx, B.kdEx, d(A.kdEx, B.kdEx)]);
+                    rr.push(["International daily allowance (" + OTH.kd + " days \u00D7 85 EUR \u00D7 " + String(OTH.eur).replace(".", DECIMAL_SEP) + " Ft)", A.kdEx, B.kdEx, d(A.kdEx, B.kdEx)]);
                 if (A.ef.inc || B.ef.inc) {
-                    A.ef.rows.forEach(function (q, i) { var q2 = B.ef.rows[i]; rr.push(["EFO \u2013 " + q.n + " (" + q.d + " nap \u00D7 " + grp(q.w) + " Ft)", q.inc, q2.inc, d(q.inc, q2.inc)]); });
+                    A.ef.rows.forEach(function (q, i) { var q2 = B.ef.rows[i]; rr.push(["EFO \u2013 " + q.n + " (" + q.d + " days \u00D7 " + grp(q.w) + " Ft)", q.inc, q2.inc, d(q.inc, q2.inc)]); });
                     if (A.ef.taxable || B.ef.taxable)
                         rr.push(["EFO: 15% personal income tax on the amount above the limit (in the tax return)", A.ef.szja, B.ef.szja, d(A.ef.szja, B.ef.szja)]);
                 }
@@ -3596,7 +3596,7 @@ window.__calcBusy = function () { return false; };
         } var ty = y + RH - 1.15; doc.text(r[0], 12, ty); doc.text(grp(r[1]), 130, ty, { align: "right" }); doc.text(grp(r[2]), 160, ty, { align: "right" }); var dd = r[2] - r[1]; doc.text((dd > 0 ? "+" : dd < 0 ? "\u2212" : "") + grp(Math.abs(dd)), 196, ty, { align: "right" }); y += RH; });
         y += 3;
         var dN = b.net - a.net;
-        var E6 = effNow(26), E7 = effNow(27), p2 = function (x) { return (x * 100).toFixed(2).replace(".", ",") + "%"; };
+        var E6 = effNow(26), E7 = effNow(27), p2 = function (x) { return (x * 100).toFixed(2).replace(".", DECIMAL_SEP) + "%"; };
         doc.setFillColor(236, 253, 245);
         doc.setDrawColor(52, 211, 153);
         doc.setLineWidth(.3);
@@ -3741,7 +3741,7 @@ window.__calcBusy = function () { return false; };
         doc.setFont("DV", "normal");
         doc.setFontSize(6.2);
         doc.setTextColor(90);
-        doc.text(LRd ? "of which at year-end " + sg(LRd.total) : "havonta " + sg(dN), dcx, dcy + 10, { align: "center" });
+        doc.text(LRd ? "of which at year-end " + sg(LRd.total) : "per month " + sg(dN), dcx, dcy + 10, { align: "center" });
         doc.text("with unchanged pay", dcx, dcy + 13.2, { align: "center" });
         doc.setTextColor(0);
         y = top + ch + 3.6;
@@ -3807,7 +3807,7 @@ window.__calcBusy = function () { return false; };
             p2.push("other income");
         if (p2.length)
             txt += " Details (" + p2.join(", ") + "): 2. oldal.";
-        txt += " Note: the 2027 calculation is based on 2026. \u00E9vi LXXVII. t\u00F6rv\u00E9ny (Magyar K\u00F6zl\u00F6ny 2026/183., 2026. november 30.); the 2027 minimum wage decree has not yet been published (planned: 347 000 Ft). The PDF was generated in your browser; we do not store your nickname. Privacy notice: xlntbi.hu/adatvedelmi-tajekoztato";
+        txt += " Note: the 2027 calculation is based on 2026. \u00E9vi LXXVII. t\u00F6rv\u00E9ny (Magyar K\u00F6zl\u00F6ny 2026/183., 2026. november 30.); the 2027 minimum wage decree has not yet been published (planned: 347 000 Ft). The PDF was generated in your browser; we do not store your nickname. Privacy notice: xlntbi.hu/en/privacy-policy";
         var fs2 = 5.5, dl, half, lh;
         for (;;) {
             doc.setFontSize(fs2);
@@ -3823,7 +3823,7 @@ window.__calcBusy = function () { return false; };
         y += half * lh + 1;
         doc.setFontSize(6);
         doc.setTextColor(110);
-        doc.textWithLink("xlntbi.hu", 105, 293, { align: "center", url: "https://xlntbi.hu/kalkulatorok/netto-ber" });
+        doc.textWithLink("xlntbi.hu", 105, 293, { align: "center", url: "https://xlntbi.hu/en/calculators/net-salary" });
         window.__pdfY = y;
         window.__pdfFs = fs2;
         return doc;
@@ -3871,7 +3871,7 @@ window.__calcBusy = function () { return false; };
     dw.innerHTML = "<div class=\"dsw\">" + EDG + "<div class=\"dsc\" id=\"dsc\" role=\"button\" tabindex=\"0\" aria-live=\"polite\"><div class=\"df ff\"><div class=\"yy\">monthly change</div><div class=\"nn\" id=\"dN\"></div><div class=\"pp\" id=\"dP\"></div><div class=\"yr\">2026 \u2192 2027</div></div><div class=\"df fb\"><div class=\"yy\">annual change</div><div class=\"nn\" id=\"dY\"></div><div class=\"pp\" id=\"dYp\"></div><div class=\"yr\">12 months, unchanged salary</div></div></div></div><div class=\"dsch\">tap the card: monthly \u2194 annual</div>";
     top.insertBefore(dw, top.firstChild);
     var mid = document.createElement("div");
-    mid.innerHTML = "<div class=\"nt2\"><div class=\"nt\" style=\"--k:var(--g26)\"><small><i></i>2026 \u00B7 net</small><b id=\"n26\"></b><span id=\"b26\"></span></div><div class=\"nt\" style=\"--k:var(--g27)\"><small><i></i>2027 \u00B7 net</small><b id=\"n27\"></b><span id=\"b27\"></span><em class=\"lr\" id=\"lr27\" hidden></em></div></div><div class=\"effb\" id=\"effb\" aria-label=\"Effekt\u00EDv ad\u00F3- \u00E9s k\u00F6zteherkulcsok\"></div>";
+    mid.innerHTML = "<div class=\"nt2\"><div class=\"nt\" style=\"--k:var(--g26)\"><small><i></i>2026 \u00B7 net</small><b id=\"n26\"></b><span id=\"b26\"></span></div><div class=\"nt\" style=\"--k:var(--g27)\"><small><i></i>2027 \u00B7 net</small><b id=\"n27\"></b><span id=\"b27\"></span><em class=\"lr\" id=\"lr27\" hidden></em></div></div><div class=\"effb\" id=\"effb\" aria-label=\"Effective tax and contribution rates\"></div>";
     top.insertBefore(mid, sum);
     mid.appendChild(sum);
     var dsc = $("dsc"), lastD = null, spT = 0;
@@ -3936,7 +3936,7 @@ window.__calcBusy = function () { return false; };
         h += "<div class=\"rg\">" + it[1] + "</div>";
         return;
     } h += "<a class=\"ri\" href=\"#" + it[0] + "\" data-s=\"" + it[0] + "\" data-l=\"" + it[1] + "\">" + ic(it[2]) + "<span class=\"tx\">" + it[1] + "</span></a>"; });
-    h += "<div class=\"grow\"></div><div class=\"sep\"></div><div class=\"lv\" data-l=\"2026 nett\u00F3\"><span class=\"ic\"><i style=\"background:var(--g26);color:var(--g26)\"></i></span><span class=\"tx\">2026 net<b id=\"rv26\"></b></span></div><div class=\"lv\" data-l=\"2027 nett\u00F3\"><span class=\"ic\"><i style=\"background:var(--g27);color:var(--g27)\"></i></span><span class=\"tx\">2027 net<b id=\"rv27\"></b></span></div><div class=\"lv\" data-l=\"V\u00E1ltoz\u00E1s\"><span class=\"ic\"><i id=\"rvdI\" style=\"background:var(--up);color:var(--up)\"></i></span><span class=\"tx\">Change<b id=\"rvd\"></b></span></div><div class=\"tip\" id=\"railTip\"></div>";
+    h += "<div class=\"grow\"></div><div class=\"sep\"></div><div class=\"lv\" data-l=\"2026 net\"><span class=\"ic\"><i style=\"background:var(--g26);color:var(--g26)\"></i></span><span class=\"tx\">2026 net<b id=\"rv26\"></b></span></div><div class=\"lv\" data-l=\"2027 net\"><span class=\"ic\"><i style=\"background:var(--g27);color:var(--g27)\"></i></span><span class=\"tx\">2027 net<b id=\"rv27\"></b></span></div><div class=\"lv\" data-l=\"Change\"><span class=\"ic\"><i id=\"rvdI\" style=\"background:var(--up);color:var(--up)\"></i></span><span class=\"tx\">Change<b id=\"rvd\"></b></span></div><div class=\"tip\" id=\"railTip\"></div>";
     R.innerHTML = h;
     B.appendChild(R);
     var tip = $("railTip");
@@ -3995,7 +3995,7 @@ window.__calcBusy = function () { return false; };
             l.removeAttribute("aria-current"); });
         var ms = $("mSheet");
         if (ms)
-            ms.querySelectorAll("the").forEach(function (l, i) { l.classList.toggle("on", i === cur); });
+            ms.querySelectorAll("a").forEach(function (l, i) { l.classList.toggle("on", i === cur); });
     }
     (function () {
         var bt = $("snMore"), ms = $("mSheet");
@@ -4007,11 +4007,11 @@ window.__calcBusy = function () { return false; };
         function cl() { ms.hidden = true; bt.setAttribute("aria-expanded", "false"); }
         listen(bt, "click", function (e) { e.stopPropagation(); var o = ms.hidden; ms.hidden = !o; bt.setAttribute("aria-expanded", o ? "true" : "false"); if (o) {
             act();
-            var a = ms.querySelector("a.on") || ms.querySelector("the");
+            var a = ms.querySelector("a.on") || ms.querySelector("a");
             if (a)
                 a.focus();
         } });
-        listen(ms, "click", function (e) { var a = e.target.closest("the"); if (!a)
+        listen(ms, "click", function (e) { var a = e.target.closest("a"); if (!a)
             return; e.preventDefault(); cl(); var t = $(a.dataset.s); if (t)
             t.scrollIntoView({ behavior: "smooth", block: "start" }); });
         listen(document, "click", function (e) { if (!ms.hidden && !ms.contains(e.target))

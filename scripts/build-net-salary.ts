@@ -4,7 +4,15 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const dir = "src/lib/calculators/netto-ber";
 const translations = JSON.parse(readFileSync(`${dir}/translations.json`, "utf8")) as Record<string, string>;
-const translate = (value: string) => translations[value] ?? value;
+const fragments = JSON.parse(readFileSync(`${dir}/fragments-en.json`, "utf8")) as Record<string, string>;
+const fragmentEntries = Object.entries(fragments).sort(([a], [b]) => b.length - a.length);
+const technicalLiterals = new Set(["a", "megye", "tipp"]);
+function translateText(value: string): string {
+  let output = translations[value] ?? value;
+  for (const [source, english] of fragmentEntries) output = output.replaceAll(source, english);
+  return output;
+}
+const translate = (value: string) => technicalLiterals.has(value) ? value : translateText(value);
 
 function transformCode(code: string, lang: "hu" | "en"): string {
   const source = ts.createSourceFile("calculator.js", code, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
@@ -112,14 +120,15 @@ function translateMarkup(markup: string): string {
   let output = markup.replace(/(^|>)([^<]+)(?=<|$)/g, (_match, before: string, raw: string) => {
     const decoded = decodeEntities(raw);
     const trimmed = decoded.trim();
-    const translated = translations[trimmed];
+    const translated = translateText(trimmed);
+    if (translated === trimmed) return _match;
     if (!translated) return _match;
     const leading = decoded.match(/^\s*/)?.[0] ?? "";
     const trailing = decoded.match(/\s*$/)?.[0] ?? "";
     return before + encodeEntities(leading + translated + trailing);
   });
   output = output.replace(/\s(aria-label|placeholder|title|alt)="([^"]*)"/g, (match, name: string, raw: string) => {
-    const translated = translations[decodeEntities(raw)];
+    const translated = translateText(decodeEntities(raw));
     return translated ? ` ${name}="${encodeEntities(translated)}"` : match;
   });
   return output
@@ -128,6 +137,7 @@ function translateMarkup(markup: string): string {
 }
 
 const helpers = `
+const CALC_LANG="LANG_PLACEHOLDER",DECIMAL_SEP=CALC_LANG==='en'?'.':',';
 const cleanup=[];
 const timeouts=new Set(),intervals=new Set(),frames=new Set(),observers=new Set();
 const byId=(id)=>host.querySelector('#'+id);
@@ -147,7 +157,7 @@ for (const lang of ["hu", "en"] as const) {
     transformCode(readFileSync(`${dir}/ui-${lang}-2027.source.txt`, "utf8"), lang),
     transformCode(readFileSync(`${dir}/theme-${lang}-2027.source.txt`, "utf8"), lang),
   ];
-  const body = `${helpers}\n${parts.join("\n")}`;
+  const body = `${helpers.replace("LANG_PLACEHOLDER", lang)}\n${parts.join("\n")}`;
   writeFileSync(
     `${dir}/mount-${lang}-2027.js`,
     `/** Generated bilingual calculator; regenerate with scripts/build-net-salary.ts. */\nexport default function mount(host){${body}\nreturn dispose;\n}\n`,

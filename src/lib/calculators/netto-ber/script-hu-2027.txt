@@ -1,4 +1,5 @@
 (function(){const host=document.currentScript.parentElement;host.__xlntNetSalaryDispose=dispose;
+const CALC_LANG="hu",DECIMAL_SEP=CALC_LANG==='en'?'.':',';
 const cleanup=[];
 const timeouts=new Set(),intervals=new Set(),frames=new Set(),observers=new Set();
 const byId=(id)=>host.querySelector('#'+id);
@@ -265,7 +266,6 @@ window.__calcBusy = function () { return false; };
     function grp(n) { n = Math.round(n); var s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return (n < 0 ? '−' : '') + s; }
     function ft(n) { return grp(n) + ' Ft'; }
     function sg(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + grp(Math.abs(n)) + ' Ft'; }
-    var API = 'api/stat.php';
     var KEYS = [
         { k: 'm3', t: '3 vagy több gyermeket nevelő anya', s26: 'Szja tv. 29/D. § (4+ gyermek) és 2025. évi XV. tv. (3 gyermek), 2026.12.31-ig hatályos · szja-mentes, korlát nélkül', s27: 'Szja tv. 39. §, 44. § (1) a), 2027.01.01-től hatályos · szja-mentes havi 1 M Ft-ig', g: 'mom' },
         { k: 'm2', t: '40 év alatti, két gyermeket nevelő anya', s26: '2025. évi XIV. tv., 2026.12.31-ig hatályos · szja-mentes, korlát nélkül', s27: 'Szja tv. 40. §, 44. § (1) b), 2027.01.01-től hatályos · szja-mentes havi 1 M Ft-ig', g: 'mom' },
@@ -406,7 +406,7 @@ window.__calcBusy = function () { return false; };
     function curNet(y) { return calc(opts(y), G[y], y === 26 ? 2026 : 2027); }
     var MED26 = 615500, MINW = { 26: P.y26.mw, 27: P.y27.mw }, GMAX = 2000000, C26 = '#94b8ac', C27 = '#10b981';
     function cl(y, v) { return Math.max(MINW[y], Math.min(GMAX, Math.round(v))); }
-    function pct(x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1).replace('.', ',') + '%'; }
+    function pct(x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1).replace('.', DECIMAL_SEP) + '%'; }
     function setG(y, v) { if (OTH.W.on && !wApplying)
         wDetach(); G[y] = cl(y, v); if (y === 26 && follow)
         G[27] = cl(27, G[26]); if (y === 27)
@@ -556,7 +556,7 @@ window.__calcBusy = function () { return false; };
             inp.className = 'bsin';
             inp.inputMode = part === 'p' || c.dec ? 'decimal' : 'numeric';
             inp.enterKeyHint = 'enter';
-            inp.value = part === 'p' ? c.pctVal().toFixed(1).replace('.', ',') : (c.dec ? String(me.v).replace('.', ',') : String(Math.round(me.v)));
+            inp.value = part === 'p' ? c.pctVal().toFixed(1).replace('.', DECIMAL_SEP) : (c.dec ? String(me.v).replace('.', DECIMAL_SEP) : String(Math.round(me.v)));
             inp.setAttribute('aria-label', part === 'p' ? c.aria + ' – százalék beírása' : c.aria + ' – összeg beírása');
             host.textContent = '';
             host.appendChild(inp);
@@ -913,7 +913,7 @@ window.__calcBusy = function () { return false; };
         if (k === 'parbaj') {
             big = pct(pN);
             bc = up ? GR : RD;
-            T = 'Ennyivel ' + (up ? 'nő' : 'változik') + ' a nettóm 2027-ben.';
+            T = CALC_LANG === 'en' ? 'This is how much my net pay ' + (up ? 'increases' : 'changes') + ' in 2027.' : 'Ennyivel ' + (up ? 'nő' : 'változik') + ' a nettóm 2027-ben.';
             S1 = 'És a tiéd? Számold ki, és küldd vissza!';
         }
         else if (k === 'evente') {
@@ -1205,7 +1205,7 @@ window.__calcBusy = function () { return false; };
         localStorage.removeItem(k);
     }
     catch (e) { } }
-    function pc1(x) { return x.toFixed(1).replace('.', ',') + '%'; }
+    function pc1(x) { return x.toFixed(1).replace('.', DECIMAL_SEP) + '%'; }
     function qkMom() { var s = S[26]; return s.m3 ? 'm3' : s.m2 ? 'm2' : s.m30 ? 'm30' : s.u25 ? 'u25' : s.nyug ? 'nyug' : ''; }
     function QSl(id, c) {
         var el = $(id), me = { v: 0, min: 0, max: 1, hmin: null, hmax: null };
@@ -1469,7 +1469,7 @@ window.__calcBusy = function () { return false; };
     function wDetach() { wOff(false); toast('A fenti bruttót kézzel módosítottad, ezért az órabéres/pótlékos számítás kikapcsolt. Ha újra bekapcsolod, az új bruttó lesz a kiindulási alap.', null, null, 5000); }
     function xFmt(k, v) { if (!v)
         return ''; if (k === 'akr' || k === 'eur' || k === 'hrs' || WK.indexOf(k) >= 0)
-        return String(v).replace('.', ','); return grp(v); }
+        return String(v).replace('.', DECIMAL_SEP); return grp(v); }
     function xSync(all) {
         var W = OTH.W, ae = document.activeElement;
         document.querySelectorAll('#secOth input[data-x]').forEach(function (e) { if (all || e !== ae)
@@ -1556,7 +1556,7 @@ window.__calcBusy = function () { return false; };
         function rw(l, a, b) { return '<tr><td class="tet">' + l + '</td><td>' + grp(a) + '</td><td>' + grp(b) + '</td></tr>'; }
         var h = '<div class="scroll"><table class="t"><tr><th style="text-align:left">Bér (havonta)</th><th>2026</th><th>2027</th></tr>' +
             rw(W.mode === 'h' ? 'Órabér (pótlékalap), Ft/óra' : 'Pótlékalap: havi alapbér / 174, Ft/óra', x[26].h, x[27].h) +
-            rw(W.mode === 'h' ? 'Rendes munkaidő: ' + String(W.hrs).replace('.', ',') + ' óra × órabér' : 'Havi alapbér (az eredeti bruttó)', x[26].reg, x[27].reg) +
+            rw(W.mode === 'h' ? 'Rendes munkaidő: ' + String(W.hrs).replace('.', DECIMAL_SEP) + ' óra × órabér' : 'Havi alapbér (az eredeti bruttó)', x[26].reg, x[27].reg) +
             rw('Pótlékok (éjszakai, műszak, vasárnapi, munkaszüneti nap)', x[26].pot, x[27].pot) + rw('Rendkívüli munkaidő (alapbér + pótlék)', x[26].tul, x[27].tul) +
             rw('<b>Havi bruttó bér</b>', x[26].tot, x[27].tot) + '</table></div>';
         var m = [];
@@ -1607,7 +1607,7 @@ window.__calcBusy = function () { return false; };
         if (OTH.nd)
             h += r('Belföldi napidíj-átalány (' + OTH.nd + ' nap × 9 000 Ft)', A.ndEx, B.ndEx, 'igazolás nélkül elszámolható, 437/2015. Korm. r. 5. §; Szja tv. 3. sz. melléklet II. 3.');
         if (OTH.kd)
-            h += r('Nemzetközi napidíj (' + OTH.kd + ' nap × 85 EUR × ' + String(OTH.eur).replace('.', ',') + ' Ft)', A.kdEx, B.kdEx, 'igazolás nélkül elszámolható, 285/2011. Korm. r. 1. §; Szja tv. 3. sz. melléklet II. 7. a)');
+            h += r('Nemzetközi napidíj (' + OTH.kd + ' nap × 85 EUR × ' + String(OTH.eur).replace('.', DECIMAL_SEP) + ' Ft)', A.kdEx, B.kdEx, 'igazolás nélkül elszámolható, 285/2011. Korm. r. 1. §; Szja tv. 3. sz. melléklet II. 7. a)');
         if (A.ef.inc || B.ef.inc) {
             A.ef.rows.forEach(function (q, i) { var q2 = B.ef.rows[i]; h += r('EFO – ' + q.n + ' (' + q.d + ' nap × ' + grp(q.w) + ' Ft)', q.inc, q2.inc, q.k === 's' ? 'teljesen mentes (Efo. tv. 9. § (4))' : 'adómentes a keretösszegig (Efo. tv. 9. § (2))'); });
             if (A.ef.taxable || B.ef.taxable)
@@ -2174,7 +2174,7 @@ window.__calcBusy = function () { return false; };
         $('scen').innerHTML += '<div class="card warnc"><h4>⚠ Túl sok adójóváírás év közben</h4><p>Ha év közben több adójóváírást kapsz, mint ami az éves béred alapján jár (pl. két munkáltatónál is kéred, év közben nő a béred, vagy olyan jövedelemre is érvényesítik, amely után nem jár), az éves bevallásban a különbözetet be kell fizetni. Különbözeti bírságot – a befizetési különbözet 12%-át – akkor kell fizetned, ha az adóelőleg-nyilatkozatban az adójóváírást a nyilatkozattételkor fennálló körülmények ellenére, jogalap nélkül kérted, és az emiatt keletkező befizetési különbözet meghaladja az 50 000 Ft-ot (Szja tv. 48. § (4) b), 2027.01.01-től hatályos). Ha bizonytalan vagy, év közben csak egy munkáltatónál kérd, vagy válaszd az év végi igénylést.</p></div>';
     }
     function calSvg() {
-        var d = new Date(), y = d.getFullYear(), m = d.getMonth(), t = d.getDate(), off = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate(), w = ['H', 'K', 'Sz', 'Cs', 'P', 'Sz', 'V'], rows = Math.ceil((off + dim) / 7), H = 22 + rows * 13;
+        var d = new Date(), y = d.getFullYear(), m = d.getMonth(), t = d.getDate(), off = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate(), w = CALC_LANG === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['H', 'K', 'Sz', 'Cs', 'P', 'Sz', 'V'], rows = Math.ceil((off + dim) / 7), H = 22 + rows * 13;
         var s = '<svg viewBox="0 0 196 ' + H + '" aria-hidden="true" font-family="Inter,Arial,sans-serif"><defs><linearGradient id="cal-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fefd4" stop-opacity=".95"/><stop offset=".45" stop-color="#4fe0b0" stop-opacity=".92"/><stop offset="1" stop-color="#2aae82" stop-opacity=".95"/></linearGradient><linearGradient id="cal-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect width="196" height="' + H + '" rx="12" fill="url(#cal-g)"/><rect x="1" y="1" width="194" height="' + (H / 2) + '" rx="11" fill="url(#cal-h)"/><rect x=".5" y=".5" width="195" height="' + (H - 1) + '" rx="11.5" fill="none" stroke="#ffffff" stroke-opacity=".7"/>';
         w.forEach(function (l, i) { s += '<text x="' + (16 + 27.4 * i) + '" y="14" text-anchor="middle" font-size="10" font-weight="700" fill="' + (i < 5 ? '#ffffff' : '#e7fbf4') + '" fill-opacity="' + (i < 5 ? 1 : .8) + '">' + l + '</text>'; });
         s += '<path d="M7 18H189" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"/>';
@@ -2556,7 +2556,7 @@ window.__calcBusy = function () { return false; };
                 var xy = pt(centroid(f.geometry)).split(' '), d = (n26 / n25 - 1) * 100, r = lvl === 1 ? 9 : 5.5, cl = d >= 0 ? '#1fc46a' : '#ee5d5d';
                 h += '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="' + r + '" fill="' + cl + '" stroke="#0a0d0c" stroke-width="1.2"/><text x="' + xy[0] + '" y="' + (+xy[1] + (lvl === 1 ? 3.5 : 2.3)) + '" text-anchor="middle" font-size="' + (lvl === 1 ? 10 : 6.5) + '" font-weight="800" fill="#0a0d0c">' + (d >= 0 ? '▲' : '▼') + '</text>';
                 if (lvl === 1)
-                    h += '<text x="' + (+xy[0] + 12) + '" y="' + (+xy[1] + 4) + '" font-size="12" font-weight="800" fill="#ffffff" stroke="#0a0d0c" stroke-width="3" paint-order="stroke">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1).replace('.', ',') + '%</text>';
+                    h += '<text x="' + (+xy[0] + 12) + '" y="' + (+xy[1] + 4) + '" font-size="12" font-weight="800" fill="#ffffff" stroke="#0a0d0c" stroke-width="3" paint-order="stroke">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1).replace('.', DECIMAL_SEP) + '%</text>';
             });
             h += '</g>';
         }
@@ -2591,7 +2591,7 @@ window.__calcBusy = function () { return false; };
         var t = '<b>Szín:</b> teljes munkaidőben alkalmazásban állók bruttó átlagkeresete a munkavállalók <b>lakcíme</b> szerint, <b>2025</b> (KSH TIMEA, TYWN005), megye, járás és település szinten – ez a legfrissebb teljes, településig lebontott tényadat. A budapesti kerületeknél 2025-ös kerületi adat nincs, ott a KSH Monitor 2026. január–szeptemberi adata színez. ' +
             '<b>2026:</b> a buborékban a KSH Monitor 2026. január–szeptemberi, lakóhely szerinti <b>járási</b> bruttó átlagkeresete (előzetes) és a 2025-höz mért változás látszik; településnél a járás adata. A „2026-os változás” kapcsolóval a járások közepén ▲/▼ jel mutatja ugyanezt. <b>Figyelem:</b> a 2026-os adat december nélküli (nincs benne a decemberi jutalom és 13. havi), ezért a változás alulbecsülheti a tényleges béremelkedést; a két KSH-adat köre is kissé eltér (2025: TIMEA, lakcím szerint; 2026: Monitor, munkáltatók teljes köre, előzetes), ezért a változás tájékoztató jellegű.';
         if (f)
-            t += ' <b>Foglalkozásszűrő (becslés):</b> a terület átlagát megszorozzuk a kiválasztott foglalkozás országos 2025-ös átlagkeresetének (KSH STADAT 20.1.1.52, FEOR ' + f[0] + ': ' + ft(f[2]) + ') és az országos 2025-ös átlagnak (' + ft(MS.F.avg) + ') az arányával (×' + ratio().toFixed(2).replace('.', ',') + '). Alsó korlát: ' + (f[0].charAt(0) === '9' ? 'a minimálbér (2025: 290 800, 2026: 322 800 Ft), mert egyszerű, szakképzettséget nem igénylő foglalkozás (FEOR 9)' : 'a garantált bérminimum (2025: 348 800, 2026: 373 200 Ft), mert a foglalkozás jellemzően legalább középfokú végzettséget vagy szakképzettséget igényel') + '. Feltételezés, hogy a foglalkozás bérelőnye vagy -hátránya minden területen azonos – a valóságban eltérhet; a KSH foglalkozás × terület bontású keresetet nem közöl.';
+            t += ' <b>Foglalkozásszűrő (becslés):</b> a terület átlagát megszorozzuk a kiválasztott foglalkozás országos 2025-ös átlagkeresetének (KSH STADAT 20.1.1.52, FEOR ' + f[0] + ': ' + ft(f[2]) + ') és az országos 2025-ös átlagnak (' + ft(MS.F.avg) + ') az arányával (×' + ratio().toFixed(2).replace('.', DECIMAL_SEP) + '). Alsó korlát: ' + (f[0].charAt(0) === '9' ? 'a minimálbér (2025: 290 800, 2026: 322 800 Ft), mert egyszerű, szakképzettséget nem igénylő foglalkozás (FEOR 9)' : 'a garantált bérminimum (2025: 348 800, 2026: 373 200 Ft), mert a foglalkozás jellemzően legalább középfokú végzettséget vagy szakképzettséget igényel') + '. Feltételezés, hogy a foglalkozás bérelőnye vagy -hátránya minden területen azonos – a valóságban eltérhet; a KSH foglalkozás × terület bontású keresetet nem közöl.';
         t += ' Népesség: 2022. évi népszámlálás. ' + (lvl === 0 ? 'Kattints/bökj egy területre a belépéshez; az üres (fekete) területre kattintva visszalépsz. Görgetéssel vagy két ujjal csípve nagyíthatsz, húzással mozgathatod.' : 'Kattints/bökj a területre a továbblépéshez; az üres (fekete) területre kattintva visszalépsz. Görgetéssel vagy csípéssel nagyíthatsz, húzással mozgathatod.') + ' Szürke: nincs közölt adat.';
         $('mapNote').innerHTML = t;
     }
@@ -2796,7 +2796,7 @@ window.__calcBusy = function () { return false; };
                 T2 += '<br>2026. jan–szept.' + jr + ': <b>' + ft(y26) + '</b>';
                 var base = N === 'bp' ? null : (N === 'telep' ? j25 : y25);
                 if (base)
-                    T2 += '<br>változás' + (N === 'telep' ? ' (járás)' : '') + ': <b class="' + (y26 >= base ? 'up' : 'dn') + '">' + (y26 >= base ? '+' : '−') + Math.abs((y26 / base - 1) * 100).toFixed(1).replace('.', ',') + '%</b> <span style="color:#96a8a0">(2026 december nélkül)</span>';
+                    T2 += '<br>változás' + (N === 'telep' ? ' (járás)' : '') + ': <b class="' + (y26 >= base ? 'up' : 'dn') + '">' + (y26 >= base ? '+' : '−') + Math.abs((y26 / base - 1) * 100).toFixed(1).replace('.', DECIMAL_SEP) + '%</b> <span style="color:#96a8a0">(2026 december nélkül)</span>';
             }
             else if (N === 'megye')
                 T2 += '<br><span style="color:#96a8a0">2026: járásonként érhető el</span>';
@@ -3126,7 +3126,7 @@ window.__calcBusy = function () { return false; };
     function texts() { var tp = $('tipp'); if (tp)
         tp.innerHTML = TIPP; $('srcList').innerHTML = SRC.map(function (x) { return '<li>' + x[0] + ' – <a href="' + x[1] + '" target="_blank" rel="noopener">' + (function (u) { u = u.replace(/^https?:\/\//, ''); return u.length > 48 ? u.split('/')[0] + '/…' : u; })(x[1]) + '</a></li>'; }).join(''); $('notes').innerHTML = NOTES.map(function (n) { return '<p style="margin:0 0 8px">' + n + '</p>'; }).join(''); $('discl').innerHTML = DISC; }
     window.__DISC = function () { return DISC.replace(/<h2>.*?<\/h2>/, '').replace(/<\/p><p>/g, '\n\n').replace(/<[^>]+>/g, ''); };
-    function crTxt(sh) { var o = opts(27); o.claim = true; var g = G[27], c = calc(o, g, 2027).cr, p = g ? (c / g * 100).toFixed(2).replace('.', ',') : '0,00'; return sh ? p + '%' : 'adójóváírás: ' + grp(c) + ' Ft (a bruttó ' + p + '%-a)'; }
+    function crTxt(sh) { var o = opts(27); o.claim = true; var g = G[27], c = calc(o, g, 2027).cr, p = g ? (c / g * 100).toFixed(2).replace('.', DECIMAL_SEP) : (CALC_LANG === 'en' ? '0.00' : '0,00'); return sh ? p + '%' : 'adójóváírás: ' + grp(c) + ' Ft (a bruttó ' + p + '%-a)'; }
     function lateOn() { return S[27].claim !== false && !!S[27].late; }
     function LRnow() { if (!lateOn())
         return null; var o = opts(27); o.claim = true; return lateRefund(o, G[27]); }
@@ -3296,7 +3296,7 @@ window.__calcBusy = function () { return false; };
     window.__makePdf = function (l) { return makePdf(l); };
     window.__badNick = badNick;
     function pdfCal(doc, x, y, w, h) {
-        var d = new Date(), yy = d.getFullYear(), m = d.getMonth(), t = d.getDate(), off = (new Date(yy, m, 1).getDay() + 6) % 7, dim = new Date(yy, m + 1, 0).getDate(), wd = ['H', 'K', 'Sz', 'Cs', 'P', 'Sz', 'V'];
+        var d = new Date(), yy = d.getFullYear(), m = d.getMonth(), t = d.getDate(), off = (new Date(yy, m, 1).getDay() + 6) % 7, dim = new Date(yy, m + 1, 0).getDate(), wd = CALC_LANG === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['H', 'K', 'Sz', 'Cs', 'P', 'Sz', 'V'];
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(4, 120, 87);
         doc.setLineWidth(.7);
@@ -3346,7 +3346,7 @@ window.__calcBusy = function () { return false; };
     function pdfPage2(doc) {
         doc.addPage();
         var y = 12, W = 190, pg = 2, a = calc(opts(26), G[26], 2026), b = calc(opts(27), G[27], 2027);
-        function foot() { doc.setFont('DV', 'normal'); doc.setFontSize(6.2); doc.setTextColor(110); doc.text('XLNT BI bérkalkulátor · xlntbi.hu · ' + pg + '. oldal', 105, 290, { align: 'center' }); doc.setTextColor(0); }
+        function foot() { doc.setFont('DV', 'normal'); doc.setFontSize(6.2); doc.setTextColor(110); doc.text('XLNT BI bérkalkulátor · xlntbi.hu · ' + (CALC_LANG === 'en' ? 'page ' + pg : pg + '. oldal'), 105, 290, { align: 'center' }); doc.setTextColor(0); }
         function np() { foot(); doc.addPage(); pg++; y = 12; }
         function h(t) { y += 2; if (y > 255)
             np(); doc.setFont('DV', 'bold'); doc.setFontSize(10); doc.setTextColor(0); doc.text(t, 10, y); y += 2; doc.setDrawColor(4, 120, 87); doc.setLineWidth(.5); doc.line(10, y, 200, y); y += 4; }
@@ -3406,7 +3406,7 @@ window.__calcBusy = function () { return false; };
             rw.push(['A te bruttód 2026-ban', G[26]], ['A te bruttód 2027-ben', G[27]]);
             tbl(['Tétel', 'Ft/hó'], rw, [150, 40]);
             if (OA.R && !OA.pub)
-                p('A becsült területi átlag = a terület átlaga × (a foglalkozás országos átlaga / az országos átlag = ' + String(Math.round(OA.ra * 100) / 100).replace('.', ',') + ')' + (OA.low ? '; az eredmény a 2025-ös ' + (f[0].charAt(0) === '9' ? 'minimálbér (' + ft(OA.fl) + ')' : 'garantált bérminimum (' + ft(OA.fl) + ')') + ' alá esne, ezért azzal számoltunk' : '') + '. ' + (OA.R ? 'Terület: ' + OA.R.src + '.' : ''), 6.8);
+                p('A becsült területi átlag = a terület átlaga × (a foglalkozás országos átlaga / az országos átlag = ' + String(Math.round(OA.ra * 100) / 100).replace('.', DECIMAL_SEP) + ')' + (OA.low ? '; az eredmény a 2025-ös ' + (f[0].charAt(0) === '9' ? 'minimálbér (' + ft(OA.fl) + ')' : 'garantált bérminimum (' + ft(OA.fl) + ')') + ' alá esne, ezért azzal számoltunk' : '') + '. ' + (OA.R ? 'Terület: ' + OA.R.src + '.' : ''), 6.8);
             h('Hol állsz a foglalkozásodon belül?');
             p('A 2026-os bruttód (' + ft(G[26]) + ') a ' + (OA.R && !OA.pub ? 'területi becsült átlag ' : 'foglalkozás országos átlagának ') + Math.round(OA.pos) + '%-a' + (OA.low ? ' ' : ', vagyis ') + OA.posTxt + ' A becslés 2025-ös; 2026-ban az átlagkeresetek tovább nőttek, ezért a valós különbség néhány százalékponttal kedvezőtlenebb lehet.');
             p('2027: ha a foglalkozásod ' + (OA.R && !OA.pub ? 'becsült területi ' : 'országos ') + 'átlagbérét (kb. ' + ft(Math.round(OA.e / 1000) * 1000) + ') kapnád mindkét évben, a beállított kedvezményeiddel a nettód ' + (OA.e7 > OA.e6 ? 'a minimálbér emelésével (' + ft(OA.e6) + ' → ' + ft(OA.e7) + ') és a szabályváltozással együtt' : 'csak a szabályváltozás miatt') + (Math.abs(OA.eN) < 0.5 ? ' nem változna. ' : ' havi ' + sg(OA.eN) + ' összeggel változna. ') + (OA.e7 > OA.e ? 'A becsült átlag a minimálbér alatt van, ezért mindkét évben legalább a minimálbérrel számoltunk; ez a bérszint az adójóváírás sávjában van.' : OA.e < 2 * P.y27.mw ? 'Ez a bérszint az adójóváírás sávjában van (a minimálbértől a kétszereséig, 2027-ben 347 000 – 694 000 Ft).' : 'Ez a bérszint az adójóváírás sávja (2027-ben 694 000 Ft-ig) felett van, ezért itt az adójóváírás nem ad többletet.'));
@@ -3434,10 +3434,10 @@ window.__calcBusy = function () { return false; };
             if (OTH.W.on) {
                 var wx = wageCalc();
                 h('Bér órabérrel / pótlékokkal (havonta, Ft)');
-                tbl(['Tétel', '2026', '2027'], [[OTH.W.mode === 'h' ? 'Órabér, Ft/óra (pótlékalap)' : 'Pótlékalap: havi alapbér / 174, Ft/óra', wx[26].h, wx[27].h], [OTH.W.mode === 'h' ? 'Rendes munkaidő: ' + String(OTH.W.hrs).replace('.', ',') + ' óra × órabér' : 'Havi alapbér (eredeti bruttó)', wx[26].reg, wx[27].reg], ['Pótlékok (éjszakai, műszak, vasárnapi, munkaszüneti nap)', wx[26].pot, wx[27].pot], ['Rendkívüli munkaidő (alapbér + pótlék)', wx[26].tul, wx[27].tul], ['*Havi bruttó bér', G[26], G[27]]], [110, 40, 40]);
+                tbl(['Tétel', '2026', '2027'], [[OTH.W.mode === 'h' ? 'Órabér, Ft/óra (pótlékalap)' : 'Pótlékalap: havi alapbér / 174, Ft/óra', wx[26].h, wx[27].h], [OTH.W.mode === 'h' ? 'Rendes munkaidő: ' + String(OTH.W.hrs).replace('.', DECIMAL_SEP) + ' óra × órabér' : 'Havi alapbér (eredeti bruttó)', wx[26].reg, wx[27].reg], ['Pótlékok (éjszakai, műszak, vasárnapi, munkaszüneti nap)', wx[26].pot, wx[27].pot], ['Rendkívüli munkaidő (alapbér + pótlék)', wx[26].tul, wx[27].tul], ['*Havi bruttó bér', G[26], G[27]]], [110, 40, 40]);
                 var hr = [];
                 [['ej', 'Éjszakai munka (+15%)'], ['mu', 'Műszakpótlékos óra (+30%)'], ['va', 'Vasárnapi munka (+50%)'], ['un', 'Munkaszüneti napi munka (+100%)'], ['t50', 'Rendkívüli munkaidő munkanapon (100% + 50%)'], ['t100', 'Rendkívüli munkaidő pihenő-/munkaszüneti napon (100% + 100%)']].forEach(function (k) { if (OTH.W[k[0]])
-                    hr.push(k[1] + ': ' + String(OTH.W[k[0]]).replace('.', ',') + ' óra'); });
+                    hr.push(k[1] + ': ' + String(OTH.W[k[0]]).replace('.', DECIMAL_SEP) + ' óra'); });
                 if (hr.length)
                     p('Megadott órák havonta: ' + hr.join('; ') + '.' + (wx.ejIgn ? ' Műszakpótlék mellett éjszakai pótlék nem jár (Mt. 142. §), ezért az éjszakai órákat nem számoltuk.' : ''));
                 p('Jogalap: Mt. 139. § (2)–(3) – a pótlék alapja az egy órára járó alapbér, havibérnél a havi alapbér 174-ed része; Mt. 140–143. § – a Munka Törvénykönyve alapértékei (kollektív szerződés ennél többet adhat). Eredeti bruttó: ' + ft(OTH.W.g0[0]) + ' / ' + ft(OTH.W.g0[1]) + '.' + (OTH.W.mode === 'h' ? (Math.round(wx[27].h) === Math.round(wx[26].h) ? ' 2027-ben az órabér változatlan (a két eredeti bruttó azonos).' : ' 2027-ben az órabért a két eredeti bruttó arányában emeltük.') : '') + ((wx[26].low || wx[27].low) ? ' A számított bér a minimálbér alatt van; a kalkulátor teljes munkaidőt feltételez, ezért a minimálbérrel számolt.' : ''));
@@ -3467,7 +3467,7 @@ window.__calcBusy = function () { return false; };
                 if (OTH.nd)
                     rr.push(['Belföldi napidíj-átalány (' + OTH.nd + ' nap × 9 000 Ft)', A.ndEx, B.ndEx, d(A.ndEx, B.ndEx)]);
                 if (OTH.kd)
-                    rr.push(['Nemzetközi napidíj (' + OTH.kd + ' nap × 85 EUR × ' + String(OTH.eur).replace('.', ',') + ' Ft)', A.kdEx, B.kdEx, d(A.kdEx, B.kdEx)]);
+                    rr.push(['Nemzetközi napidíj (' + OTH.kd + ' nap × 85 EUR × ' + String(OTH.eur).replace('.', DECIMAL_SEP) + ' Ft)', A.kdEx, B.kdEx, d(A.kdEx, B.kdEx)]);
                 if (A.ef.inc || B.ef.inc) {
                     A.ef.rows.forEach(function (q, i) { var q2 = B.ef.rows[i]; rr.push(['EFO – ' + q.n + ' (' + q.d + ' nap × ' + grp(q.w) + ' Ft)', q.inc, q2.inc, d(q.inc, q2.inc)]); });
                     if (A.ef.taxable || B.ef.taxable)
@@ -3615,7 +3615,7 @@ window.__calcBusy = function () { return false; };
         } var ty = y + RH - 1.15; doc.text(r[0], 12, ty); doc.text(grp(r[1]), 130, ty, { align: 'right' }); doc.text(grp(r[2]), 160, ty, { align: 'right' }); var dd = r[2] - r[1]; doc.text((dd > 0 ? '+' : dd < 0 ? '−' : '') + grp(Math.abs(dd)), 196, ty, { align: 'right' }); y += RH; });
         y += 3;
         var dN = b.net - a.net;
-        var E6 = effNow(26), E7 = effNow(27), p2 = function (x) { return (x * 100).toFixed(2).replace('.', ',') + '%'; };
+        var E6 = effNow(26), E7 = effNow(27), p2 = function (x) { return (x * 100).toFixed(2).replace('.', DECIMAL_SEP) + '%'; };
         doc.setFillColor(236, 253, 245);
         doc.setDrawColor(52, 211, 153);
         doc.setLineWidth(.3);

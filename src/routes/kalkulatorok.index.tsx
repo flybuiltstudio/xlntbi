@@ -1,5 +1,6 @@
 import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
 import taxMatrixImg from "@/assets/adomatrix-card-hu.jpg";
+import netSalaryImg from "@/assets/net-salary-hu.jpg";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHero } from "@/components/PageHero";
 import bertesztImg from "@/assets/berteszt.jpg";
@@ -70,7 +71,7 @@ const staticImages: Record<string, string> = {
   adomatrix: taxMatrixImg,
   "szamla-datumok": szamlaDatumokImg,
   berteszt: bertesztImg,
-  "netto-ber": bertesztImg,
+  "netto-ber": netSalaryImg,
   atalanyado: atalanyadoImg,
   jovedelemado: jovedelemadoImg,
   "kata-atalanyado-osszehasonlito": kataComparisonImg.url,

@@ -16,11 +16,11 @@ export type StaticCalculator = {
 
 export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
   {
-    key: "szamla-datumok",
-    nameHu: "Számla dátumok",
-    nameEn: "Invoice dates",
-    huPath: "/kalkulatorok/szamla-datumok",
-    enPath: "/en/calculators/invoice-dates",
+    key: "netto-ber",
+    nameHu: "Nettó bér",
+    nameEn: "Net salary",
+    huPath: "/kalkulatorok/netto-ber",
+    enPath: "/en/calculators/net-salary",
   },
   {
     key: "adomatrix",
@@ -35,13 +35,6 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     nameEn: "Salary test",
     huPath: "/kalkulatorok/berteszt",
     enPath: "/en/calculators/salary-test",
-  },
-  {
-    key: "netto-ber",
-    nameHu: "Nettó bér",
-    nameEn: "Net salary",
-    huPath: "/kalkulatorok/netto-ber",
-    enPath: "/en/calculators/net-salary",
   },
   {
     key: "jovedelemado",
@@ -63,6 +56,13 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     nameEn: "Flat-rate tax",
     huPath: "/kalkulatorok/atalanyado",
     enPath: "/en/calculators/flat-rate-tax",
+  },
+  {
+    key: "szamla-datumok",
+    nameHu: "Számla dátumok",
+    nameEn: "Invoice dates",
+    huPath: "/kalkulatorok/szamla-datumok",
+    enPath: "/en/calculators/invoice-dates",
   },
 ] as const;
 

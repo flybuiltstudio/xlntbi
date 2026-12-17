@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { runInNewContext } from "node:vm";
 import { existsSync, readFileSync } from "node:fs";
 import { activeCalculatorYear, calculatorVersion, huYear } from "@/lib/calculators/yearly";
+import { STATIC_CALCULATORS } from "@/lib/calculators/order";
 import engineSource from "./netto-ber/engine-2027.source.txt?raw";
 
 type SalaryEngine = {
@@ -61,6 +62,13 @@ describe("Net Salary 2027 calculation source", () => {
 });
 
 describe("Net Salary bilingual yearly integration", () => {
+  it("puts Net Salary first and Invoice Dates last in the shared HU/EN order", () => {
+    expect(STATIC_CALCULATORS[0]?.key).toBe("netto-ber");
+    expect(STATIC_CALCULATORS.at(-1)?.key).toBe("szamla-datumok");
+    expect(STATIC_CALCULATORS[0]?.huPath).toBe("/kalkulatorok/netto-ber");
+    expect(STATIC_CALCULATORS[0]?.enPath).toBe("/en/calculators/net-salary");
+  });
+
   it("registers the same 2027 version in both languages and selects it in Budapest", () => {
     expect(activeCalculatorYear("netto-ber", new Date("2027-01-01T00:00:00.000+02:00"))).toBe(2027);
     expect(activeCalculatorYear("net-salary", new Date("2027-01-01T00:00:00.000+02:00"))).toBe(2027);
@@ -81,6 +89,7 @@ describe("Net Salary bilingual yearly integration", () => {
       const all = `${version.html}\n${version.script}`;
       expect(all).not.toMatch(/kárpáti|karpati|tax.?europe|ber27\.tax|HU23827112|XLNT BI Kft/i);
       expect(all).not.toContain('src="http');
+      expect(all).not.toMatch(/api\/(stat|lead|ertesites)\.php|sendBeacon\(|fetch\(/);
       expect(all).toContain("/calculator-assets/netto-ber-2027/");
     }
     expect(calculatorVersion("netto-ber", 2027).script).toContain("a kormányrendelet még nem jelent meg");
