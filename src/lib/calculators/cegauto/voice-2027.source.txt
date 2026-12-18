@@ -1,0 +1,234 @@
+/* FairConto Cégautóadó-előny kalkulátor – hangvezérlés.
+ * 1) parse(text): a kimondott (vagy begépelt) magyar mondatból kinyeri az autó adatait. Szabályalapú, szerver nélkül.
+ * 2) A beszédet a böngésző beszédfelismerője (Web Speech API, hu-HU) alakítja szöveggé. Ha az oldal Claude-artifactként fut,
+ *    a „dictation” képesség adja a szöveget. A kalkulátor csak a szöveget értelmezi, nem küldi tovább és nem tárolja.
+ */
+(function(root){'use strict';
+const LEX=[['milliárd',1e9,'m'],['millió',1e6,'m'],['ezer',1e3,'m'],['száz',100,'h'],['kilencven',90],['nyolcvan',80],['hetven',70],['hatvan',60],
+ ['ötven',50],['negyven',40],['harminc',30],['huszon',20],['húsz',20],['tizen',10],['tíz',10],['kilenc',9],['nyolc',8],['hét',7],['hat',6],
+ ['öt',5],['négy',4],['három',3],['kettő',2],['két',2],['egy',1],['másfél',1.5],['fél',.5]];
+function wordsToNumber(s){
+ s=s.replace(/[\s-]+/g,'');let total=0,cur=0,k=0,any=false;
+ while(k<s.length){const hit=LEX.find(([w])=>s.startsWith(w,k));if(!hit)return null;any=true;k+=hit[0].length;
+  const [,v,t]=hit;
+  if(t==='h'){cur=(cur||1)*100;}else if(t==='m'){total+=(cur||1)*v;cur=0;}else cur+=v;}
+ return any?total+cur:null;
+}
+const WORD_ALT=LEX.map(l=>l[0]).join('|');
+const WORDSEQ=new RegExp(`(?<![a-zőűáéíóöüú])((?:${WORD_ALT})(?:[\\s-]*(?:${WORD_ALT}))*)(?![a-zőűáéíóöüú])`,'g');
+function convertWordNumbers(t){
+ return t.replace(WORDSEQ,(m,g,off,str)=>{
+  if(/\d[\s,]*$/.test(str.slice(Math.max(0,off-4),off))&&/^(milliárd|millió|ezer)$/.test(g.trim()))return m;
+  const v=wordsToNumber(g);if(v==null)return m;
+  const after=str.slice(off+m.length,off+m.length+14);
+  if(v<10&&!/^\s*(%|százalék|millió|ezer|hónap|negyedév)/.test(after)&&!/millió|ezer|száz/.test(g))return m;
+  return String(v).replace('.',',');
+ });
+}
+function normalize(text){
+ let t=' '+String(text||'').toLowerCase().replace(/ /g,' ')+' ';
+ t=t.replace(/(\d)\s+(?=\d{3}(?!\d))/g,'$1').replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1');
+ t=t.replace(/(^|[\s(])(kb|cca|ca|dr|pl|stb|ft|kft|bt|zrt|nyrt|ev|ill|vö|sz)\.(?=\s|,|$)/g,'$1$2');
+ t=t.replace(/\bkörülbelül\b|\bnagyjából\b|\bmintegy\b|\bkábé\b/g,'kb');
+ t=convertWordNumbers(t);
+ t=t.replace(/(\d+(?:,\d+)?)\s*millió\s+(\d{1,6})(\s*ezer)?(?![\d,])/g,(m,a,b2,e)=>{
+  const x=Number(b2)*(e?1000:1);if(!e&&(x<1000||/^(19|20)\d\d$/.test(b2)))return m;if(x>=1e6)return m;
+  return String(Math.round(Number(a.replace(',','.'))*1e6+x));});
+ t=t.replace(/\bmilla\b|\bmió\b|\bmillio\b/g,'millió').replace(/(\d)\s*m\s*ft\b|(\d)\s*m\b/g,(m,a,b)=>(a||b)+' millió').replace(/(\d)\s*e\s*ft\b/g,'$1 ezer');
+ t=t.replace(/(\d)\s*k\b/g,'$1 ezer');
+ return t;
+}
+const AMOUNT=/(\d+(?:,\d+)?)\s*(milliárd|millió|ezer)?(?:\s*(?:forint|ft))?(?![\d%])/g;
+function amounts(cl){
+ const out=[];let m;AMOUNT.lastIndex=0;
+ while((m=AMOUNT.exec(cl))){
+  const after=cl.slice(m.index+m[0].length,m.index+m[0].length+14);
+  if(/^\s*(%|százalék|-?os\b|-?es\b|-?ös\b|-?as\b)/.test(after)&&!m[2])continue;
+  if(/^\s*(kw|kilowatt|lóerő|le\b|hp\b|hónap|év\b|éves|évre|évig|évet|negyedév|órás|fő)/.test(after)&&!m[2])continue;
+  if(/^\s*(\.|-?(je|ji|jé|já|e|a|i)\b)/.test(after)&&!m[2]&&Number(m[1])<=31)continue;
+  const v=Number(m[1].replace(',','.'))*({milliárd:1e9,millió:1e6,ezer:1e3}[m[2]]||1);
+  if(!m[2]&&v<1000)continue;
+  if(!m[2]&&/^(19|20)\d\d$/.test(m[1])&&!/^\s*(forint|ft)/.test(cl.slice(m.index+m[1].length,m.index+m[1].length+8)))continue;
+  out.push({v:Math.round(v),pos:m.index});
+ }
+ return out;
+}
+function percents(cl){
+ const out=[];let m;const re=/(\d+(?:,\d+)?)\s*(%|százalék)/g;
+ while((m=re.exec(cl)))out.push({v:Number(m[1].replace(',','.')),pos:m.index});
+ return out;
+}
+// A \b nem kezeli az ékezetes betűket („üzemeltetés” végén „és” volna), ezért saját szóhatárt használunk.
+const W='(?<![a-zőűáéíóöüú])',Z='(?![a-zőűáéíóöüú])';
+const SPLIT=new RegExp('[.;!?\\n]|,(?!\\d)|'+['és','de','valamint','plusz','illetve','majd'].map(w=>W+w+Z).join('|'));
+function splitClauses(t){return t.split(SPLIT).map(s=>' '+s.trim()+' ').filter(s=>s.trim());}
+const DIGITWORD={egy:1,két:2,kettő:2,három:3,négy:4,öt:5,hat:6,hét:7,nyolc:8,kilenc:9,tíz:10};
+
+const TOPICS=[
+ {key:'res',re:/maradvány/},
+ {key:'mkt',re:/végérték|piaci érték|végén|végére|futamidő vég|lejáratkor|eladási (érték|ár)|viszonteladás|visszavásárl/},
+ {key:'fuel',re:/üzemanyag|benzin|dízel|gázolaj|tankol/},
+ {key:'service',re:/szerviz|karbantart|javítás/},
+ {key:'ins',re:/biztosít|casco|kgfb/},
+ {key:'opex',re:/üzemeltet|fenntart/}
+];
+
+function parse(text){
+ const t=normalize(text),out={};
+ // finanszírozási mód
+ if(/vevőkijelöl|vevő kijelöl/.test(t))out.mode='buyer';
+ else if(/zárt végű|zárt lízing/.test(t))out.mode='closed';
+ else if(/bérlet|bérel|operatív lízing/.test(t))out.mode='rental';
+ else if(/készpénz|egy összegben|egyösszegű|megveszi a cég|céges vétel|céges vásárlás/.test(t))out.mode='cash';
+ else if(/nyílt végű|nyílt lízing|lízing/.test(t))out.mode='open';
+ // összevetés
+ if(/munkabér|bérből|fizetésből|bérként|munkabéres/.test(t))out.base='wage';
+ else if(/osztalék/.test(t))out.base='div';
+ // környezetvédelmi osztály
+ if(/elektromos|nulla emisszi|villanyautó|villany autó/.test(t))out.cls='ev';
+ else{
+  let m=t.match(/osztály\w*\s*(?:jelzés\w*\s*)?:?\s*(\d+)(?:\s*[-–/]\s*(\d+))?/)||t.match(/(\d+)(?:\s*[-–/]\s*(\d+))?\s*(?:-?(?:ös|es|os|as))?\s*(?:környezetvédelmi\s*)?osztály/);
+  if(m){const a=Number(m[1]),b=m[2]?Number(m[2]):a,n=Math.max(a,b);
+   if(a>=14||a===5||(a<=5&&b>=14))out.cls='2';
+   else if(a>=6&&b<=10)out.cls='1';
+   else if(a<=4)out.cls='0';}
+  else if(/korszerű|modern|euro ?6|új autó|új személyautó/.test(t))out.cls='2';
+ }
+ // teljesítmény
+ let m=t.match(/(\d+(?:,\d+)?)\s*(?:kw|kilowatt)/);
+ if(m)out.kw=Math.round(Number(m[1].replace(',','.')));
+ else if((m=t.match(/(\d+(?:,\d+)?)\s*(?:lóerő|lóerős|le\b|hp\b)/)))out.kw=Math.round(Number(m[1].replace(',','.'))*0.7355);
+ // futamidő
+ if((m=t.match(/(\d+(?:,\d+)?)\s*(?:-?\s*)?(?:éves|évre|évig|évet|évnyi)\b/))&&Number(m[1].replace(',','.'))<=30)out.years=Math.max(1,Math.round(Number(m[1].replace(',','.'))));
+ else if((m=t.match(/(egy|két|kettő|három|négy|öt|hat|hét|nyolc|kilenc|tíz)[\s-]*(?:éves|évre|évig|évet)\b/)))out.years=DIGITWORD[m[1]];
+ else if((m=t.match(/(\d+)\s*hónap/))&&Number(m[1])>=12)out.years=Math.max(1,Math.round(Number(m[1])/12));
+ // összegek szakaszonként
+ const used=new Set(),clauses=splitClauses(t);
+ clauses.forEach((cl,ci)=>{
+  const am=amounts(cl),pc=percents(cl);
+  if(!am.length&&!pc.length)return;
+  const top=TOPICS.find(x=>x.re.test(cl));
+  if(!top)return;
+  if(top.key==='mkt'||top.key==='res'){
+   if(am.length){out[top.key]=am[0].v;used.add(ci);}
+   else if(pc.length){out[top.key+'Pct']=pc[0].v;used.add(ci);}
+  }else if(am.length){out[top.key==='opex'?'opex':top.key]=am[0].v;used.add(ci);}
+ });
+ if(out.price==null){
+  for(let i=0;i<clauses.length;i++){
+   if(used.has(i))continue;const am=amounts(clauses[i]);
+   if(am.length&&am[0].v>=2000000){out.price=am[0].v;break;}
+  }
+ }
+ return out;
+}
+// A kimondott százalékokat és az összevont üzemeltetési összeget konkrét értékekre alakítja.
+function resolve(p,state){
+ const ch={};state=state||{};
+ ['price','kw','cls','years','mode','base','mkt','res','fuel','service','ins'].forEach(k=>{if(p[k]!=null)ch[k]=p[k]});
+ const price=ch.price!=null?ch.price:state.price;
+ if(p.mktPct!=null&&price)ch.mkt=Math.round(price*Math.min(100,p.mktPct)/100);
+ if(p.resPct!=null&&price)ch.res=Math.round(price*Math.min(100,p.resPct)/100);
+ if(p.opex!=null&&ch.fuel==null&&ch.service==null&&ch.ins==null){
+  ch.fuel=Math.round(p.opex*.4);ch.service=Math.round(p.opex*.2);ch.ins=p.opex-ch.fuel-ch.service;ch.opexSplit=true;
+ }
+ return ch;
+}
+const HU=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Ft';
+const CLS={ '0':'„0”–„4”','1':'„6”–„10”','2':'„5”, „5N”, „5P”, „14–15”',ev:'Tisztán elektromos (mentes)'};
+const MODE={open:'Nyílt végű lízing',closed:'Zárt végű lízing',cash:'Céges készpénzes vásárlás',rental:'Tartós bérlet',buyer:'Nyílt végű lízing vevőkijelöléssel'};
+function describe(ch){
+ const L=[];
+ if(ch.price!=null)L.push(['Bruttó vételár',HU(ch.price)]);
+ if(ch.kw!=null)L.push(['Teljesítmény',ch.kw+' kW']);
+ if(ch.cls!=null)L.push(['Környezetvédelmi osztály',CLS[ch.cls]]);
+ if(ch.years!=null)L.push(['Futamidő',ch.years+' év']);
+ if(ch.mkt!=null)L.push(['Piaci érték a futamidő végén',HU(ch.mkt)]);
+ if(ch.res!=null)L.push(['Maradványérték',HU(ch.res)]);
+ if(ch.fuel!=null)L.push(['Üzemanyag'+(ch.opexSplit?' (az üzemeltetés 40%-a)':''),HU(ch.fuel)]);
+ if(ch.service!=null)L.push(['Szerviz'+(ch.opexSplit?' (20%)':''),HU(ch.service)]);
+ if(ch.ins!=null)L.push(['Biztosítás'+(ch.opexSplit?' (40%)':''),HU(ch.ins)]);
+ if(ch.mode!=null)L.push(['Finanszírozási mód',MODE[ch.mode]]);
+ if(ch.base!=null)L.push(['Összevetés',ch.base==='wage'?'Magánvásárlás munkabérből':'Magánvásárlás osztalékból']);
+ return L;
+}
+const V={parse,resolve,describe,normalize,amounts};
+if(typeof module!=='undefined'&&module.exports)module.exports=V;
+root.FCCarVoice=V;
+
+// ---------- Felület: mikrofongomb, szövegmező, értelmezett adatok ----------
+if(typeof document==='undefined')return;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+V.mount=function(rootEl,app){
+ const box=rootEl.querySelector('.fcce-voice');if(!box||box.__mounted)return;box.__mounted=true;
+ const q=s=>box.querySelector(s),openBtn=q('[data-vopen]'),panel=q('[data-vpanel]'),mic=q('[data-mic]'),status=q('[data-vstatus]'),title=q('[data-vtitle]'),
+  text=q('[data-vtext]'),result=q('[data-vresult]'),apply=q('[data-vapply]'),close=q('[data-vclose]');
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+ const IDLE=status.textContent;
+ const NO_SR='Ebben a böngészőben nincs beépített beszédfelismerés (például Firefoxban). Gépeld be a mondatot, a kalkulátor ugyanúgy értelmezi.';
+ let rec=null,dict=null,listening=false,base='',finalText='',interim='',pending=null,timer=null;
+ if(!SR)box.classList.add('fcce-nosr');
+ const setStatus=(t,cls)=>{status.textContent=t;status.className='fcce-vstatus'+(cls?' '+cls:'');};
+ const grow=()=>{text.style.height='auto';text.style.height=Math.min(240,text.scrollHeight+2)+'px';};
+ function update(){
+  grow();const t=text.value.trim();
+  if(!t){result.innerHTML='';apply.disabled=true;pending=null;return;}
+  const ch=V.resolve(V.parse(t),app.state()),L=V.describe(ch);
+  pending=L.length?ch:null;apply.disabled=!pending;
+  result.innerHTML=L.length?`<p class="fcce-vhead">Ezt értettem. A „Beállítom” gombbal kerül a kalkulátorba:</p><dl>${L.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
+   :'<p class="fcce-vnone">Ebből még nem találtam beállítható adatot. Mondd például: „110 millió forintos autó, 300 kilowatt, hat évre nyílt végű lízing, a végén 44 millió forintot ér.”</p>';
+ }
+ function ui(){mic.setAttribute('aria-pressed',String(listening));mic.setAttribute('aria-label',listening?'Beszéd befejezése':'Beszéd indítása: mondd el az autó adatait');
+  box.classList.toggle('fcce-listening',listening);title.textContent=listening?'Hallgatlak…':'Mondd el az autó adatait';}
+ function composeText(){text.value=(base+finalText+interim).replace(/\s+/g,' ').trim();update();}
+ function done(){listening=false;ui();if(!/fcce-vwarn/.test(status.className))setStatus(text.value.trim()?'Kész. Nézd át lent, mit értettem, majd nyomd meg a „Beállítom” gombot. Újabb koppintással folytathatod.':IDLE);}
+ function stop(){if(dict&&listening){try{dict.stop()}catch(e){}}if(rec){try{rec.stop();}catch(e){}}}
+ function open(on,focusText){panel.hidden=!on;openBtn.setAttribute('aria-expanded',String(on));if(on&&focusText)text.focus();if(!on)stop();}
+ // Claude-artifactként futva a „dictation” képesség adja a szöveget.
+ if(window.claude&&typeof window.claude.use==='function'){
+  window.claude.use('dictation').then(d=>{
+   if(!d)return;dict=d;box.classList.remove('fcce-nosr');
+   d.onPartial(e=>{interim=(e&&e.text)||'';composeText();});
+   d.onFinal(e=>{finalText+=((e&&e.text)||'')+' ';interim='';composeText();});
+   d.onState(e=>{if(e&&e.state==='listening'){listening=true;ui();}else if(listening){done();}});
+  }).catch(()=>{});
+ }
+ function startDict(){
+  base=text.value.trim();if(base)base+=' ';finalText='';interim='';
+  setStatus(mobile?'Beszélj most. Ha befejezted, egy kis szünet után magától leáll.':'Beszélj most. Ha befejezted, koppints újra a mikrofonra.','fcce-von');
+  dict.start().catch(err=>{
+   const r=err&&(err.reason||err.message||String(err));
+   setStatus(/not_granted/.test(r)?'A mikrofon használata nincs engedélyezve. Gépeld be a mondatot.':'A beszédfelismerés nem indult el. Gépeld be a mondatot.','fcce-vwarn');listening=false;ui();});
+ }
+ function startRec(){
+  rec=new SR();rec.lang='hu-HU';rec.interimResults=true;rec.continuous=!mobile;rec.maxAlternatives=1;
+  base=text.value.trim();if(base)base+=' ';
+  rec.onresult=e=>{let fin='',int='';for(let k=0;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)fin+=r[0].transcript+' ';else int+=r[0].transcript;}
+   finalText=fin;interim=int;composeText();};
+  rec.onerror=e=>{const m={'not-allowed':'A mikrofon használata nincs engedélyezve. Engedélyezd a böngésző címsorában, vagy gépeld be a mondatot.','service-not-allowed':'A böngésző nem engedi a beszédfelismerést. Gépeld be a mondatot.','no-speech':'Nem hallottam semmit. Koppints újra a mikrofonra, és beszélj.','audio-capture':'Nem található mikrofon. Gépeld be a mondatot.','network':'A beszédfelismeréshez internetkapcsolat kell. Gépeld be a mondatot.'}[e.error];
+   if(m)setStatus(m,'fcce-vwarn');};
+  rec.onend=done;
+  finalText='';interim='';
+  try{rec.start();listening=true;ui();setStatus(mobile?'Beszélj most. Ha befejezted, egy kis szünet után magától leáll.':'Beszélj most. Ha befejezted, koppints újra a mikrofonra.','fcce-von');}
+  catch(e){setStatus('A beszédfelismerés nem indult el. Gépeld be a mondatot.','fcce-vwarn');}
+ }
+ // Egy koppintás: megnyílik a panel, és rögtön indul a hallgatás (ugyanabban a kattintásban, ezért a böngésző engedélyt kérhet).
+ mic.addEventListener('click',()=>{
+  if(dict){if(panel.hidden)open(true,false);if(listening)stop();else startDict();return;}
+  if(!SR){open(true,true);setStatus(NO_SR,'fcce-vwarn');return;}
+  if(panel.hidden)open(true,false);
+  listening?stop():startRec();
+ });
+ openBtn.addEventListener('click',()=>{const on=panel.hidden;open(on,on);if(on&&!SR&&!dict)setStatus(NO_SR,'fcce-vwarn');});
+ close.addEventListener('click',()=>{open(false);mic.focus();});
+ text.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(update,200);});
+ box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){open(false);mic.focus();}});
+ apply.addEventListener('click',()=>{
+  if(!pending)return;stop();const n=V.describe(pending).length;app.apply(pending);
+  setStatus(`Beállítottam ${n} adatot. Az eredmény lent frissült. Ha valamit félreértettem, javítsd a szöveget, és nyomd meg újra.`,'fcce-vok');
+  apply.disabled=true;pending=null;
+  const r=rootEl.querySelector('.fcce-results');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'});
+ });
+};
+})(typeof window!=='undefined'?window:globalThis);

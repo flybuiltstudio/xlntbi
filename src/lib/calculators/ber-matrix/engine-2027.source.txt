@@ -1,0 +1,13 @@
+function calculator(model, overrides={}) {
+ const cache={}, active=new Set(), val=model.values, ast=model.ast;
+ const err=(code)=>{throw Error(code)}, num=x=>{if(x==null||x==='')return 0;const n=Number(x);if(!Number.isFinite(n))err('#VALUE!');return n}, truth=x=>!!num(x), norm=x=>typeof x==='string'?x.toLocaleLowerCase('hu'):x;
+ function cmp(a,b){if(a==null)a=typeof b==='string'?'':0;if(b==null)b=typeof a==='string'?'':0;if(typeof a!==typeof b){const rank=x=>typeof x==='boolean'?2:typeof x==='string'?1:0;return rank(a)-rank(b)}a=norm(a);b=norm(b);return a===b?0:a>b?1:-1}
+ function pos(s){const m=/^([A-Z]+)(\d+)$/.exec(s);if(!m)err('#NAME? '+s);return [Number(m[2]),[...m[1]].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0)]}
+ function key(r,c){let s='';while(c){c--;s=String.fromCharCode(65+c%26)+s;c=Math.floor(c/26)}return s+r}
+ function get(k){if(Object.hasOwn(overrides,k))return overrides[k];if(Object.hasOwn(cache,k))return cache[k];if(!ast[k])return val[k]??null;if(active.has(k))err('#CYCLE! '+k);active.add(k);try{return cache[k]=ev(ast[k])}finally{active.delete(k)}}
+ function range(s){const [a,b]=s.split(':').map(pos);const rows=[];for(let r=a[0];r<=b[0];r++){let row=[];for(let c=a[1];c<=b[1];c++)row.push(key(r,c));rows.push(row)}return rows}
+ function ev(a){const [t,x,y,z]=a;if(t==='v')return x;if(t==='r')return x.includes(':')?range(x):get(x);if(t==='u'){let n=num(ev(y));return x==='%'?n/100:x==='-'?-n:n}if(t==='o'){let l=ev(y),r=ev(z);switch(x){case '=':return cmp(l,r)===0;case '<>':return cmp(l,r)!==0;case '>':return cmp(l,r)>0;case '<':return cmp(l,r)<0;case '>=':return cmp(l,r)>=0;case '<=':return cmp(l,r)<=0;case '&':return String(l??'')+String(r??'');case '+':return num(l)+num(r);case '-':return num(l)-num(r);case '*':return num(l)*num(r);case '/':if(!num(r))err('#DIV/0!');return num(l)/num(r);case '^':return num(l)**num(r)}}
+ const v=i=>ev(y[i]);switch(x){case 'IF':return truth(v(0))?v(1):y[2]?v(2):false;case 'CALL_ADDIN':try{return v(1)}catch(e){if(y[0][1]==='_xlfn.IFNA'&&!e.message.startsWith('#N/A'))throw e;return v(2)}case 'OR':return y.map(ev).some(truth);case 'AND':return y.map(ev).every(truth);case 'VLOOKUP':{let search=v(0),rs=v(1),col=num(v(2))-1;for(let row of rs)if(cmp(get(row[0]),search)===0)return get(row[col])??0;err('#N/A')}case 'SUM':return y.map(ev).flat(Infinity).reduce((s,x)=>s+(typeof x==='number'?x:typeof x==='string'&&/^[A-Z]+\d+$/.test(x)?(typeof get(x)==='number'?get(x):0):0),0);case 'CONCATENATE':return y.map(ev).map(x=>x??'').join('');case 'ABS':return Math.abs(num(v(0)));case 'ROUND':{let n=num(v(0)),p=10**num(v(1));return Math.sign(n)*Math.round(Math.abs(n)*p)/p}default:err('#NAME? '+x)}}
+ return {get};
+}
+if(typeof module!=='undefined')module.exports=calculator;

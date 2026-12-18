@@ -1,0 +1,252 @@
+/* FairConto Cégautóadó-előny kalkulátor – felület. */
+(function(){'use strict';
+const E=window.FCCarEngine,V=window.FCCarVoice;
+const root=document.getElementById('fcce')||document.querySelector('.fcce');
+if(!root||!E)return;
+
+const NF=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:0});
+const NF1=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:1});
+const NF2=new Intl.NumberFormat('hu-HU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sp=s=>String(s).replace(/ /g,' ');
+const ft=x=>sp(NF.format(x))+' Ft';
+const mf=x=>sp(NF2.format(x/1e6))+' mFt';
+const pc=x=>sp(NF1.format(x*100))+'%';
+const sgn=x=>x<0?'fcce-neg':'fcce-pos';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let unit='m';
+const fm=x=>{if(!isFinite(x)||Math.abs(x)<0.5)return '–';return sp(unit==='m'?NF2.format(x/1e6):NF.format(x))};
+
+// ---------- Paraméterek ----------
+const MAIN=[
+ ['price','Autó bruttó vételára (Ft)','n','110000000'],
+ ['kw','Teljesítmény (kW)','i','300'],
+ ['cls','Környezetvédelmi osztályjelzés','s','2',[['0','„0”–„4”'],['1','„6”–„10”'],['2','„5”, „5N”, „5P”, „14–15”'],['ev','Tisztán elektromos (mentes)']]],
+ ['years','Futamidő (év)','i','6'],
+ ['mkt','Piaci érték a futamidő végén (Ft)','n','44000000'],
+ ['mode','Finanszírozási mód','s','open',[['open','Nyílt végű lízing'],['closed','Zárt végű lízing'],['cash','Céges készpénzes vásárlás'],['rental','Tartós bérlet'],['buyer','Nyílt lízing vevőkijelöléssel']]],
+ ['base','Összevetés ezzel','s','div',[['div','Magánvásárlás osztalékból'],['wage','Magánvásárlás munkabérből']]]
+];
+const ADV=[
+ {t:'Üzemeltetés a futamidő alatt (bruttó, összesen)',f:[['fuel','Üzemanyag (Ft)','n','8000000'],['service','Szerviz (Ft)','n','4000000'],['ins','Biztosítás (Ft)','n','8000000']]},
+ {t:'Maradványérték, bérlet',f:[
+  ['res','Nyílt lízing maradványértéke (Ft)','n','','Üresen: azonos a piaci értékkel'],
+  ['rental','Tartós bérlet bruttó díja (Ft)','n','','Üresen: vételár mínusz maradványérték'],
+  ['settle','Elszámolás a piaci érték és a maradványérték különbségéről','s','1',[['1','Igen (valódi nyílt végű lízing)'],['0','Nem']]],
+  ['buyer','Vevőkijelölésnél a juttatás adózása','s','wage',[['wage','Bérjellegű (munkavállaló, vezető)'],['div','Osztalékjellegű (tulajdonos)']]]]},
+ {t:'Áfa',f:[['vat','Áfakulcs (%)','d','27'],['ded','Lízing- és bérletáfa levonása','s','50',[['50','50% (egyszerűsített)'],['custom','Igazolt üzleti arány'],['0','0%']]],['dedc','Igazolt üzleti arány (%)','d','80'],['svcded','Szerviz áfalevonása (%)','d','50']]},
+ {t:'Adók',f:[
+  ['gja','Éves gépjárműadó (Ft)','n','150000'],
+  ['chosen','Ez az autó a beszámításra választott autó','s','1',[['1','Igen'],['0','Nem (a flottában másik autó)']]],
+  ['infl','Éves cégautóadó-emelkedés (%)','d','0'],
+  ['tao','Társasági adó (%)','d','9'],['szja','Szja (%)','d','15'],['tb','Munkavállalói járulék (%)','d','18.5'],
+  ['szocho','Szocho munkabérre és bérjellegű juttatásra (%)','d','13'],
+  ['divsz','Szocho az osztalékon összesen (Ft)','n','0'],['divszr','Szocho-kulcs osztalékjellegű juttatásra (%)','d','0']]},
+ {t:'Finanszírozási kamat a futamidő alatt (összesen)',f:[['intPriv','Magánfinanszírozás (Ft)','n','0'],['intClosed','Zárt végű lízing (Ft)','n','0'],['intOpen','Nyílt végű lízing (Ft)','n','0']]}
+];
+function fieldHTML(f){
+ const id='fcce-'+f[0],hid=f[0]==='dedc'?' id="fcce-wdedc" hidden':'';
+ let h='<div'+hid+'><label for="'+id+'">'+f[1]+'</label>';
+ if(f[2]==='s'){h+='<select id="'+id+'" data-f="'+f[0]+'">'+f[4].map(o=>'<option value="'+o[0]+'"'+(o[0]===f[3]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';}
+ else{
+  const v=f[2]==='n'&&f[3]!==''?sp(NF.format(+f[3])):f[3];
+  h+='<input id="'+id+'" data-f="'+f[0]+'" data-k="'+f[2]+'" type="'+(f[2]==='n'?'text':'number')+'"'+(f[2]==='n'?' inputmode="numeric"':' step="any"')+(f[2]==='n'&&f[3]===''?' placeholder="automatikus"':'')+' value="'+v+'">';
+ }
+ if(f[5])h+='<span class="fcce-hint">'+f[5]+'</span>';
+ return h+'</div>';
+}
+function build(){
+ const logo=root.dataset.logo?'<img src="'+esc(root.dataset.logo)+'" alt="FairConto – Optimálisan, törvényesen">':'';
+ root.innerHTML=
+ '<header class="fcce-header">'+logo+'<h2>Cégautóadó-előny kalkulátor</h2><p>Mennyivel olcsóbb az autóhasználat cégen keresztül, mint magánszemélyként?</p><p class="fcce-status">Jogszabályi állapot: <strong>2026. december 13.</strong> – a 2026. évi LXXX. törvény alapján</p></header>'+
+ '<div class="fcce-voice"><div class="fcce-vbar">'+
+  '<button type="button" class="fcce-mic" data-mic aria-pressed="false" aria-controls="fcce-vpanel" aria-label="Beszéd indítása: mondd el az autó adatait"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3M8 21h8"/></svg></button>'+
+  '<div class="fcce-vbar-text"><p class="fcce-vtitle" data-vtitle>Mondd el az autó adatait</p>'+
+  '<p class="fcce-vstatus" data-vstatus role="status">Koppints a mikrofonra, és sorold: mennyibe kerül az autó, hány kW, hány évre, mennyit ér a végén.</p>'+
+  '<button type="button" class="fcce-vlink" data-vopen aria-expanded="false" aria-controls="fcce-vpanel">vagy gépeld be</button></div></div>'+
+  '<div class="fcce-vpanel" id="fcce-vpanel" data-vpanel hidden>'+
+  '<p class="fcce-vexample">Például: „110 millió forintos autó, 300 kilowatt, hat évre nyílt végű lízing, a végén 44 millió forintot ér.”</p>'+
+  '<label class="fcce-vtext">Elhangzott szöveg. Javíthatod, vagy be is gépelheted.<textarea data-vtext rows="2" placeholder="Ide kerül, amit mondasz…"></textarea></label>'+
+  '<div class="fcce-vresult" data-vresult aria-live="polite"></div>'+
+  '<div class="fcce-vactions"><button type="button" class="fcce-btn fcce-btn-main" data-vapply disabled>Beállítom</button><button type="button" class="fcce-btn" data-vclose>Bezárás</button></div>'+
+  '<p class="fcce-vprivacy">A beszédet a böngésződ alakítja szöveggé (Chrome-ban a Google, Safariban az Apple szolgáltatása). A kalkulátor csak a kapott szöveget értelmezi, a böngésződben. Nem küldi tovább és nem tárolja.</p></div></div>'+
+ '<section class="fcce-form"><div class="fcce-grid">'+MAIN.map(fieldHTML).join('')+'</div>'+
+  '<details class="fcce-more"><summary>További feltevések (üzemeltetés, maradványérték, áfa, adók, kamat)</summary>'+
+  ADV.map(g=>'<div class="fcce-grp">'+g.t+'</div><div class="fcce-grid">'+g.f.map(fieldHTML).join('')+'</div>').join('')+'</details></section>'+
+ '<section class="fcce-results" id="fcce-results" aria-live="polite"></section>'+
+ '<div id="fcce-dd"></div>'+
+ '<p class="fcce-disc">Statikus számítás, nem diszkontál. Nem helyettesíti az egyedi adószakmai vizsgálatot. A bontás szemléltető feltevés, nem szerződéses adat.</p>';
+}
+
+// ---------- Olvasás ----------
+function gv(id){
+ const e=document.getElementById('fcce-'+id);if(!e)return 0;
+ if(e.tagName==='SELECT')return e.value;
+ const v=parseFloat(e.value.replace(/[\s ]/g,'').replace(',','.'));return isFinite(v)?v:0;
+}
+const blank=id=>{const e=document.getElementById('fcce-'+id);return !e||e.value.trim()===''};
+function readP(){
+ return {price:gv('price'),years:Math.max(1,Math.round(gv('years'))),kw:Math.max(1,gv('kw')),cls:gv('cls'),mode:gv('mode'),base:gv('base'),mkt:gv('mkt'),
+  res:blank('res')?null:gv('res'),rental:blank('rental')?null:gv('rental'),settle:gv('settle')==='1',buyer:gv('buyer'),
+  fuel:gv('fuel'),service:gv('service'),ins:gv('ins'),vat:gv('vat')/100,ded:gv('ded'),dedc:gv('dedc')/100,svcDed:gv('svcded')/100,
+  gja:gv('gja'),chosen:gv('chosen')==='1',infl:gv('infl')/100,tao:gv('tao')/100,szja:gv('szja')/100,tb:gv('tb')/100,szocho:gv('szocho')/100,
+  divSz:gv('divsz'),divSzR:gv('divszr')/100,intPriv:gv('intPriv'),intClosed:gv('intClosed'),intOpen:gv('intOpen')};
+}
+
+// ---------- Állapot a lenyitható részekhez ----------
+const S={w:{rate:1,decl:0,share:50},c:{fx:400,czk:24.3,biz:80,atr:'0.02',czr:'0.01',ukr:37,bur:40,fossil:'1'},b:{cars:30000,per:1500000,wk:100000,raise:75000}};
+const OPEN=new Set();
+function row(label,vals,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+label+'</td>'+vals.map(v=>'<td>'+v+'</td>').join('')+'</tr>';}
+function num(id,v,label,step,hint){return '<div><label for="'+id+'">'+label+'</label><input id="'+id+'" type="number" step="'+(step||'any')+'" value="'+v+'" data-s="'+id+'">'+(hint?'<span class="fcce-hint">'+hint+'</span>':'')+'</div>';}
+function sel(id,v,label,opts){return '<div><label for="'+id+'">'+label+'</label><select id="'+id+'" data-s="'+id+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(o[0])===String(v)?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>';}
+function dd(id,title,body){return '<details class="fcce-dd" data-id="'+id+'"'+(OPEN.has(id)?' open':'')+'><summary>'+title+'</summary><div class="fcce-ddb">'+body+'</div></details>';}
+
+// ---------- Megjelenítés ----------
+function render(){
+ const p=readP();
+ $('#fcce-wdedc').hidden=gv('ded')!=='custom';
+ const H=E.headline(p),m=H.m,d=H.d,al=m.alts,P=H.p;
+ const auto=d.vat+d.cat+d.gja+d.priv;
+ let r='<div class="fcce-hero"><div class="fcce-hk">Adóelőny a futamidő alatt</div><div class="fcce-hv '+sgn(H.advantage)+'">'+mf(H.advantage)+'</div>'+
+  '<div class="fcce-hs">'+'Különbség az adózás előtti vállalati forrásban: '+E.MODES[p.mode].name.toLowerCase()+' és '+(p.base==='wage'?'munkabérből':'osztalékból')+' finanszírozott magánvásárlás között. A magánmegoldás '+mf(H.baseline.total)+', a cégautós megoldás '+mf(H.chosen.total)+'.</div></div>';
+ r+='<div class="fcce-cards">'+
+  '<div class="fcce-card"><div class="fcce-k">Havi cégautóadó (1. év)</div><div class="fcce-v">'+ft(E.catYear(P,0)/12)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Cégautóadó a futamidő alatt</div><div class="fcce-v">'+ft(m.T.cat)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Levonható lízingáfa (nyílt végű)</div><div class="fcce-v">'+ft(-al[4].l.vatL)+'</div></div>'+
+  '<div class="fcce-card fcce-hl"><div class="fcce-k">Lízingáfa mínusz cégautóadó</div><div class="fcce-v '+sgn(-al[4].l.vatL-m.T.cat)+'">'+ft(-al[4].l.vatL-m.T.cat)+'</div></div></div>';
+ r+='<h3>Miből áll a különbség?</h3><div class="fcce-panel fcce-scroll"><table><thead><tr><th>Összetevő</th><th>mFt</th><th>%</th></tr></thead><tbody>';
+ const dr=(l,v)=>row(l,[mf(v),d.total!==0?pc(v/d.total):'–']);
+ r+=dr('Osztalékadó-ék (szja, TAO, szocho). Általános következmény, nem autóspecifikus.',d.wedge);
+ r+=dr('Levonható áfa (autó, lízing, szerviz)',d.vat)+dr('Cégautóadó (a cég fizeti)',d.cat)+dr('Gépjárműadó-beszámítás',d.gja);
+ if(H.xi===6)r+=dr('Vevőkijelölés magánoldali hatása',d.priv);
+ r+=dr('Egyéb eltérés (végérték, elszámolás, kamat)',d.other)+row('Összesen',[mf(d.total),'100%'],'fcce-tot')+'</tbody></table></div>';
+ r+='<p class="fcce-lead">'+(d.total>0?
+  'A különbség '+pc(d.wedge/d.total)+'-a ('+mf(d.wedge)+') az osztalékadó-ék. Ez minden vállalati költségnél megjelenik, nem az autó vagy a lízing adóelőnye. Az autóspecifikus tételek (áfa, cégautóadó, gépjárműadó) együtt '+mf(auto)+'.':
+  'A kiválasztott cégautós megoldás ezen a beállításon nem olcsóbb a magánmegoldásnál.')+'</p>';
+ const notes=[];
+ if(p.cls==='ev')notes.push('A tisztán elektromos autó mentes a cégautóadó alól, ezért a cégautóadó nulla.');
+ if(P.res!==P.mkt&&!p.settle)notes.push('A maradványérték és a piaci érték eltér, és nincs elszámolás. A nyílt lízing oszlopai ezért nem hasonlíthatók automatikusan a többihez.');
+ if(!p.chosen)notes.push('Ez az autó nem a beszámításra választott autó, ezért nincs gépjárműadó-beszámítás.');
+ notes.push('A cégautós oszlopok feltételezik, hogy a teljes költség elismert vállalkozási költség, és a magánhasználat adómentes (Szja tv. 1. melléklet 8.37. pont). Ha ez nem teljesül, az osztalékadó-ék visszatér. A használó jogviszonyát és a költségelszámolást egyedileg kell vizsgálni.');
+ r+=notes.map(n=>'<div class="fcce-note">'+n+'</div>').join('');
+ $('#fcce-results').innerHTML=r;
+
+ // --- lenyitható levezetések ---
+ let dd1='<div class="fcce-unit"><label for="fcce-unit">Egység</label><select id="fcce-unit"><option value="m"'+(unit==='m'?' selected':'')+'>Millió Ft</option><option value="f"'+(unit==='f'?' selected':'')+'>Ft</option></select></div>';
+ dd1+='<div class="fcce-panel fcce-scroll"><table><thead><tr><th>Tétel</th>'+al.map(a=>'<th>'+a.name+'</th>').join('')+'</tr></thead><tbody>';
+ [['acq','Bruttó beszerzés / használati díj'],['res','Maradványérték / értékesítés / elszámolás'],['fuel','Üzemanyag'],['svc','Szerviz'],['ins','Biztosítás'],['int','Finanszírozási kamat'],['gja','Gépjárműadó'],['cat','Cégautóadó beszámítás előtt'],['off','Gépjárműadó beszámítása'],['vatL','Levonható áfa: autó, lízing, bérlet'],['vatS','Levonható áfa: szerviz']]
+  .forEach(x=>{dd1+=row(x[1],al.map(a=>fm(a.l[x[0]])))});
+ dd1+=row('Nettó pénzkiadás',al.map(a=>fm(a.net)),'fcce-sub')+row('Bruttó osztalék / bruttó bér',al.map(a=>fm(a.gross)))+row('TAO az osztalékhoz szükséges nyereségen',al.map(a=>fm(a.tao)))+row('Munkáltatói szocho',al.map(a=>fm(a.szo)))+
+  row('Vevőkijelölés: magánoldali finanszírozás és juttatási adó',al.map(a=>fm(a.priv)))+row('Szükséges adózás előtti forrás',al.map(a=>fm(a.total)),'fcce-tot')+
+  row('Különbség az osztalékos magánmegoldáshoz képest',al.map(a=>fm(al[0].total-a.total)))+row('Különbség a munkabéres magánmegoldáshoz képest',al.map(a=>fm(al[1].total-a.total)))+'</tbody></table></div>';
+ const mx=Math.max.apply(null,al.map(a=>a.total));
+ dd1+='<div class="fcce-panel">'+al.map(a=>'<div class="fcce-barrow"><span>'+a.name+'</span><div><div class="fcce-bar" style="width:'+(mx>0?a.total/mx*100:0)+'%"></div></div><span>'+mf(a.total)+'</span></div>').join('')+'</div>';
+ dd1+='<p class="fcce-hint">Azonos használati idő és azonos végső vagyoni helyzet. A magánoldali tételeket osztalék-, illetve bérbruttósítással számolja.</p>';
+
+ const sens=E.sensitivity(p);
+ let dd2='<p class="fcce-hint">A piaci érték változatlan. A sorok a nyílt végű lízing két változatát mutatják: visszaadás elszámolással, és vevőkijelölés.</p><div class="fcce-panel fcce-scroll"><table><thead><tr><th>Maradványérték (a vételár %-a)</th><th>Összeg</th><th>Levonható lízingáfa</th><th>Visszaadás: forrás</th><th>Vevőkijelölés: forrás</th><th>Juttatás (piaci érték − maradvány)</th><th>Juttatási adó</th></tr></thead><tbody>';
+ sens.forEach(s=>{dd2+=row(s.pct+'%',[mf(s.res),mf(s.vatL),mf(s.totE),mf(s.totG),mf(s.benefit),mf(s.benTax)],s.current?'fcce-sel':'')});
+ dd2+='</tbody></table></div><ul class="fcce-n"><li>Visszaadásnál az elszámolás miatt a maradványérték csak az áfalevonás alapját mozgatja. Minden 1 Ft maradványérték-csökkenés több levonható áfát ad. Ez az ösztönző áll a kis maradványérték mögött.</li>'+
+  '<li>Vevőkijelölésnél a piaci érték és a maradványérték különbsége magánszemélyi vagyoni előny. A kalkulátor ezt a választott jogviszony szerint adóztatja.</li>'+
+  '<li>A lízingdíjból levont áfa kockázatos, ha az ügylet termékértékesítésnek minősül (EUB C-164/16). A táblázat ezt a korrekciót nem tartalmazza.</li></ul>';
+
+ const wf={rate:(+S.w.rate||0)/100,decl:+S.w.decl===1,share:(+S.w.share||0)/100},W=E.wageBlock(p,m,wf);
+ let dd3='<div class="fcce-panel"><div class="fcce-grid">'+num('w-rate',S.w.rate,'Juttatási alap havonta a vételár %-ában')+sel('w-decl',S.w.decl,'Az alap csökkenése',[[0,'Nincs'],[1,'Évente 12,5% (szlovák minta)']])+num('w-share',S.w.share,'Magánhasználati arány (%)',null,'Az uniós vizsgálat 32–53% közötti becsült magánarányt említ.')+'</div></div>';
+ dd3+='<h3>Ha Magyarországon német típusú juttatásadózás lenne</h3><div class="fcce-cards">'+
+  '<div class="fcce-card"><div class="fcce-k">Havi juttatási alap (1. év)</div><div class="fcce-v">'+ft(W.first)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Teljes közteher a juttatásra</div><div class="fcce-v">'+pc(W.burden)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Havi teher az 1. évben</div><div class="fcce-v">'+ft(W.first*W.burden)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Havi cégautóadó (1. év)</div><div class="fcce-v">'+ft(E.catYear(P,0)/12)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Teher a futamidő alatt</div><div class="fcce-v">'+ft(W.tax)+'</div></div>'+
+  '<div class="fcce-card fcce-hl"><div class="fcce-k">Cégautóadó a futamidő alatt</div><div class="fcce-v">'+ft(W.cat)+'</div></div></div>';
+ dd3+='<p class="fcce-hint">A teher a bérként adózó juttatás szja-jával, járulékával és szochójával számol, az autó értékének fix százalékán. A német rendszer valójában a használó egyéni jövedelemadó-kulcsán adóztat, ezért ez felső becslés.</p>';
+ dd3+='<h3>Juttatás és munkabér: mennyibe kerül ugyanaz az érték a munkáltatónak?</h3><div class="fcce-cards">'+
+  '<div class="fcce-card"><div class="fcce-k">Éves gazdasági költség (bruttó)</div><div class="fcce-v">'+ft(W.cost)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Magánhasználat értéke évente</div><div class="fcce-v">'+ft(W.V)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Ekvivalens bruttó munkabér havonta</div><div class="fcce-v">'+ft(W.W/12)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Munkáltatói költség: bér</div><div class="fcce-v">'+ft(W.erW)+'/év</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Munkáltatói költség: cégautó-juttatás</div><div class="fcce-v">'+ft(W.erB)+'/év</div></div>'+
+  '<div class="fcce-card fcce-hl"><div class="fcce-k">Éves különbség</div><div class="fcce-v '+sgn(W.erB-W.erW)+'">'+ft(W.erW-W.erB)+'</div></div></div>'+
+  '<ul class="fcce-n"><li>A juttatás költsége a magánhasználatra jutó rész plusz a teljes éves cégautóadó, mert az adó a használat arányától függetlenül fizetendő.</li><li>A bér költsége az a bruttó bér, amelynek nettója egyenlő a magánhasználat értékével, plusz szocho.</li><li>Az áfalevonást és a TAO-hatást a két ágon azonosnak tekinti, ezért nem szerepel.</li></ul>';
+
+ const c={fx:+S.c.fx||400,czk:+S.c.czk||24.3,biz:(+S.c.biz||0)/100,atr:+S.c.atr,czr:+S.c.czr,ukr:(+S.c.ukr||0)/100,bur:(+S.c.bur||0)/100,fossil:S.c.fossil==='1'},C=E.countries(p,m,c);
+ let dd4='<div class="fcce-panel"><div class="fcce-grid">'+num('c-fx',S.c.fx,'EUR/HUF')+num('c-czk',S.c.czk,'CZK/EUR')+num('c-biz',S.c.biz,'Igazolt üzleti arány (%)')+
+  sel('c-atr',S.c.atr,'Osztrák juttatási kulcs',[['0.02','2%, plafon 960 EUR'],['0.015','1,5%, plafon 720 EUR']])+sel('c-czr',S.c.czr,'Cseh juttatási kulcs',[['0.01','1%'],['0.005','0,5%'],['0.0025','0,25%']])+
+  num('c-ukr',S.c.ukr,'Brit juttatási % (a listaár %-a évente)')+num('c-bur',S.c.bur,'Feltételezett teher a juttatási alapra (%)',null,'Szemléltető egységes kulcs, nem országspecifikus adókulcs.')+sel('c-fossil',S.c.fossil,'Új fosszilis autó (Belgium)',[['1','Igen'],['0','Nem']])+'</div></div>';
+ dd4+='<h3>1. Magánhasználat: juttatási adóalap a futamidő alatt</h3><div class="fcce-panel fcce-scroll"><table><thead><tr><th>Ország</th><th>Alap összesen</th><th>Teher a feltételezett kulcson</th><th>Megjegyzés</th></tr></thead><tbody>';
+ C.forEach(x=>{dd4+=row(x.n,[x.ben==null?'nem számolt':mf(x.ben),x.burden==null?'–':(x.hu?mf(x.burden)+' (cégautóadó)':mf(x.burden)),'<span class="fcce-left">'+x.nt+'</span>'],x.hu?'fcce-sel':'')});
+ dd4+='</tbody></table></div><p class="fcce-hint">A teher oszlop nem hasonlítható közvetlenül a magyar cégautóadóhoz: más országban a cég a teljes költséget elszámolhatja, magyar oldalon a magánhasználat adómentes. Egyetlen oszlop nem adóterhelési rangsor.</p>';
+ dd4+='<h3>2. Áfalevonás a mintaautón</h3><div class="fcce-panel fcce-scroll"><table><thead><tr><th>Ország</th><th>Áfakulcs</th><th>Vásárlás</th><th>Lízing, tőkerész</th><th>Üzemanyag</th></tr></thead><tbody>';
+ C.forEach(x=>{dd4+=row(x.n,[pc(x.r),mf(x.vatBuy),mf(x.vatLease),mf(x.vatFuel)],x.hu?'fcce-sel':'')});
+ dd4+='</tbody></table></div><p class="fcce-hint">A forintos mintaautót minden országban azonos áron, az adott ország áfakulcsával számolja.</p>';
+ dd4+='<h3>3. Nyereségadó: elismert költség és adómegtakarítás</h3><div class="fcce-panel fcce-scroll"><table><thead><tr><th>Ország</th><th>Elismerési arány az értékfüggő költségekre</th><th>Elismert költség</th><th>Nyereségadó-kulcs</th><th>Adómegtakarítás</th></tr></thead><tbody>';
+ C.forEach(x=>{dd4+=row(x.n,[pc(x.cap),mf(x.rec),pc(x.taoR),mf(x.shield)],x.hu?'fcce-sel':'')});
+ dd4+='</tbody></table></div><p class="fcce-hint">Értékfüggő költség: értékcsökkenés, biztosítás és magánfinanszírozási kamat. Az üzemanyag és a szerviz teljes egészében elismert. A nyereségadó-kulcsok tájékoztató értékek, közzététel előtt ellenőrizendők. A francia CO₂-függő plafont és az osztrák nyolcéves leírást a számítás nem részletezi.</p>';
+
+ const bd=E.budget(p,S.b);
+ let dd5='<div class="fcce-panel"><div class="fcce-grid">'+num('b-cars',S.b.cars,'Autók száma')+num('b-per',S.b.per,'Éves adókülönbség autónként (Ft)')+num('b-wk',S.b.wk,'Érintett munkavállalók száma')+num('b-raise',S.b.raise,'Tervezett havi bruttó béremelés fejenként (Ft)')+'</div></div>';
+ dd5+='<div class="fcce-cards"><div class="fcce-card"><div class="fcce-k">Becsült éves bevétel</div><div class="fcce-v">'+sp(NF2.format(bd.est/1e9))+' Mrd Ft</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Havi munkáltatói forrás fejenként</div><div class="fcce-v">'+ft(bd.perHead)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">Ebből havi bruttó béremelés (szocho után)</div><div class="fcce-v">'+ft(bd.gross)+'</div></div>'+
+  '<div class="fcce-card"><div class="fcce-k">A tervezett emelés éves forrásigénye</div><div class="fcce-v">'+sp(NF2.format(bd.need/1e9))+' Mrd Ft</div></div>'+
+  '<div class="fcce-card fcce-hl"><div class="fcce-k">A becslés ennyit fedez a forrásigényből</div><div class="fcce-v">'+pc(bd.cover)+'</div></div></div>';
+ dd5+='<p class="fcce-hint">A bevétel nem automatikusan célhoz kötött. A számítás technikai illusztráció, nem bérstatisztika.</p>';
+ dd5+='<h3>Érzékenység: éves adókülönbség (Mrd Ft)</h3><div class="fcce-panel fcce-scroll"><table><thead><tr><th>Autók száma</th><th>0,5 mFt/autó</th><th>1 mFt/autó</th><th>1,5 mFt/autó</th><th>2 mFt/autó</th></tr></thead><tbody>';
+ [710,4479,10000,20000,30000,40000].forEach(n=>{dd5+=row(sp(NF.format(n)),[.5,1,1.5,2].map(v=>sp(NF2.format(n*v*1e6/1e9))),n===+S.b.cars?'fcce-sel':'')});
+ dd5+='</tbody></table></div><p class="fcce-hint">Statikus szorzás. A szereplők viselkedési változását, a flottacsökkenést és más adónemek hatását nem modellezi.</p>';
+ dd5+='<h3>2027-es intézkedések költségvetési hatása (ÁSZ)</h3><div class="fcce-panel fcce-scroll"><table><thead><tr><th>Intézkedés</th><th>Mrd Ft</th></tr></thead><tbody>'+
+  row('120 kW feletti teljesítménysávok',['19,7'])+row('Korábbi plug-in és hatótávnövelt hibridek mentességének megszűnése',['6,6'])+row('Gépjárműadó-beszámítás korlátozása',['6,4'])+row('Valorizáció',['0,6'])+row('Számszerűsített intézkedések összesen',['33,3'],'fcce-tot')+'</tbody></table></div>'+
+  '<p class="fcce-hint">A 2027. évi cégautóadó-előirányzat 135,6 Mrd Ft, a 2026. évi módosított előirányzat 98,5 Mrd Ft. A 120 kW feletti emelés 76 ezer autóra vonatkozik: ez átlagosan kb. '+sp(NF.format(19.7e9/76000))+' Ft autónként. Az előirányzat terv, nem tényadat.</p>';
+
+ const dd6='<ul class="fcce-n"><li>Cégautóadó 2027: 2026. évi LXXX. törvény 3. melléklete. A gépjárműadó beszámítása 2027-től csak egy választott autóra jár.</li>'+
+  '<li>Áfa: Áfa tv. 124. § (4) és 125/A. §. Az 50%-os szabály uniós engedélye 2027. december 31-ig érvényes (2024/3205/EU).</li>'+
+  '<li>Költségvetési számok: ÁSZ vélemény a 2027. évi költségvetésről. A nemzetközi szabályokat közzététel előtt egyenként ellenőrizni kell.</li>'+
+  '<li>Nem szerepel: időérték, KIVA, KKV-kamatkedvezmény, beruházási adóalap-kedvezmény, éves adóalap-korlátok, magánautó üzleti költségtérítése, a szocho osztalékra vonatkozó felső határa.</li></ul>';
+
+ const ae=document.activeElement,fid=ae&&ae.id,fpos=(ae&&ae.selectionStart!=null&&ae.type!=='number')?ae.selectionStart:null;
+ $('#fcce-dd').innerHTML=dd('l','Levezetés: hat alternatíva részletesen',dd1)+dd('m','Maradványérték hatása',dd2)+dd('b','Juttatás és bérhatás',dd3)+dd('o','Más országok',dd4)+dd('k','Költségvetési becslés (G7-cikk)',dd5)+dd('f','Források és korlátok',dd6);
+ bindDD();
+ if(fid&&ae&&ae.closest&&ae.closest('#fcce-dd')){const el=document.getElementById(fid);if(el){el.focus();try{if(fpos!=null)el.setSelectionRange(fpos,fpos)}catch(e){}}}
+}
+function $(s){return root.querySelector(s)}
+function bindDD(){
+ root.querySelectorAll('#fcce-dd details').forEach(d=>d.addEventListener('toggle',()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
+ const u=$('#fcce-unit');if(u)u.onchange=function(){unit=this.value;render()};
+ root.querySelectorAll('#fcce-dd [data-s]').forEach(el=>{
+  const h=()=>{const id=el.dataset.s,v=el.value;
+   if(id.startsWith('w-'))S.w[id.slice(2)]=v;else if(id.startsWith('c-'))S.c[id.slice(2)]=v;else if(id.startsWith('b-'))S.b[{cars:'cars',per:'per',wk:'wk',raise:'raise'}[id.slice(2)]]=parseFloat(v)||0;
+   render();};
+  el.addEventListener('input',h);el.addEventListener('change',h);
+ });
+}
+
+// ---------- Hang: beállítások alkalmazása ----------
+function setField(id,v){
+ const e=document.getElementById('fcce-'+id);if(!e)return;
+ if(e.tagName==='SELECT'){if([].some.call(e.options,o=>o.value===String(v)))e.value=String(v);}
+ else e.value=e.dataset.k==='n'?sp(NF.format(v)):String(v);
+}
+function applyVoice(ch){
+ ['price','kw','cls','years','mkt','res','fuel','service','ins','mode','base'].forEach(k=>{if(ch[k]!=null)setField(k,ch[k])});
+ if(ch.res!=null||ch.fuel!=null||ch.service!=null||ch.ins!=null){const mr=root.querySelector('.fcce-more');if(mr)mr.open=true;}
+ render();
+}
+
+// ---------- Sötét mód ----------
+function theme(){
+ let el=root,bg=null;
+ while(el&&el.nodeType===1){const c=getComputedStyle(el).backgroundColor,m=c.match(/rgba?\(([^)]+)\)/);
+  if(m){const a=m[1].split(',').map(Number);if(a.length<4||a[3]>0.5){bg=a;break;}}el=el.parentElement;}
+ if(!bg){root.classList.toggle('fcce-dark',!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches));return;}
+ root.classList.toggle('fcce-dark',(0.2126*bg[0]+0.7152*bg[1]+0.0722*bg[2])/255<0.45);
+}
+
+build();
+root.querySelectorAll('.fcce-form [data-f]').forEach(e=>{
+ e.addEventListener('input',render);e.addEventListener('change',render);
+ if(e.dataset.k==='n')e.addEventListener('blur',()=>{if(e.value.trim()==='')return;e.value=sp(NF.format(gv(e.dataset.f)))});
+});
+if(V&&V.mount)V.mount(root,{apply:applyVoice,state:()=>({price:gv('price')})});
+theme();
+if(window.matchMedia)try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme)}catch(e){}
+render();
+})();

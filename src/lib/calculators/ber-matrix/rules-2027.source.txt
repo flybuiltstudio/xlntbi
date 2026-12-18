@@ -1,0 +1,95 @@
+/* FairConto – November 2026 draft rules. No network or user-data storage. */
+// pensionerMotherSzocho: Szocho tv. 5. § (1a) – az anyák kedvezményét érvényesítő saját jogú nyugdíjas jövedelmének
+// az éves átlagkereset négyszeresét meghaladó része után szocho (NAV: 2026-ban 34 356 720 Ft/év).
+// 2027-től hatályát veszti: 2026. évi LXXVII. törvény 18. § b); a 2026. évi kötelezettségre a 36/K. § szerint még alkalmazandó.
+const FC_PARAMS={2026:{min:322800,guaranteed:373200,average:693700,health:12300,day:410,pensionerMotherSzocho:34356720},2027:{min:347000,guaranteed:396000,average:745500,health:12400,day:410,pensionerMotherSzocho:null}};
+const fcNum=x=>Math.max(0,Number(x)||0), fcRound=x=>Math.round(x), fcCredit=(w,m)=>fcRound(Math.max(0,Math.min(w,m,2*m-w)*.06));
+// Szja tv. 33. § (4)–(5) (2026. évi LXXVII. törvény, MK 2026/183.):
+// a) ha az EKHO-val együtt vizsgált éves bér nem haladja meg a keretet: az általános szabályok szerint adózó bér 6%-a, legfeljebb a keret 6%-a;
+// b) ha meghaladja: a keret 6%-a csökkentve a kereten felüli (EKHO-val együtt számított) bér 6%-ával.
+// A jóváírás a számított adót csökkenti (33. § (1)), az EKHO nem része annak: felső korlát az általános bér számított adója.
+function fcAnnualCredit(normal, total, months, min){const cap=Math.min(12,Math.max(0,Math.floor(fcNum(months))))*min,n=fcNum(normal),t=Math.max(n,fcNum(total));const amount=t<=cap?Math.min(n,cap)*.06:(2*cap-t)*.06;return fcRound(Math.min(n*.15,Math.max(0,amount)))}
+// Munkaidő és bér: a kötelező legkisebb munkabér a heti 40 órás teljes munkaidőre vonatkozik, részmunkaidőben arányos.
+// Középfokú végzettséget igénylő munkakörben (2. jogviszony) a garantált bérminimum; EKHO-s munkaviszonyban (24.)
+// az általános szabályok szerint adózó bérnek kell elérnie a minimálbér arányos részét (Ekho tv. 3. § (7)), garantált bérminimum ott nincs.
+function fcHoursCheck(id,wage,hours,year){
+ if(![1,2,3,24].includes(id))return null;
+ const p=FC_PARAMS[year],W=fcNum(wage),h=fcNum(hours);
+ if(!W||!h)return null;
+ const floor=id===2?p.guaranteed:p.min,exact=floor*h/40;
+ return {ok:W+0.5>=exact,floor,required:fcRound(exact),maxHours:Math.floor(W/floor*40*100+1e-9)/100,hours:h,wage:W,kind:id===2?'guaranteed':'min',ekho:id===24};
+}
+function fcRounded(model,ov){
+ const raw=calculator(model,ov), rounded={...ov};
+ for(const i of [6,7,8,9,10,11,15,16,17,18,19,20,21,22,23,24])rounded['N'+i]=fcRound(Number(raw.get('N'+i))||0);
+ const intermediate=calculator(model,rounded);
+ for(const i of [27,30])rounded['N'+i]=fcRound(Number(intermediate.get('N'+i))||0);
+ // The legacy Excel formula clamps the wage remainder at zero.
+ // For insured farmers the shortfall is a real liability, not zero income.
+ if([model.values.Q25,model.values.Q26].includes(ov.B5)){
+  const remainder=fcNum(ov.B6)-rounded.N6-rounded.N7-rounded.N11;
+  if(remainder<=0)rounded.N27=fcRound(rounded.N27+remainder-rounded.N8);
+ }
+ return calculator(model,rounded);
+}
+function fcCalc(model,input,year=2027){
+ const p=FC_PARAMS[year], ov={...input,S67:p.min,S60:p.guaranteed,S72:p.min,S73:p.average,S68:p.health,G2:'Magyar',S43:input.B7>=3?440000:input.B7==2?266660:133340,S44:input.B7>=3?440000:266660};
+ const original=calculator(model,ov), id=Number(original.get('R'+(Object.keys(model.values).find(k=>/^Q\d+$/.test(k)&&Number(k.slice(1))>=4&&Number(k.slice(1))<=34&&model.values[k]===ov.B5)||'Q4').slice(1)));
+ if([22,23].includes(id)){
+  // Tbj. 41. § (1)–(4); Szocho tv. 7. § (1)–(2).
+  const statutory=id===22?p.min*.92:fcNum(input.B6)*.15;
+  const elected=fcNum(input.farmerBase)>statutory?fcNum(input.farmerBase):0;
+  ov[id===22?'AF25':'AF26']=elected||statutory;
+  const mode=input.farmerSzocho|| (id===22?'taxable':'flatExempt');
+  const floor=elected||p.min;
+  const income=id===22?Math.max(0,Number(original.get('AC25'))||0):fcNum(input.farmerCurrentIncome);
+  const szocho=mode==='exempt'||mode==='flatExempt'?elected:mode==='flatTaxable'?floor:Math.max(income,floor);
+  ov[id===22?'AK25':'AK26']=szocho;
+ }
+ // K+F szocho-kedvezmény [Szocho tv. 16. § (2)]: 2026-ban az adómérték 50%-a, 2027-től 100%-a (2026. évi LXXIX. törvény 24. §).
+ // Az Excel a kedvezményt plafon × arány alapcsökkentésként kezeli, ami a plafon nélküli K+F sornál mindig teljes mentességet adott.
+ if(input.B19===model.values.V69){const full=Number(calculator(model,{...ov,B19:''}).get('L15'))||0;ov.AE69=full*(year===2026?0.5:1);}
+ // Nyugdíjas munkaviszony (3.): az Excel a 25 év alattiak átlagkeresetének négyszeresét vette; a szocho-határ a NAV szerinti éves összeg havi része.
+ if(id===3){const limit=p.pensionerMotherSzocho;ov.AK6=limit&&input.B10==='Igen'?Math.max(0,fcNum(input.B6)-fcNum(input.B17)-limit/12):0;}
+ if([1,2,5,8,24].includes(id))ov.K20=Number(original.get('H20')?model.values['S'+(id+3)]:0)||0;
+ if(year===2026){const c=fcRounded(model,ov);return {c,lines:[],id,raw:original,credit:0,family:0,tbCredit:0};}
+ const neutral={...ov,B7:0,B8:0,B9:0,B10:'Nem',B11:'Nem',B12:'Nem',B13:'Nem'};
+ const base=calculator(model,neutral), get=k=>Number(base.get(k))||0;
+ const taxBase=Math.max(0,get('AD42')), grossTax=fcRound(taxBase*.15);
+ // Szja 3(21): wage differs from the broader definition of work income.
+ const wageIds=[1,2,3,4,5,8,24], workIds=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26];
+ const isWage=input.wageMode==='yes'||(input.wageMode!=='no'&&wageIds.includes(id));
+ const work=input.workMode==='yes'||(input.workMode!=='no'&&workIds.includes(id));
+ const workTax=work?grossTax:0, wage= isWage?Math.max(0,fcNum(input.B6)-fcNum(input.B17)):0;
+ let remaining=grossTax, remainingWork=workTax, lines=[];
+ function take(label,amount,workOnly=true){const n=Math.min(remaining,workOnly?remainingWork:remaining,fcRound(Math.max(0,amount)));remaining-=n;remainingWork=Math.max(0,remainingWork-n);lines.push({label,amount:n});return n}
+ // Éves kötelezettség havi egyenértéke – Szja tv. 33. § (4)–(5): az EKHO-s bér a jövedelemhatárnál és a b) pont szerinti
+ // összegnél számít, az a) pont szerinti összeg (bér 6%-a) csak az általános szabályok szerint adózó bérből képződik.
+ // Havi adóelőleg – 49. § (2): nem utal a 33. § (5)-re, ezért ott (input.fcAdvance) az EKHO-s bér nem számít.
+ // A jóváírás az EKHO-t nem csökkenti: a take() legfeljebb az általános bér számított adójáig érvényesíti.
+ const ekhoWage=id===24&&!input.fcAdvance?fcNum(input.B18):0, testWage=wage+fcNum(input.otherWage)+ekhoWage;
+ const creditAmount=testWage<=p.min?Math.min(wage,p.min)*.06:Math.max(0,(2*p.min-testWage)*.06);
+ const credit=take('Adójóváírás',input.credit==='Nem'||!isWage?0:Math.min(wage*.06,fcRound(creditAmount)));
+ if(['3','4','2','30'].includes(input.mother))take({'3':'Háromgyermekes anya','4':'Négy vagy több gyermekes anya','2':'40 év alatti kétgyermekes anya','30':'30 év alatti anya'}[input.mother],Math.min(taxBase,1000000)*.15);
+ if(input.young==='Igen')take('25 év alattiak kedvezménye',Math.min(taxBase,p.average)*.15);
+ if(input.B11==='Igen')take('Személyi kedvezmény',Math.round(p.min*.05/100)*100);
+ if(input.B12==='Igen')take('Első házasok kedvezménye',Math.min(5000,input.marriageShare===''||input.marriageShare==null?5000:fcNum(input.marriageShare)));
+ if([22,23].includes(id))take('Őstermelői tevékenységi kedvezmény',Math.min(100000,fcNum(input.activityCredit)));
+ const dependents=Math.floor(fcNum(input.B7)), children=Math.min(dependents,Math.floor(fcNum(input.B8))), sick=Math.min(children,Math.floor(fcNum(input.sick))), alternating=Math.min(children,Math.floor(fcNum(input.alternating))), alternatingSick=Math.min(sick,alternating,Math.floor(fcNum(input.alternatingSick)));
+ let entitlement=(dependents===1?20000:dependents===2?40000:dependents>=3?66000:0)*(children-alternating/2)+20000*(sick-alternatingSick/2);
+ const family=input.familyAmount===''||input.familyAmount==null?entitlement:Math.min(entitlement,fcNum(input.familyAmount));
+ const usedFamily=take('Családi adókedvezmény',family);
+ const tbBefore=Math.max(0,fcRound(get('N6'))+fcRound(get('N7'))), tbCredit=Math.min(tbBefore,Math.max(0,family-usedFamily));
+ // Preserve the underlying employment / contribution model; replace only the tax stages.
+ const c=fcRounded(model,{...neutral,AD55:remaining,AK45:tbCredit,N11:remaining,L11:taxBase});
+ const result={c,raw:base,lines,id,grossTax,credit,family,usedFamily,tbCredit,taxBase,unusedFamily:Math.max(0,family-usedFamily-tbCredit),entitlement};
+ if(id===24&&fcNum(input.B18)>0&&!input.fcAdvance){const a=fcCalc(model,{...input,fcAdvance:true},year);result.advance={credit:a.credit,net:Number(a.c.get('N27'))||0,szja:Number(a.c.get('N11'))||0,tbCredit:a.tbCredit};}
+ return result;
+}
+// Az évek közötti összehasonlításhoz a kedvezménymezők átfordítása (2027: mother/young; 2026: B10/B13 Excel-mezők).
+// 2027-ben mindhárom anyatípus azonos, egymilliós korlátú, ezért a 2026-os B10 → '3' fordítás számszakilag pontos.
+function fcCompareInput(input,targetYear){
+ if(targetYear===2026){const mother=['2','3','4'].includes(input.mother);return {...input,B10:mother?'Igen':input.B10,B13:input.mother==='30'||input.young==='Igen'?'Igen':input.B13};}
+ return {...input,mother:input.mother&&input.mother!=='none'?input.mother:input.B10==='Igen'?'3':'none'};
+}
+if(typeof module!=='undefined'){module.exports={fcCalc,fcCredit,fcAnnualCredit,fcHoursCheck,fcCompareInput,FC_PARAMS};}

@@ -1,0 +1,114 @@
+/* FairConto Cégautóadó-előny kalkulátor – számítómotor.
+ * Statikus modell: nem diszkontál. Nem helyettesíti az egyedi adószakmai vizsgálatot.
+ * Forrás: 2026. évi LXXX. törvény 3. melléklete (cégautóadó 2027), Áfa tv. 124. § (4), 125/A. §.
+ */
+(function(root){'use strict';
+const RATES=[
+ {max:50,m:[39000,20000,17500]},{max:90,m:[51500,25500,20000]},{max:120,m:[77000,51500,25500]},
+ {max:140,m:[116000,87500,58500]},{max:180,m:[131500,99000,66500]},{max:250,m:[172000,129000,86500]},
+ {max:Infinity,m:[204500,154000,103000]}
+];
+const MODES={
+ open:{i:4,name:'Nyílt végű lízing'},closed:{i:3,name:'Zárt végű lízing'},cash:{i:2,name:'Céges készpénzes vásárlás'},
+ rental:{i:5,name:'Tartós bérlet'},buyer:{i:6,name:'Nyílt végű lízing vevőkijelöléssel'}
+};
+const DEFAULTS={price:110000000,years:6,kw:300,cls:'2',infl:0,fuel:8000000,service:4000000,ins:8000000,
+ mkt:44000000,res:null,rental:null,settle:true,buyer:'wage',mode:'open',base:'div',
+ vat:.27,ded:'50',dedc:.8,svcDed:.5,gja:150000,chosen:true,tao:.09,szja:.15,tb:.185,szocho:.13,divSz:0,divSzR:0,
+ intPriv:0,intClosed:0,intOpen:0};
+
+function bandIndex(kw){for(let i=0;i<RATES.length;i++){if(kw<=RATES[i].max)return i}return RATES.length-1}
+function catYear(p,y){if(p.cls==='ev')return 0;return RATES[bandIndex(p.kw)].m[+p.cls]*12*Math.pow(1+p.infl,y)}
+function taxLines(p){
+ let cat=0,off=0;
+ for(let y=0;y<p.years;y++){const c=catYear(p,y);cat+=c;if(p.chosen&&c>0)off-=Math.min(p.gja,c)}
+ return {cat,off};
+}
+function sumLines(l){return l.acq+l.res+l.fuel+l.svc+l.ins+l.int+l.gja+l.cat+l.off+l.vatL+l.vatS}
+function fill(p){ // a nyers értékekből a számításhoz szükséges teljes paraméterlista
+ const q=Object.assign({},DEFAULTS,p);
+ q.res=(q.res==null||isNaN(q.res))?q.mkt:q.res;
+ q.rental=(q.rental==null||isNaN(q.rental))?q.price-q.res:q.rental;
+ q.leaseDed=q.ded==='custom'?q.dedc:(+q.ded)/100;
+ return q;
+}
+function model(p0){
+ const p=fill(p0),T=taxLines(p),k=p.vat/(1+p.vat),gjaT=p.gja*p.years;
+ const base=()=>({acq:0,res:0,fuel:p.fuel,svc:p.service,ins:p.ins,int:0,gja:gjaT,cat:0,off:0,vatL:0,vatS:0});
+ const corp=x=>{x.cat=T.cat;x.off=T.off;x.vatS=-p.service*k*p.svcDed;return x};
+ const A=base();A.acq=p.price;A.res=-p.mkt;A.int=p.intPriv;
+ const B=base();B.acq=p.price;B.res=-p.mkt;B.int=p.intPriv;
+ const C=corp(base());C.acq=p.price;C.res=-p.mkt;
+ const D=corp(base());D.acq=p.price;D.res=-p.mkt;D.int=p.intClosed;
+ const E=corp(base());E.acq=p.price-p.res;E.res=p.settle?(p.res-p.mkt):0;E.int=p.intOpen;E.vatL=-E.acq*k*p.leaseDed;
+ const F=corp(base());F.acq=p.rental;F.vatL=-F.acq*k*p.leaseDed;
+ const G=corp(base());G.acq=p.price-p.res;G.int=p.intOpen;G.vatL=-G.acq*k*p.leaseDed;
+ const names=['Magán / osztalék','Magán / munkabér','Céges készpénz','Zárt végű lízing','Nyílt lízing, visszaadás','Tartós bérlet','Nyílt lízing, vevőkijelölés'];
+ const L=[A,B,C,D,E,F,G],out=[];
+ for(let i=0;i<L.length;i++){const n=sumLines(L[i]);out.push({name:names[i],l:L[i],net:n,gross:0,tao:0,szo:0,priv:0,total:n})}
+ const g=(out[0].net+p.divSz)/(1-p.szja);
+ out[0].gross=g;out[0].tao=g/(1-p.tao)-g;out[0].total=g+out[0].tao;
+ const w=out[1].net/(1-p.szja-p.tb);
+ out[1].gross=w;out[1].szo=w*p.szocho;out[1].total=w+out[1].szo;
+ const gf=1/((1-p.szja)*(1-p.tao)),ben=Math.max(0,p.mkt-p.res);
+ let taxPre=0,szoPart=0;
+ if(p.buyer==='wage'){taxPre=gf*ben*(p.szja+p.tb);szoPart=ben*p.szocho}
+ else{taxPre=gf*ben*p.szja;szoPart=ben*p.divSzR}
+ out[6].priv=gf*(p.res-p.mkt)+taxPre+szoPart;
+ out[6].total=out[6].net+out[6].priv;
+ out[6].benefit=ben;out[6].benTax=taxPre+szoPart;
+ return {alts:out,T,gf,p};
+}
+function decomp(m,xi,bi){
+ const A=m.alts[bi||0],X=m.alts[xi],a=A.l,x=X.l;
+ return {total:A.total-X.total,wedge:A.total-A.net,vat:-(x.vatL+x.vatS),cat:-x.cat,gja:(a.gja-x.gja)-x.off,
+  other:(a.acq-x.acq)+(a.res-x.res)+(a.fuel-x.fuel)+(a.svc-x.svc)+(a.ins-x.ins)+(a.int-x.int),priv:-X.priv};
+}
+function headline(p0){
+ const p=fill(p0),m=model(p0),xi=MODES[p.mode||'open'].i,bi=p.base==='wage'?1:0;
+ const d=decomp(m,xi,bi);
+ return {m,p,xi,bi,d,chosen:m.alts[xi],baseline:m.alts[bi],advantage:d.total};
+}
+function sensitivity(p0,pcts){
+ const p=fill(p0);
+ return (pcts||[0,10,20,30,40,50,60]).map(pct=>{
+  const q=Object.assign({},p,{res:p.price*pct/100,rental:null,settle:true}),mm=model(q),E=mm.alts[4],G=mm.alts[6];
+  return {pct,res:q.res,vatL:-E.l.vatL,totE:E.total,totG:G.total,benefit:G.benefit,benTax:G.benTax,current:Math.abs(q.res-p.res)<1};
+ });
+}
+function wageBlock(p0,m,f){
+ const p=fill(p0),burden=p.szja+p.tb+p.szocho;
+ let base=0;for(let y=0;y<p.years;y++)base+=12*f.rate*p.price*(f.decl?Math.max(0,1-.125*y):1);
+ const first=f.rate*p.price,cat=m.T.cat+m.T.off;
+ const cost=((p.price-p.mkt)+p.fuel+p.service+p.ins+p.intOpen)/p.years;
+ const V=f.share*cost,W=V/(1-p.szja-p.tb),erW=W*(1+p.szocho),catA=cat/p.years,erB=V+catA;
+ return {burden,base,first,tax:base*burden,cat,cost,V,W,erW,erB,catA};
+}
+function countries(p0,m,c){
+ const p=fill(p0),D=p.price-p.mkt,vd=D+p.ins+p.intPriv,fs=p.fuel+p.service,kk=r=>r/(1+r);
+ const sk=()=>{let t=0;for(let y=0;y<p.years;y++)t+=12*.01*p.price*Math.max(0,1-.125*y);return t};
+ const CT=[
+  {n:'Magyarország',r:.27,tao:p.tao,ben:()=>0,v:()=>[0,p.leaseDed,0],cap:()=>1,nt:'Szja-mentes magánhasználat, cégautóadó.'},
+  {n:'Németország',r:.19,tao:.30,ben:()=>.01*p.price*12*p.years,v:()=>[c.biz,c.biz,c.biz],cap:()=>1,nt:'Havi 1% listaár. A nyereségadó-kulcs a helyi iparűzési adót is tartalmazó közelítés.'},
+  {n:'Ausztria',r:.20,tao:.23,ben:()=>12*p.years*Math.min(c.atr*p.price,(c.atr===.02?960:720)*c.fx),v:()=>[0,0,0],cap:()=>Math.min(1,40000*c.fx/p.price),nt:'Havi 1,5% vagy 2%, plafon 720 / 960 EUR. 40 000 EUR költségelszámolási értékhatár.'},
+  {n:'Szlovákia',r:.23,tao:.21,ben:sk,v:()=>[.5,.5,.5],cap:()=>1,nt:'Havi 1%, évente 12,5%-kal csökkenő alap. 50% áfa a beszerzésre, lízingre és üzemanyagra.'},
+  {n:'Csehország',r:.21,tao:.21,ben:()=>c.czr*p.price*12*p.years,v:()=>[c.biz,c.biz,c.biz],cap:()=>Math.min(1,2000000*(c.fx/c.czk)/p.price),nt:'2027-től nincs 420 000 CZK áfaplafon. 2 millió CZK értékcsökkenési korlát.'},
+  {n:'Hollandia',r:.21,tao:.258,ben:()=>.22*p.price*p.years,v:()=>[c.biz,c.biz,c.biz],cap:()=>1,nt:'Évi 22% listaár. A magánhasználati áfakorrekciót nem számolja.'},
+  {n:'Belgium',r:.21,tao:.25,ben:null,v:()=>{const b=Math.min(c.biz,.5);return [b,b,b]},cap:()=>c.fossil?0:1,nt:'A juttatási alap CO₂- és kor függő, nem számolt. Új fosszilis autónál 2026-tól főszabály szerint nincs TAO-levonás.'},
+  {n:'Franciaország',r:.20,tao:.25,ben:null,v:()=>[0,0,0],cap:()=>1,nt:'A juttatási alap és a CO₂-függő értékcsökkenési plafon nem számolt.'},
+  {n:'Egyesült Királyság',r:.20,tao:.25,ben:()=>c.ukr*p.price*p.years,v:()=>[0,.5,0],cap:()=>1,nt:'Éves juttatás a listaár kibocsátásfüggő %-a, legfeljebb 37%. Vegyes használatú lízingnél 50% áfa.'}
+ ];
+ return CT.map(x=>{
+  const b=x.ben?x.ben():null,d=x.v(),s=x.cap(),rec=s*vd+fs;
+  return {n:x.n,nt:x.nt,hu:x.n==='Magyarország',ben:b,burden:b==null?null:(x.n==='Magyarország'?m.T.cat+m.T.off:b*c.bur),
+   r:x.r,vatBuy:p.price*kk(x.r)*d[0],vatLease:(p.price-p.res)*kk(x.r)*d[1],vatFuel:p.fuel*kk(x.r)*d[2],cap:s,rec,taoR:x.tao,shield:rec*x.tao};
+ });
+}
+function budget(p0,e){
+ const p=fill(p0),est=e.cars*e.per,perHead=est/e.wk/12,gross=perHead/(1+p.szocho),need=e.raise*12*e.wk*(1+p.szocho);
+ return {est,perHead,gross,need,cover:need>0?est/need:0};
+}
+const api={RATES,MODES,DEFAULTS,bandIndex,catYear,taxLines,fill,model,decomp,headline,sensitivity,wageBlock,countries,budget};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+root.FCCarEngine=api;
+})(typeof window!=='undefined'?window:globalThis);
