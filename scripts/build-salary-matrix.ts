@@ -54,6 +54,13 @@ app = must(app, "if(txt!=null)e.textContent=txt;", "if(txt!=null)e.textContent=t
 app = must(app, "$('resultLabel').textContent=String(c.get('H27')||'Nettó járandóság');", "$('resultLabel').textContent=tr(String(c.get('H27')||'Nettó járandóság'));", "result label");
 app = must(app, "if(!$('notes').textContent.includes(s))", "if(!$('notes').textContent.includes(tr(s)))", "note dedupe");
 app = must(app, "A 2026-os Excel javított adókedvezményei a számfejtésben jelennek meg.", "A 2026-os adókedvezmények a számfejtésben jelennek meg.", "2026 note");
+app = must(app, "2027.01.01-től várhatóan 347.000", "2027.01.01-től 347.000", "final minimum wage");
+app = must(
+  app,
+  "A kihirdetett törvények szerinti, 2026.12.01-i állapot; a 2027-es minimálbér és garantált bérminimum a kormányrendelet megjelenéséig a bérmegállapodás szerinti. Különösen",
+  "Különösen",
+  "final legal status note",
+);
 app = must(app, "Ellenőrizze a jogviszonyt", "Ellenőrizd a jogviszonyt", "error wording");
 app = must(app, "'#79d7bb'", "'#6ee7b7'", "net colour");
 app = must(app, "'#f8c66c'", "'#fcd34d'", "deduction colour");

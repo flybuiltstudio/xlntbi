@@ -12,7 +12,7 @@ export const Route = createFileRoute("/kalkulatorok/netto-ber")({
       huPath: "/kalkulatorok/netto-ber",
       lang: "hu",
       title: `Mennyit változik a bérem ${huYear(year, "in")}? | XLNT BI`,
-      description: `Bruttó és nettó bér összehasonlítása ${year - 1} és ${year} között, kedvezményekkel, térképpel és PDF-mentéssel. A ${year}-es minimálbér tervezett; a kormányrendelet még nem jelent meg.`,
+      description: `Bruttó és nettó bér összehasonlítása ${year - 1} és ${year} között, kedvezményekkel, térképpel és PDF-mentéssel.`,
     });
   },
   component: NetSalaryPage,

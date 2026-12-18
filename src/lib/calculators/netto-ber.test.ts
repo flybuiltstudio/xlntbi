@@ -84,7 +84,7 @@ describe("Net Salary bilingual yearly integration", () => {
     expect(en.html).toContain("in 2027?");
   });
 
-  it("keeps the decree warning and removes source branding and false company claims", () => {
+  it("states the final minimum wage and removes source branding and false company claims", () => {
     for (const key of ["netto-ber", "net-salary"] as const) {
       const version = calculatorVersion(key, 2027);
       const all = `${version.html}\n${version.script}`;
@@ -93,8 +93,14 @@ describe("Net Salary bilingual yearly integration", () => {
       expect(all).not.toMatch(/api\/(stat|lead|ertesites)\.php|sendBeacon\(|fetch\(/);
       expect(all).toContain("/calculator-assets/netto-ber-2027/");
     }
-    expect(calculatorVersion("netto-ber", 2027).script).toContain("a kormányrendelet még nem jelent meg");
-    expect(calculatorVersion("net-salary", 2027).script).toContain("the government decree has not yet been published");
+    for (const key of ["netto-ber", "net-salary"] as const) {
+      const version = calculatorVersion(key, 2027);
+      expect(`${version.html}\n${version.script}`).not.toMatch(
+        /még nem jelent meg|rendelet még nincs|\(tervezett\)|not yet been published|\(planned\)|no decree/i,
+      );
+    }
+    expect(calculatorVersion("netto-ber", 2027).script).toContain("kormányrendeletben megállapítva");
+    expect(calculatorVersion("net-salary", 2027).script).toContain("set by government decree");
     expect(calculatorVersion("net-salary", 2027).script).toContain("sole proprietor");
   });
 

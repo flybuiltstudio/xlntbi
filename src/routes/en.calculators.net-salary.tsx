@@ -12,7 +12,7 @@ export const Route = createFileRoute("/en/calculators/net-salary")({
       huPath: "/kalkulatorok/netto-ber",
       lang: "en",
       title: `How will my net salary change in ${year}? | XLNT BI`,
-      description: `Compare Hungarian gross and net salary in ${year - 1} and ${year}, with allowances, maps and PDF export. The ${year} minimum wage is planned; the government decree has not yet been published.`,
+      description: `Compare Hungarian gross and net salary in ${year - 1} and ${year}, with allowances, maps and PDF export.`,
     });
   },
   component: NetSalaryPage,

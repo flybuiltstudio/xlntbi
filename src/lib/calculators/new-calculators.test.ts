@@ -114,7 +114,17 @@ describe("new calculators: branding, order, language pairs and yearly versions",
       expect(text).not.toMatch(/fairconto/i);
       expect(text).not.toMatch(/törvényjavaslat|\(tervezet\)|draft/i);
     }
-    expect(readFileSync(`${dir}/ber-matrix/markup-hu-2027.html`, "utf8")).toContain("kihirdetett törvények");
+    for (const file of ["mount-hu-2027.js", "mount-en-2027.js", "markup-hu-2027.html", "markup-en-2027.html"]) {
+      // The 2027 minimum wage is final: no "expected" or "decree not yet published" wording.
+      expect(readFileSync(`${dir}/ber-matrix/${file}`, "utf8")).not.toMatch(
+        /várhatóan|v\\u00E1rhat\\u00F3an|még nem jelent meg|megjelenéséig|expected to be|not yet been published/i,
+      );
+    }
+    const hu = readFileSync(`${dir}/ber-matrix/markup-hu-2027.html`, "utf8");
+    expect(hu).toContain("kihirdetett, végleges jogszabályokon");
+    expect(hu.match(/LXXVII\./g)).toHaveLength(1);
+    expect(hu).toContain("<summary>Jogi nyilatkozat</summary>");
+    expect(readFileSync(`${dir}/ber-matrix/markup-en-2027.html`, "utf8")).toContain("<summary>Disclaimer</summary>");
   });
   it("lists the calculators in the owner's order", () => {
     expect(STATIC_CALCULATORS.map((c) => c.key)).toEqual([

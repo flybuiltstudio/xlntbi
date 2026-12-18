@@ -390,7 +390,7 @@ function render() {
             let s = c.get(k);
             if (typeof s === "string" && s) {
                 if (year === 2027)
-                    s = s.replaceAll("2026.01.01-t\u0151l 322.800", "2027.01.01-t\u0151l v\u00E1rhat\u00F3an 347.000").replaceAll("373.200", "396.000");
+                    s = s.replaceAll("2026.01.01-t\u0151l 322.800", "2027.01.01-t\u0151l 347.000").replaceAll("373.200", "396.000");
                 if (!$("notes").textContent.includes(tr(s)))
                     $("notes").append(node("li", s));
             }
@@ -398,7 +398,7 @@ function render() {
         if (year === 2026 && r.id === 3 && state.B10 === "Igen")
             $("notes").append(node("li", "Nyugd\u00EDjas any\u00E1n\u00E1l a szocho az \u00E9ves \u00E1tlagkereset n\u00E9gyszeres\u00E9t (2026: 34 356 720 Ft) meghalad\u00F3 r\u00E9szt terheli; a havi sz\u00E1m\u00EDt\u00E1s a hat\u00E1r egytizenketted r\u00E9sz\u00E9vel, egyenletes havi j\u00F6vedelmet felt\u00E9telezve sz\u00E1mol. A hat\u00E1rt kifizet\u0151nk\u00E9nt, \u00E9ves szinten kell vizsg\u00E1lni."));
         if (year === 2027) {
-            $("notes").append(node("li", "A kihirdetett t\u00F6rv\u00E9nyek szerinti, 2026.12.01-i \u00E1llapot; a 2027-es minim\u00E1lb\u00E9r \u00E9s garant\u00E1lt b\u00E9rminimum a korm\u00E1nyrendelet megjelen\u00E9s\u00E9ig a b\u00E9rmeg\u00E1llapod\u00E1s szerinti. K\u00FCl\u00F6n\u00F6sen \u00F6sszetett jogviszonyokn\u00E1l, EKHO-n\u00E1l, t\u00F6bb kifizet\u0151n\u00E9l \u00E9s \u00E9vk\u00F6zi v\u00E1ltoz\u00E1sn\u00E1l szak\u00E9rt\u0151i ellen\u0151rz\u00E9s sz\u00FCks\u00E9ges."));
+            $("notes").append(node("li", "K\u00FCl\u00F6n\u00F6sen \u00F6sszetett jogviszonyokn\u00E1l, EKHO-n\u00E1l, t\u00F6bb kifizet\u0151n\u00E9l \u00E9s \u00E9vk\u00F6zi v\u00E1ltoz\u00E1sn\u00E1l szak\u00E9rt\u0151i ellen\u0151rz\u00E9s sz\u00FCks\u00E9ges."));
             if (num(state.B8) > num(state.B7))
                 $("notes").append(node("li", "A kedvezm\u00E9nyezett eltartottak sz\u00E1ma nem haladhatja meg az eltartottak\u00E9t."));
             if (r.id === 3 && ["2", "3", "4", "30"].includes(state.mother))
