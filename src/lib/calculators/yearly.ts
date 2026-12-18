@@ -84,7 +84,7 @@ export function calculatorVersion(key: YearlyCalculatorKey, year: number): Versi
       // Sanitization removes inline handlers; restore them from the trusted script.
       script:
         found.script +
-        `\n['status', 'qualification', 'costRatio', 'annualRevenue', 'corporateRevenue', 'maxSingleRevenue', 'oldKata'].forEach(function(id) {
+        `\n['status', 'qualification', 'costRatio', 'annualRevenue', 'corporateRevenue', 'maxSingleRevenue', 'oldKata', 'employerRevenue'].forEach(function(id) {
         var element = document.getElementById(id);
         if (element) { element.oninput = calculate; element.onchange = calculate; }
       });`,

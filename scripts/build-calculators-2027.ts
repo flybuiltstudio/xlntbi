@@ -69,7 +69,7 @@ const jovScript: Rep[] = [
   ["193680000 : 38736000", "208200000 : 41640000", 1],
   [
     "var E18=12*KATA_M+(E4>KATA_LIMIT?(E4-KATA_LIMIT)*KATA_OVER:0);",
-    "var E_CEG=Math.min(inp.cegRevenue,E4), E_KIEG=Math.max(0,E_CEG*KATA_KIEG-12*KATA_M);\n    var E18=12*KATA_M+(E4>KATA_LIMIT?(E4-KATA_LIMIT)*KATA_OVER:0)+E_KIEG;",
+    "var E_CEG=Math.min(inp.cegRevenue,E4), E_CEG_BASE=Math.min(E_CEG,Math.max(0,KATA_LIMIT-(E4-E_CEG))), E_KIEG=Math.max(0,E_CEG_BASE*KATA_KIEG-12*KATA_M);\n    var E18=12*KATA_M+(E4>KATA_LIMIT?(E4-KATA_LIMIT)*KATA_OVER:0)+E_KIEG;",
     1,
   ],
   ["var kataElig = inp.csakMaganszemely && !mellek && !nyug;", "var kataElig = inp.csakMaganszemely;", 1],

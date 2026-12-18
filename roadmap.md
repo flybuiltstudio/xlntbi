@@ -28,3 +28,5 @@
 - [x] Vagyonadó-kalkulátor: saját zöld HU/EN felület, számítások, PDF-visszatöltés, menüs nyelvváltás és utolsó listahely ellenőrzése.
 
 - [x] Cégautó adóelőny-kalkulátor (a Vagyonadó előtt) és Bér-mátrix (a Jövedelemadó-mátrix előtt): saját zöld HU/EN felület, éves verzió, kihirdetett törvényekre hivatkozva; Számla dátumok a 2. helyen. Számítás, szöveges adatbevitel, nyelvváltás, sorrend és mobil nézet ellenőrizve; valódi mikrofont nem teszteltünk.
+
+- [x] KATA és átalányadó összehasonlító: 2026/2027-es HU/EN alapértékek és kihirdetett KATA-törvény ellenőrizve; kereten felüli kiegészítő adó, régi KATA folytatása, jogosultsági és átalányadó-limit javítva, egyszeri jogszabályi hivatkozással. 19 új számítási teszt; aktív 2026-os HU/EN oldal asztali és mobil próbája sikeres. Egyszerűsített éves modell, egyéni kedvezmények és speciális jogosultságok nélkül; a 2027-es minimálbér-rendelet száma nem igazolt.
