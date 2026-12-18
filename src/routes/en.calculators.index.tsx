@@ -1,3 +1,5 @@
+import companyCarImg from "@/assets/company-car-en.jpg";
+import salaryMatrixImg from "@/assets/salary-matrix-en.jpg";
 import { DashboardPromo } from "@/components/dashboard/DashboardPromo";
 import taxMatrixImg from "@/assets/adomatrix-card-en.jpg";
 import wealthTaxImg from "@/assets/wealth-tax-en.jpg";
@@ -25,7 +27,12 @@ export const Route = createFileRoute("/en/calculators/")({
   component: EnglishCalculators,
 });
 
+// Screenshot cards whose headline sits at the top of the image.
+const TOP_ALIGNED = new Set(["adomatrix", "cegauto-adoelony", "ber-matrix"]);
+
 const staticImages: Record<string, string> = {
+  "cegauto-adoelony": companyCarImg,
+  "ber-matrix": salaryMatrixImg,
   vagyonado: wealthTaxImg,
   adomatrix: taxMatrixImg,
   "szamla-datumok": invoiceDatesImg,
@@ -68,7 +75,7 @@ function EnglishCalculators() {
                   img.dataset['fallback'] = "1";
                   img.src = fallbackImg;
                 }}
-                className={`h-56 w-full object-cover ${card.key === "adomatrix" ? "object-top" : ""}`}
+                className={`h-56 w-full object-cover ${TOP_ALIGNED.has(card.key) ? "object-top" : ""}`}
               />
               <h2 className="p-6 text-xl font-semibold text-card-foreground">{card.name}</h2>
             </Link>

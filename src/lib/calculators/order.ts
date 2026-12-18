@@ -23,6 +23,20 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     enPath: "/en/calculators/net-salary",
   },
   {
+    key: "szamla-datumok",
+    nameHu: "Számla dátumok",
+    nameEn: "Invoice dates",
+    huPath: "/kalkulatorok/szamla-datumok",
+    enPath: "/en/calculators/invoice-dates",
+  },
+  {
+    key: "ber-matrix",
+    nameHu: "Bér-mátrix",
+    nameEn: "Salary Matrix",
+    huPath: "/kalkulatorok/ber-matrix",
+    enPath: "/en/calculators/salary-matrix",
+  },
+  {
     key: "adomatrix",
     nameHu: "Jövedelemadó-mátrix",
     nameEn: "Income Tax Matrix",
@@ -58,11 +72,11 @@ export const STATIC_CALCULATORS: readonly StaticCalculator[] = [
     enPath: "/en/calculators/flat-rate-tax",
   },
   {
-    key: "szamla-datumok",
-    nameHu: "Számla dátumok",
-    nameEn: "Invoice dates",
-    huPath: "/kalkulatorok/szamla-datumok",
-    enPath: "/en/calculators/invoice-dates",
+    key: "cegauto-adoelony",
+    nameHu: "Cégautó adóelőny-kalkulátor",
+    nameEn: "Company car tax advantage calculator",
+    huPath: "/kalkulatorok/cegauto-adoelony",
+    enPath: "/en/calculators/company-car-tax-advantage",
   },
   {
     key: "vagyonado",

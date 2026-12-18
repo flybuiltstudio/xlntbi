@@ -16,6 +16,8 @@ import { adomatrixHu2027, adomatrixEn2027 } from "./adomatrix";
 import { netSalaryHu2027, netSalaryEn2027 } from "./netto-ber";
 
 import { wealthTaxHu2026, wealthTaxEn2026 } from "./vagyonado";
+import { companyCarHu2027, companyCarEn2027 } from "./cegauto";
+import { salaryMatrixHu2027, salaryMatrixEn2027 } from "./ber-matrix";
 
 type Version = { html: string; script: string; mount?: (host: HTMLElement) => () => void };
 
@@ -25,6 +27,10 @@ type Version = { html: string; script: string; mount?: (host: HTMLElement) => ()
  * version keeps running (and its year stays in titles and texts).
  */
 export const YEARLY_CALCULATORS = {
+  "cegauto-adoelony": { 2027: companyCarHu2027 },
+  "company-car-tax-advantage": { 2027: companyCarEn2027 },
+  "ber-matrix": { 2027: salaryMatrixHu2027 },
+  "salary-matrix": { 2027: salaryMatrixEn2027 },
   vagyonado: { 2026: wealthTaxHu2026 },
   "wealth-tax": { 2026: wealthTaxEn2026 },
   adomatrix: { 2027: adomatrixHu2027 },

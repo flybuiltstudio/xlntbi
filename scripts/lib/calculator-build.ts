@@ -9,7 +9,16 @@ const TEXT_ATTRIBUTES = /((?:aria-label|placeholder|alt|title)=")([^"]*)(")/g;
 export function translateSegments(value: string, dictionary: Dictionary): string {
   const core = (text: string): string => {
     const trimmed = text.trim();
-    if (!trimmed || !Object.hasOwn(dictionary, trimmed)) return text;
+    if (!trimmed) return text;
+    if (!Object.hasOwn(dictionary, trimmed)) {
+      // A literal may start or end inside a tag: translate the text beside the partial tag.
+      const close = text.lastIndexOf(">");
+      if (close >= 0 && !text.slice(0, close).includes("<"))
+        return text.slice(0, close + 1) + core(text.slice(close + 1));
+      const open = text.indexOf("<");
+      if (open > 0) return core(text.slice(0, open)) + text.slice(open);
+      return text;
+    }
     const start = text.indexOf(trimmed);
     return text.slice(0, start) + dictionary[trimmed] + text.slice(start + trimmed.length);
   };

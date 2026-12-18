@@ -675,7 +675,7 @@ scope.FCCarVoice.parse=(input)=>hungarianParse(translateInput(input));scope.FCCa
         notes.push("The company car columns assume that the full cost is a recognised business expense and that private use is tax-exempt (Personal Income Tax Act, Annex 1, point 8.37). If this does not hold, the dividend tax wedge returns. The user's legal relationship and the cost accounting must be reviewed case by case.");
         r += notes.map(n => "<div class=\"fcce-note\">" + n + "</div>").join("");
         $("#fcce-results").innerHTML = r;
-        let dd1 = "<div class=\"fcce-unit\"><label for=\"fcce-unit\">Unit</label><select id=\"fcce-unit\"><option value=\"m\"" + (unit === "m" ? " selected" : "") + ">Milli\u00F3 Ft</option><option value=\"f\"" + (unit === "f" ? " selected" : "") + ">Ft</option></select></div>";
+        let dd1 = "<div class=\"fcce-unit\"><label for=\"fcce-unit\">Unit</label><select id=\"fcce-unit\"><option value=\"m\"" + (unit === "m" ? " selected" : "") + ">Million HUF</option><option value=\"f\"" + (unit === "f" ? " selected" : "") + ">HUF</option></select></div>";
         dd1 += "<div class=\"fcce-panel fcce-scroll\"><table><thead><tr><th>Item</th>" + al.map(a => "<th>" + a.name + "</th>").join("") + "</tr></thead><tbody>";
         [["acq", "Gross acquisition / usage fee"], ["res", "Residual value / sale / settlement"], ["fuel", "Fuel"], ["svc", "Servicing"], ["ins", "Insurance"], ["int", "Financing interest"], ["gja", "Motor vehicle tax"], ["cat", "Company car tax before offset"], ["off", "Motor vehicle tax offset"], ["vatL", "Deductible VAT: car, lease, rental"], ["vatS", "Deductible VAT: servicing"]]
             .forEach(x => { dd1 += row(x[1], al.map(a => fm(a.l[x[0]]))); });

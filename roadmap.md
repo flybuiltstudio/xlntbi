@@ -19,10 +19,12 @@
 
 - [x] Új XLNT AI-jelölés kereső termék: Egyebek kategória végén, HU/EN leírás, védett programfájl, termékkép és fizetés; jóváhagyott angol névvel és 7 900 / 29 900 Ft-os bevezető árakkal.
 
-- [ ] 2028-ra: a következő adóév kalkulátor-változatait, az XLNT AdóMátrix és a Nettó bér HU/EN párjait is, felvenni a src/lib/calculators/yearly.ts-be (addig a 2027-es fut). Vár: a 2028-as szabályok átnézésére.
+- [ ] 2028-ra: a következő adóév kalkulátor-változatait, az XLNT AdóMátrix, a Nettó bér, a Bér-mátrix és a Cégautó adóelőny-kalkulátor HU/EN párjait is, felvenni a src/lib/calculators/yearly.ts-be (addig a 2027-es fut). Vár: a 2028-as szabályok átnézésére.
 
 - [x] A KATA–átalányadó összehasonlító és az Átalányadó kalkulátor 2026-os változatának visszaállítása december 31-ig, HU/EN évváltással és ellenőrzéssel.
 - [x] Könyvvizsgálat: a v0.29.1-es programcsomag és a termékajánló-5 alapján hat HU/EN funkciópont frissítve, listaárak megtartva; ZIP-épség, admin méret és éles HU/EN oldal ellenőrizve. Valódi vásárlói letöltés nem történt.
 - [x] Nettó bér kalkulátor: a kiválasztott 2026/2027-es bruttó–nettó összehasonlító saját zöld arculattal, HU/EN, éves verzióváltás, térkép, PDF és megosztás; külső márkajelzés, űrlap és statisztikaküldés nélkül. A Nettó bér az első, a Számla dátumok az utolsó mindkét nyelven és mobilon is. 7 új teszt, teljes projekttest és dedikált biztonsági tesztek; HU/EN csúszka, reset, térkép, PDF, menüs váltás, mobil részletes nézet, SSR, sitemap és sorrend ellenőrizve.
 
 - [x] Vagyonadó-kalkulátor: saját zöld HU/EN felület, számítások, PDF-visszatöltés, menüs nyelvváltás és utolsó listahely ellenőrzése.
+
+- [x] Cégautó adóelőny-kalkulátor (a Vagyonadó előtt) és Bér-mátrix (a Jövedelemadó-mátrix előtt): saját zöld HU/EN felület, éves verzió, kihirdetett törvényekre hivatkozva; Számla dátumok a 2. helyen. Számítás, szöveges adatbevitel, nyelvváltás, sorrend és mobil nézet ellenőrizve; valódi mikrofont nem teszteltünk.

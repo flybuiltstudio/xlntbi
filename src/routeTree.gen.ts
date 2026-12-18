@@ -86,7 +86,9 @@ import { Route as KalkulatorokIndexRouteImport } from './routes/kalkulatorok.ind
 import { Route as KalkulatorokSlugRouteImport } from './routes/kalkulatorok.$slug'
 import { Route as KalkulatorokAdomatrixRouteImport } from './routes/kalkulatorok.adomatrix'
 import { Route as KalkulatorokAtalanyadoRouteImport } from './routes/kalkulatorok.atalanyado'
+import { Route as KalkulatorokBerMatrixRouteImport } from './routes/kalkulatorok.ber-matrix'
 import { Route as KalkulatorokBertesztRouteImport } from './routes/kalkulatorok.berteszt'
+import { Route as KalkulatorokCegautoAdoelonyRouteImport } from './routes/kalkulatorok.cegauto-adoelony'
 import { Route as KalkulatorokDashboardGeneratorRouteImport } from './routes/kalkulatorok.dashboard-generator'
 import { Route as KalkulatorokInvoiceDatesRouteImport } from './routes/kalkulatorok.invoice-dates'
 import { Route as KalkulatorokJovedelemadoRouteImport } from './routes/kalkulatorok.jovedelemado'
@@ -135,12 +137,14 @@ import { Route as TermekWifiJelszoNezoRouteImport } from './routes/termek.wifi-j
 import { Route as ApiPublicHwidDownloadRouteImport } from './routes/api/public/hwid-download'
 import { Route as EnCalculatorsIndexRouteImport } from './routes/en.calculators.index'
 import { Route as EnCalculatorsSlugRouteImport } from './routes/en.calculators.$slug'
+import { Route as EnCalculatorsCompanyCarTaxAdvantageRouteImport } from './routes/en.calculators.company-car-tax-advantage'
 import { Route as EnCalculatorsDashboardGeneratorRouteImport } from './routes/en.calculators.dashboard-generator'
 import { Route as EnCalculatorsFlatRateTaxRouteImport } from './routes/en.calculators.flat-rate-tax'
 import { Route as EnCalculatorsIncomeTaxRouteImport } from './routes/en.calculators.income-tax'
 import { Route as EnCalculatorsInvoiceDatesRouteImport } from './routes/en.calculators.invoice-dates'
 import { Route as EnCalculatorsKataFlatRateTaxComparisonRouteImport } from './routes/en.calculators.kata-flat-rate-tax-comparison'
 import { Route as EnCalculatorsNetSalaryRouteImport } from './routes/en.calculators.net-salary'
+import { Route as EnCalculatorsSalaryMatrixRouteImport } from './routes/en.calculators.salary-matrix'
 import { Route as EnCalculatorsSalaryTestRouteImport } from './routes/en.calculators.salary-test'
 import { Route as EnCalculatorsTaxMatrixRouteImport } from './routes/en.calculators.tax-matrix'
 import { Route as EnCalculatorsWealthTaxRouteImport } from './routes/en.calculators.wealth-tax'
@@ -550,11 +554,22 @@ const KalkulatorokAtalanyadoRoute = KalkulatorokAtalanyadoRouteImport.update({
   path: '/kalkulatorok/atalanyado',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KalkulatorokBerMatrixRoute = KalkulatorokBerMatrixRouteImport.update({
+  id: '/kalkulatorok/ber-matrix',
+  path: '/kalkulatorok/ber-matrix',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KalkulatorokBertesztRoute = KalkulatorokBertesztRouteImport.update({
   id: '/kalkulatorok/berteszt',
   path: '/kalkulatorok/berteszt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KalkulatorokCegautoAdoelonyRoute =
+  KalkulatorokCegautoAdoelonyRouteImport.update({
+    id: '/kalkulatorok/cegauto-adoelony',
+    path: '/kalkulatorok/cegauto-adoelony',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const KalkulatorokDashboardGeneratorRoute =
   KalkulatorokDashboardGeneratorRouteImport.update({
     id: '/kalkulatorok/dashboard-generator',
@@ -827,6 +842,12 @@ const EnCalculatorsSlugRoute = EnCalculatorsSlugRouteImport.update({
   path: '/calculators/$slug',
   getParentRoute: () => EnRoute,
 } as any)
+const EnCalculatorsCompanyCarTaxAdvantageRoute =
+  EnCalculatorsCompanyCarTaxAdvantageRouteImport.update({
+    id: '/calculators/company-car-tax-advantage',
+    path: '/calculators/company-car-tax-advantage',
+    getParentRoute: () => EnRoute,
+  } as any)
 const EnCalculatorsDashboardGeneratorRoute =
   EnCalculatorsDashboardGeneratorRouteImport.update({
     id: '/calculators/dashboard-generator',
@@ -861,6 +882,12 @@ const EnCalculatorsNetSalaryRoute = EnCalculatorsNetSalaryRouteImport.update({
   path: '/calculators/net-salary',
   getParentRoute: () => EnRoute,
 } as any)
+const EnCalculatorsSalaryMatrixRoute =
+  EnCalculatorsSalaryMatrixRouteImport.update({
+    id: '/calculators/salary-matrix',
+    path: '/calculators/salary-matrix',
+    getParentRoute: () => EnRoute,
+  } as any)
 const EnCalculatorsSalaryTestRoute = EnCalculatorsSalaryTestRouteImport.update({
   id: '/calculators/salary-test',
   path: '/calculators/salary-test',
@@ -1043,7 +1070,9 @@ export interface FileRoutesByFullPath {
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
   '/kalkulatorok/adomatrix': typeof KalkulatorokAdomatrixRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
+  '/kalkulatorok/ber-matrix': typeof KalkulatorokBerMatrixRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
+  '/kalkulatorok/cegauto-adoelony': typeof KalkulatorokCegautoAdoelonyRoute
   '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
@@ -1094,12 +1123,14 @@ export interface FileRoutesByFullPath {
   '/kalkulatorok/': typeof KalkulatorokIndexRoute
   '/api/public/hwid-download': typeof ApiPublicHwidDownloadRoute
   '/en/calculators/$slug': typeof EnCalculatorsSlugRoute
+  '/en/calculators/company-car-tax-advantage': typeof EnCalculatorsCompanyCarTaxAdvantageRoute
   '/en/calculators/dashboard-generator': typeof EnCalculatorsDashboardGeneratorRoute
   '/en/calculators/flat-rate-tax': typeof EnCalculatorsFlatRateTaxRoute
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
   '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
+  '/en/calculators/salary-matrix': typeof EnCalculatorsSalaryMatrixRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/calculators/wealth-tax': typeof EnCalculatorsWealthTaxRoute
@@ -1194,7 +1225,9 @@ export interface FileRoutesByTo {
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
   '/kalkulatorok/adomatrix': typeof KalkulatorokAdomatrixRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
+  '/kalkulatorok/ber-matrix': typeof KalkulatorokBerMatrixRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
+  '/kalkulatorok/cegauto-adoelony': typeof KalkulatorokCegautoAdoelonyRoute
   '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
@@ -1245,12 +1278,14 @@ export interface FileRoutesByTo {
   '/kalkulatorok': typeof KalkulatorokIndexRoute
   '/api/public/hwid-download': typeof ApiPublicHwidDownloadRoute
   '/en/calculators/$slug': typeof EnCalculatorsSlugRoute
+  '/en/calculators/company-car-tax-advantage': typeof EnCalculatorsCompanyCarTaxAdvantageRoute
   '/en/calculators/dashboard-generator': typeof EnCalculatorsDashboardGeneratorRoute
   '/en/calculators/flat-rate-tax': typeof EnCalculatorsFlatRateTaxRoute
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
   '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
+  '/en/calculators/salary-matrix': typeof EnCalculatorsSalaryMatrixRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/calculators/wealth-tax': typeof EnCalculatorsWealthTaxRoute
@@ -1348,7 +1383,9 @@ export interface FileRoutesById {
   '/kalkulatorok/$slug': typeof KalkulatorokSlugRoute
   '/kalkulatorok/adomatrix': typeof KalkulatorokAdomatrixRoute
   '/kalkulatorok/atalanyado': typeof KalkulatorokAtalanyadoRoute
+  '/kalkulatorok/ber-matrix': typeof KalkulatorokBerMatrixRoute
   '/kalkulatorok/berteszt': typeof KalkulatorokBertesztRoute
+  '/kalkulatorok/cegauto-adoelony': typeof KalkulatorokCegautoAdoelonyRoute
   '/kalkulatorok/dashboard-generator': typeof KalkulatorokDashboardGeneratorRoute
   '/kalkulatorok/invoice-dates': typeof KalkulatorokInvoiceDatesRoute
   '/kalkulatorok/jovedelemado': typeof KalkulatorokJovedelemadoRoute
@@ -1399,12 +1436,14 @@ export interface FileRoutesById {
   '/kalkulatorok/': typeof KalkulatorokIndexRoute
   '/api/public/hwid-download': typeof ApiPublicHwidDownloadRoute
   '/en/calculators/$slug': typeof EnCalculatorsSlugRoute
+  '/en/calculators/company-car-tax-advantage': typeof EnCalculatorsCompanyCarTaxAdvantageRoute
   '/en/calculators/dashboard-generator': typeof EnCalculatorsDashboardGeneratorRoute
   '/en/calculators/flat-rate-tax': typeof EnCalculatorsFlatRateTaxRoute
   '/en/calculators/income-tax': typeof EnCalculatorsIncomeTaxRoute
   '/en/calculators/invoice-dates': typeof EnCalculatorsInvoiceDatesRoute
   '/en/calculators/kata-flat-rate-tax-comparison': typeof EnCalculatorsKataFlatRateTaxComparisonRoute
   '/en/calculators/net-salary': typeof EnCalculatorsNetSalaryRoute
+  '/en/calculators/salary-matrix': typeof EnCalculatorsSalaryMatrixRoute
   '/en/calculators/salary-test': typeof EnCalculatorsSalaryTestRoute
   '/en/calculators/tax-matrix': typeof EnCalculatorsTaxMatrixRoute
   '/en/calculators/wealth-tax': typeof EnCalculatorsWealthTaxRoute
@@ -1503,7 +1542,9 @@ export interface FileRouteTypes {
     | '/kalkulatorok/$slug'
     | '/kalkulatorok/adomatrix'
     | '/kalkulatorok/atalanyado'
+    | '/kalkulatorok/ber-matrix'
     | '/kalkulatorok/berteszt'
+    | '/kalkulatorok/cegauto-adoelony'
     | '/kalkulatorok/dashboard-generator'
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
@@ -1554,12 +1595,14 @@ export interface FileRouteTypes {
     | '/kalkulatorok/'
     | '/api/public/hwid-download'
     | '/en/calculators/$slug'
+    | '/en/calculators/company-car-tax-advantage'
     | '/en/calculators/dashboard-generator'
     | '/en/calculators/flat-rate-tax'
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
     | '/en/calculators/net-salary'
+    | '/en/calculators/salary-matrix'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
     | '/en/calculators/wealth-tax'
@@ -1654,7 +1697,9 @@ export interface FileRouteTypes {
     | '/kalkulatorok/$slug'
     | '/kalkulatorok/adomatrix'
     | '/kalkulatorok/atalanyado'
+    | '/kalkulatorok/ber-matrix'
     | '/kalkulatorok/berteszt'
+    | '/kalkulatorok/cegauto-adoelony'
     | '/kalkulatorok/dashboard-generator'
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
@@ -1705,12 +1750,14 @@ export interface FileRouteTypes {
     | '/kalkulatorok'
     | '/api/public/hwid-download'
     | '/en/calculators/$slug'
+    | '/en/calculators/company-car-tax-advantage'
     | '/en/calculators/dashboard-generator'
     | '/en/calculators/flat-rate-tax'
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
     | '/en/calculators/net-salary'
+    | '/en/calculators/salary-matrix'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
     | '/en/calculators/wealth-tax'
@@ -1807,7 +1854,9 @@ export interface FileRouteTypes {
     | '/kalkulatorok/$slug'
     | '/kalkulatorok/adomatrix'
     | '/kalkulatorok/atalanyado'
+    | '/kalkulatorok/ber-matrix'
     | '/kalkulatorok/berteszt'
+    | '/kalkulatorok/cegauto-adoelony'
     | '/kalkulatorok/dashboard-generator'
     | '/kalkulatorok/invoice-dates'
     | '/kalkulatorok/jovedelemado'
@@ -1858,12 +1907,14 @@ export interface FileRouteTypes {
     | '/kalkulatorok/'
     | '/api/public/hwid-download'
     | '/en/calculators/$slug'
+    | '/en/calculators/company-car-tax-advantage'
     | '/en/calculators/dashboard-generator'
     | '/en/calculators/flat-rate-tax'
     | '/en/calculators/income-tax'
     | '/en/calculators/invoice-dates'
     | '/en/calculators/kata-flat-rate-tax-comparison'
     | '/en/calculators/net-salary'
+    | '/en/calculators/salary-matrix'
     | '/en/calculators/salary-test'
     | '/en/calculators/tax-matrix'
     | '/en/calculators/wealth-tax'
@@ -1925,7 +1976,9 @@ export interface RootRouteChildren {
   KalkulatorokSlugRoute: typeof KalkulatorokSlugRoute
   KalkulatorokAdomatrixRoute: typeof KalkulatorokAdomatrixRoute
   KalkulatorokAtalanyadoRoute: typeof KalkulatorokAtalanyadoRoute
+  KalkulatorokBerMatrixRoute: typeof KalkulatorokBerMatrixRoute
   KalkulatorokBertesztRoute: typeof KalkulatorokBertesztRoute
+  KalkulatorokCegautoAdoelonyRoute: typeof KalkulatorokCegautoAdoelonyRoute
   KalkulatorokDashboardGeneratorRoute: typeof KalkulatorokDashboardGeneratorRoute
   KalkulatorokInvoiceDatesRoute: typeof KalkulatorokInvoiceDatesRoute
   KalkulatorokJovedelemadoRoute: typeof KalkulatorokJovedelemadoRoute
@@ -2531,11 +2584,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KalkulatorokAtalanyadoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kalkulatorok/ber-matrix': {
+      id: '/kalkulatorok/ber-matrix'
+      path: '/kalkulatorok/ber-matrix'
+      fullPath: '/kalkulatorok/ber-matrix'
+      preLoaderRoute: typeof KalkulatorokBerMatrixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kalkulatorok/berteszt': {
       id: '/kalkulatorok/berteszt'
       path: '/kalkulatorok/berteszt'
       fullPath: '/kalkulatorok/berteszt'
       preLoaderRoute: typeof KalkulatorokBertesztRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kalkulatorok/cegauto-adoelony': {
+      id: '/kalkulatorok/cegauto-adoelony'
+      path: '/kalkulatorok/cegauto-adoelony'
+      fullPath: '/kalkulatorok/cegauto-adoelony'
+      preLoaderRoute: typeof KalkulatorokCegautoAdoelonyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kalkulatorok/dashboard-generator': {
@@ -2874,6 +2941,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnCalculatorsSlugRouteImport
       parentRoute: typeof EnRoute
     }
+    '/en/calculators/company-car-tax-advantage': {
+      id: '/en/calculators/company-car-tax-advantage'
+      path: '/calculators/company-car-tax-advantage'
+      fullPath: '/en/calculators/company-car-tax-advantage'
+      preLoaderRoute: typeof EnCalculatorsCompanyCarTaxAdvantageRouteImport
+      parentRoute: typeof EnRoute
+    }
     '/en/calculators/dashboard-generator': {
       id: '/en/calculators/dashboard-generator'
       path: '/calculators/dashboard-generator'
@@ -2914,6 +2988,13 @@ declare module '@tanstack/react-router' {
       path: '/calculators/net-salary'
       fullPath: '/en/calculators/net-salary'
       preLoaderRoute: typeof EnCalculatorsNetSalaryRouteImport
+      parentRoute: typeof EnRoute
+    }
+    '/en/calculators/salary-matrix': {
+      id: '/en/calculators/salary-matrix'
+      path: '/calculators/salary-matrix'
+      fullPath: '/en/calculators/salary-matrix'
+      preLoaderRoute: typeof EnCalculatorsSalaryMatrixRouteImport
       parentRoute: typeof EnRoute
     }
     '/en/calculators/salary-test': {
@@ -3115,12 +3196,14 @@ interface EnRouteChildren {
   EnTrainingRoute: typeof EnTrainingRoute
   EnIndexRoute: typeof EnIndexRoute
   EnCalculatorsSlugRoute: typeof EnCalculatorsSlugRoute
+  EnCalculatorsCompanyCarTaxAdvantageRoute: typeof EnCalculatorsCompanyCarTaxAdvantageRoute
   EnCalculatorsDashboardGeneratorRoute: typeof EnCalculatorsDashboardGeneratorRoute
   EnCalculatorsFlatRateTaxRoute: typeof EnCalculatorsFlatRateTaxRoute
   EnCalculatorsIncomeTaxRoute: typeof EnCalculatorsIncomeTaxRoute
   EnCalculatorsInvoiceDatesRoute: typeof EnCalculatorsInvoiceDatesRoute
   EnCalculatorsKataFlatRateTaxComparisonRoute: typeof EnCalculatorsKataFlatRateTaxComparisonRoute
   EnCalculatorsNetSalaryRoute: typeof EnCalculatorsNetSalaryRoute
+  EnCalculatorsSalaryMatrixRoute: typeof EnCalculatorsSalaryMatrixRoute
   EnCalculatorsSalaryTestRoute: typeof EnCalculatorsSalaryTestRoute
   EnCalculatorsTaxMatrixRoute: typeof EnCalculatorsTaxMatrixRoute
   EnCalculatorsWealthTaxRoute: typeof EnCalculatorsWealthTaxRoute
@@ -3153,6 +3236,8 @@ const EnRouteChildren: EnRouteChildren = {
   EnTrainingRoute: EnTrainingRoute,
   EnIndexRoute: EnIndexRoute,
   EnCalculatorsSlugRoute: EnCalculatorsSlugRoute,
+  EnCalculatorsCompanyCarTaxAdvantageRoute:
+    EnCalculatorsCompanyCarTaxAdvantageRoute,
   EnCalculatorsDashboardGeneratorRoute: EnCalculatorsDashboardGeneratorRoute,
   EnCalculatorsFlatRateTaxRoute: EnCalculatorsFlatRateTaxRoute,
   EnCalculatorsIncomeTaxRoute: EnCalculatorsIncomeTaxRoute,
@@ -3160,6 +3245,7 @@ const EnRouteChildren: EnRouteChildren = {
   EnCalculatorsKataFlatRateTaxComparisonRoute:
     EnCalculatorsKataFlatRateTaxComparisonRoute,
   EnCalculatorsNetSalaryRoute: EnCalculatorsNetSalaryRoute,
+  EnCalculatorsSalaryMatrixRoute: EnCalculatorsSalaryMatrixRoute,
   EnCalculatorsSalaryTestRoute: EnCalculatorsSalaryTestRoute,
   EnCalculatorsTaxMatrixRoute: EnCalculatorsTaxMatrixRoute,
   EnCalculatorsWealthTaxRoute: EnCalculatorsWealthTaxRoute,
@@ -3208,7 +3294,9 @@ const rootRouteChildren: RootRouteChildren = {
   KalkulatorokSlugRoute: KalkulatorokSlugRoute,
   KalkulatorokAdomatrixRoute: KalkulatorokAdomatrixRoute,
   KalkulatorokAtalanyadoRoute: KalkulatorokAtalanyadoRoute,
+  KalkulatorokBerMatrixRoute: KalkulatorokBerMatrixRoute,
   KalkulatorokBertesztRoute: KalkulatorokBertesztRoute,
+  KalkulatorokCegautoAdoelonyRoute: KalkulatorokCegautoAdoelonyRoute,
   KalkulatorokDashboardGeneratorRoute: KalkulatorokDashboardGeneratorRoute,
   KalkulatorokInvoiceDatesRoute: KalkulatorokInvoiceDatesRoute,
   KalkulatorokJovedelemadoRoute: KalkulatorokJovedelemadoRoute,

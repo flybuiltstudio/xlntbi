@@ -62,9 +62,9 @@ describe("Net Salary 2027 calculation source", () => {
 });
 
 describe("Net Salary bilingual yearly integration", () => {
-  it("keeps Net Salary first and Invoice Dates immediately before Wealth Tax", () => {
+  it("keeps Net Salary first, Invoice Dates second and Wealth Tax last", () => {
     expect(STATIC_CALCULATORS[0]?.key).toBe("netto-ber");
-    expect(STATIC_CALCULATORS.at(-2)?.key).toBe("szamla-datumok");
+    expect(STATIC_CALCULATORS[1]?.key).toBe("szamla-datumok");
     expect(STATIC_CALCULATORS.at(-1)?.key).toBe("vagyonado");
     expect(STATIC_CALCULATORS[0]?.huPath).toBe("/kalkulatorok/netto-ber");
     expect(STATIC_CALCULATORS[0]?.enPath).toBe("/en/calculators/net-salary");
