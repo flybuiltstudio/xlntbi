@@ -44,5 +44,8 @@ export function addBookkeepingQuestions(message: string, lang: "hu" | "en") {
   const questions = BOOKKEEPING_QUESTIONS[lang];
   const heading = questions.split("\n")[0] ?? "";
   if (message.includes(heading)) return message;
-  return [message.trimEnd(), questions].filter(Boolean).join("\n\n");
+  const closingPattern = lang === "hu" ? /(?:^|\n)Köszönöm[!.]?\s*$/ : /(?:^|\n)Thank you[!.]?\s*$/;
+  const closing = message.match(closingPattern)?.[0].trim() ?? (lang === "hu" ? "Köszönöm!" : "Thank you!");
+  const draft = message.replace(closingPattern, "").trimEnd();
+  return [draft, questions, closing].filter(Boolean).join("\n\n");
 }

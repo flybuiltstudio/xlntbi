@@ -7,6 +7,14 @@ describe("bookkeeping message prompts", () => {
   }
   it("does not activate for unrelated topics", () => expect(hasBookkeepingTopic(["Kontrolling", "Other"])).toBe(false));
   for (const lang of ["hu", "en"] as const) {
+    it(`keeps the thank-you after all bookkeeping questions in ${lang}`, () => {
+      const closing = lang === "hu" ? "Köszönöm!" : "Thank you!";
+      const draft = `Saját üzenetem.\n\n${closing}`;
+      const result = addBookkeepingQuestions(draft, lang);
+      expect(result).toBe(`Saját üzenetem.\n\n${BOOKKEEPING_QUESTIONS[lang]}\n\n${closing}`);
+      expect(addBookkeepingQuestions(result, lang)).toBe(result);
+      expect(addBookkeepingQuestions("", lang)).toBe(`${BOOKKEEPING_QUESTIONS[lang]}\n\n${closing}`);
+    });
     it(`preserves a written draft and adds the supplied prompts once in ${lang}`, () => {
       const draft = "Saját üzenetem: sürgős könyvelőváltás.";
       const result = addBookkeepingQuestions(draft, lang);
