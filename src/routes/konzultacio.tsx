@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ContactForm } from "@/components/ContactForm";
+import { CONTACT_TOPICS } from "@/lib/contact-topics";
 import { PageHero } from "@/components/PageHero";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import pcloudLogo from "@/assets/pcloud-logo.jpg.asset.json";
@@ -59,21 +60,7 @@ export const Route = createFileRoute("/konzultacio")({
   component: KonzultacioPage,
 });
 
-const SERVICES = [
-  "Könyvelés",
-  "EV Könyvelés",
-  "Adótanács",
-  "Fintech és BI",
-  "Kontrolling",
-  "Könyvvizsgálat",
-  "Cégaudit",
-  "Könyvelőiroda audit",
-  "DEMO kérése",
-  "Egyedi fejlesztés",
-  "Digitális időmegtakarítási audit",
-  "Oktatás",
-  "Egyéb",
-];
+const SERVICES = CONTACT_TOPICS.hu;
 
 const CONTACT_METHODS = ["E-mailben", "Telefonon", "Mindegy"];
 

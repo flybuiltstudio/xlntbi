@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Facebook, Instagram, Linkedin, Mail, Phone } from "lucide-react";
 import kapcsolatBusiness from "@/assets/kapcsolat-business.jpg";
 import { ContactForm } from "@/components/ContactForm";
+import { CONTACT_TOPICS } from "@/lib/contact-topics";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { PageHero } from "@/components/PageHero";
 import { buildHead } from "@/lib/i18n/head";
@@ -16,16 +17,7 @@ export const Route = createFileRoute("/en/contact")({
   component: EnglishContact,
 });
 
-const SERVICES = [
-  "Bookkeeping",
-  "Tax advisory",
-  "Fintech and BI",
-  "Controlling",
-  "Company audit",
-  "Statutory audit",
-  "Accounting firm audit",
-  "Digital time-saving audit",
-];
+const SERVICES = CONTACT_TOPICS.en;
 
 function EnglishContact() {
   return (

@@ -1,0 +1,33 @@
+/** Shared topics for contact and consultation forms in both languages. */
+export const CONTACT_TOPICS = {
+  hu: [
+    "Könyvelés",
+    "EV Könyvelés",
+    "Adótanácsadás",
+    "Fintech és BI",
+    "Kontrolling",
+    "Cégaudit",
+    "Könyvvizsgálat",
+    "Könyvelőiroda audit",
+    "Digitális időmegtakarítási audit",
+    "Oktatás",
+    "Demó kérése",
+    "Egyedi fejlesztés",
+    "Egyéb",
+  ],
+  en: [
+    "Bookkeeping",
+    "Sole trader bookkeeping",
+    "Tax advisory",
+    "Fintech and BI",
+    "Controlling",
+    "Company audit",
+    "Statutory audit",
+    "Accounting firm audit",
+    "Digital time-saving audit",
+    "Training",
+    "Request a demo",
+    "Custom development",
+    "Other",
+  ],
+};

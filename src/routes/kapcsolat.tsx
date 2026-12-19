@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Facebook, Instagram, Linkedin, Mail, Phone } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
+import { CONTACT_TOPICS } from "@/lib/contact-topics";
 import kapcsolatBusiness from "@/assets/kapcsolat-business.jpg";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { PageHero } from "@/components/PageHero";
@@ -84,16 +85,7 @@ export const Route = createFileRoute("/kapcsolat")({
   component: KapcsolatPage,
 });
 
-const SERVICES = [
-  "Könyvelés",
-  "Adótanács",
-  "Fintech és BI",
-  "Kontrolling",
-  "Cégaudit",
-  "Könyvvizsgálat",
-  "Könyvelőiroda audit",
-  "Digitális időmegtakarítási audit",
-];
+const SERVICES = CONTACT_TOPICS.hu;
 
 function KapcsolatPage() {
   return (

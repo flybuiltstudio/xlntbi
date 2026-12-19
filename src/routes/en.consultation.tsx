@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ContactForm } from "@/components/ContactForm";
+import { CONTACT_TOPICS } from "@/lib/contact-topics";
 import { PageHero } from "@/components/PageHero";
 import { buildHead } from "@/lib/i18n/head";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
@@ -15,21 +16,7 @@ export const Route = createFileRoute("/en/consultation")({
   component: EnglishConsultation,
 });
 
-const SERVICES = [
-  "Bookkeeping",
-  "Sole trader bookkeeping",
-  "Tax advisory",
-  "Fintech and BI",
-  "Controlling",
-  "Statutory audit",
-  "Company audit",
-  "Accounting firm audit",
-  "Request a DEMO",
-  "Custom development",
-  "Digital time-saving audit",
-  "Training",
-  "Other",
-];
+const SERVICES = CONTACT_TOPICS.en;
 
 const CONTACT_METHODS = ["By e-mail", "By phone", "Either"];
 
