@@ -32,4 +32,4 @@
 - [x] KATA és átalányadó összehasonlító: 2026/2027-es HU/EN alapértékek és kihirdetett KATA-törvény ellenőrizve; kereten felüli kiegészítő adó, régi KATA folytatása, jogosultsági és átalányadó-limit javítva, egyszeri jogszabályi hivatkozással. 19 új számítási teszt; aktív 2026-os HU/EN oldal asztali és mobil próbája sikeres. Egyszerűsített éves modell, egyéni kedvezmények és speciális jogosultságok nélkül; a 2027-es minimálbér-rendelet száma nem igazolt.
 
 - [x] Kapcsolat és Konzultáció: egységes, teljes 13 témás lista HU/EN; mind a négy oldal asztali és mobil böngészős próbája sikeres.
-- [ ] Könyvelés / EV könyvelés kiválasztásakor részletes üzenetsablon mindkét oldalon. Vár: a feltöltött kép üres; az ügyfél a saját Facebookos pontjait küldi; a javasolt kérdéssort nem kérte.
+- [x] Könyvelés / EV könyvelés: a könyveléshez.pdf nyolc pontja automatikusan az üzenetbe kerül HU/EN Kapcsolat és Konzultáció oldalakon, a meglévő szöveg megőrzésével. 7 teszt és mind a négy oldal mobil/asztali működési próbája sikeres; valódi beküldés nem történt.

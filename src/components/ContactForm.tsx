@@ -1,8 +1,9 @@
+import { addBookkeepingQuestions, hasBookkeepingTopic } from "@/lib/bookkeeping-message";
 import { trackEvent } from "@/lib/analytics";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { submitContactForm } from "@/lib/contact.functions";
-import { useLocalPath, useT } from "@/lib/i18n";
+import { useLang, useLocalPath, useT } from "@/lib/i18n";
 
 type Props = {
   formType: "kapcsolat" | "konzultacio";
@@ -35,6 +36,9 @@ export function ContactForm({
   emailMethodLabel = "E-mailben",
 }: Props) {
   const t = useT();
+  const lang = useLang();
+  const [message, setMessage] = useState(defaultMessage);
+  const [services, setServices] = useState<string[]>([]);
   const localPath = useLocalPath();
   const ALL_MARKER = allTimeLabel;
   const resolvedServiceLabel = serviceLabel ?? t("form.serviceLabel");
@@ -105,6 +109,10 @@ export function ContactForm({
         setStatus("done");
         trackEvent("generate_lead", { form: formType === "konzultacio" ? "consultation" : "contact" });
         form.reset();
+        setMessage(defaultMessage);
+        setServices([]);
+        setContactMethod("");
+        setContactTimes([]);
       } else {
         setStatus("error");
         setErrorMessage(result.error);
@@ -197,6 +205,16 @@ export function ContactForm({
                   type="checkbox"
                   name="services"
                   value={option}
+                  checked={services.includes(option)}
+                  onChange={(event) => {
+                    const next = event.target.checked
+                      ? [...services, option]
+                      : services.filter((service) => service !== option);
+                    setServices(next);
+                    if (hasBookkeepingTopic(next)) {
+                      setMessage((draft) => addBookkeepingQuestions(draft, lang));
+                    }
+                  }}
                   className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
                 />
                 {option}
@@ -276,6 +294,13 @@ export function ContactForm({
         </fieldset>
       ) : null}
 
+      {hasBookkeepingTopic(services) ? (
+        <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
+          {lang === "hu"
+            ? "Kérlek, töltsd ki az üzenetben szereplő mind a 8 pontot. Ha valamelyik nem vonatkozik rád, írd oda: nem releváns."
+            : "Please complete all 8 points in the message. If a point does not apply to you, write: not applicable."}
+        </p>
+      ) : null}
       <label className="mt-6 block text-sm font-medium text-foreground">
 
         {resolvedMessageLabel} *
@@ -284,8 +309,9 @@ export function ContactForm({
           required
           minLength={5}
           maxLength={4000}
-          rows={6}
-          defaultValue={defaultMessage}
+          rows={hasBookkeepingTopic(services) ? 22 : 6}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
           className={inputClass}
         />
       </label>
