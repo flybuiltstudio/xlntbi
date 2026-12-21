@@ -190,6 +190,7 @@ export function CatalogAuditPanel() {
           3:00-kor fut az éles környezetre, hiba esetén e-mail értesítéssel. Utolsó futás:{" "}
           {new Date(cron.lastRunAt ?? "").toLocaleString("hu-HU")} ({cron.environment}):{" "}
           {cron.errorCount} hiba, {cron.warnCount} figyelmeztetés
+          {cron.fixed?.length ? ` · ${cron.fixed.length} automatikusan javítva` : ""}
           {cron.notified ? " · értesítő elküldve" : ""}
           {cron.error ? ` · futási hiba: ${cron.error}` : ""}
         </p>

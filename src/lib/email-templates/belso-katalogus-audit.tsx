@@ -12,25 +12,38 @@ interface Props {
   warnCount?: number
   rows?: Row[]
   issues?: string[]
+  fixed?: string[]
 }
 
-const Email = ({ environment, ranAt, errorCount, warnCount, rows, issues }: Props) => (
+const Email = ({ environment, ranAt, errorCount, warnCount, rows, issues, fixed }: Props) => (
   <Html lang="hu" dir="ltr">
     <Head />
-    <Preview>{`Katalógus audit: ${errorCount ?? 0} hiba (${environment ?? 'live'})`}</Preview>
+    <Preview>{`Katalógus audit: ${errorCount ?? 0} hiba, ${fixed?.length ?? 0} javítva (${environment ?? 'live'})`}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Header subtitle="Belső értesítő – xlntbi.hu" />
-        <Text style={h1}>Heti katalógus audit – hibát talált</Text>
+        <Text style={h1}>Heti katalógus audit</Text>
         <Text style={paragraph}>
           {`A ${environment === 'sandbox' ? 'teszt' : 'éles'} környezet automatikus ellenőrzése ${
             errorCount ?? 0
-          } hibát és ${warnCount ?? 0} figyelmeztetést talált. Futás: ${ranAt ?? ''}`}
+          } hibát és ${warnCount ?? 0} figyelmeztetést hagyott nyitva, ${
+            fixed?.length ?? 0
+          } tételt pedig magától kijavított. Futás: ${ranAt ?? ''}`}
         </Text>
+        {fixed && fixed.length > 0 ? (
+          <>
+            <Text style={paragraph}>Automatikusan javítva:</Text>
+            {fixed.map((line) => (
+              <Text key={line} style={small}>
+                {`• ${line}`}
+              </Text>
+            ))}
+          </>
+        ) : null}
         {rows && rows.length > 0 ? <DataTable rows={rows} /> : null}
         {issues && issues.length > 0 ? (
           <>
-            <Text style={paragraph}>A talált problémák:</Text>
+            <Text style={paragraph}>Még nyitott, kézi döntést igényel:</Text>
             {issues.map((issue) => (
               <Text key={issue} style={small}>
                 {`• ${issue}`}
@@ -50,7 +63,7 @@ const Email = ({ environment, ranAt, errorCount, warnCount, rows, issues }: Prop
 export const template = {
   component: Email,
   subject: (data: Record<string, any>) =>
-    `Katalógus audit: ${data['errorCount'] ?? 0} hiba (${data['environment'] ?? 'live'})`,
+    `Katalógus audit: ${data['errorCount'] ?? 0} hiba, ${(data['fixed'] ?? []).length} javítva (${data['environment'] ?? 'live'})`,
   displayName: 'Belső értesítő – katalógus audit',
   previewData: {
     environment: 'live',
@@ -63,6 +76,7 @@ export const template = {
       ['Hibás licencverzió', '2'],
       ['Hibás termékfájl', '0'],
     ] as Row[],
+    fixed: ['konyvvizsgalat (éles): „XLNT Könyvvizsgálat programcsomag” → „XLNT Könyvvizsgálat”'],
     issues: ['XLNT Devizabank – teljes csomag: Nincs ilyen lookup key a Stripe-ban.'],
   },
 } satisfies TemplateEntry

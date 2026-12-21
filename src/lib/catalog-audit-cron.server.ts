@@ -2,15 +2,17 @@
  * Weekly automated catalog audit.
  *
  * Called by the scheduled job (pg_cron → /api/public/katalogus-audit/cron).
- * Runs the read-only audit, stores the outcome in `app_settings`
- * (`catalog_audit_cron`) so the admin UI can show the last run, and emails the
- * owner ONLY when the audit found errors (or the run itself failed).
- * Warning-only results are recorded silently.
+ * Runs the audit, repairs the findings that have exactly one safe remedy
+ * (Stripe display names, inactive matching prices, stale token paths), keeps
+ * the Stripe names of the other environment in step (publishing copies test
+ * names to live), stores the outcome in `app_settings` (`catalog_audit_cron`)
+ * and emails the owner whenever something was repaired or is still open —
+ * warnings included.
  */
 
 import { runCatalogAudit } from "./catalog-audit.server";
 import { getSetting, setSetting } from "./app-settings.server";
-import type { CatalogAuditCronState } from "./catalog-audit-cron";
+import { auditNeedsNotice, type CatalogAuditCronState } from "./catalog-audit-cron";
 import { sendEmails } from "./notify.server";
 import type { StripeEnv } from "./stripe.server";
 import type { CatalogAuditReport } from "./catalog-audit";
@@ -22,13 +24,13 @@ const MAX_ISSUES_IN_EMAIL = 25;
 function collectIssues(report: CatalogAuditReport): string[] {
   const issues: string[] = [];
   for (const row of report.tiers) {
-    if (row.status !== "error") continue;
+    if (row.status === "ok") continue;
     for (const issue of row.issues) {
       issues.push(`${row.productName} – ${row.tierLabel} (${row.priceId}): ${issue}`);
     }
   }
   for (const row of report.downloads) {
-    if (row.status !== "error") continue;
+    if (row.status === "ok") continue;
     for (const issue of row.issues) issues.push(`${row.productName}: ${issue}`);
   }
   return issues;
@@ -57,20 +59,57 @@ export async function runScheduledCatalogAudit(
     notified: false,
     error: null,
     issues: [],
+    fixed: [],
   };
 
   try {
-    const report = await runCatalogAudit(environment);
+    let report = await runCatalogAudit(environment);
+    const fixed: string[] = [];
+    const envLabel = environment === "live" ? "éles" : "teszt";
+
+    const open =
+      report.summary.tierError +
+      report.summary.tierWarn +
+      report.summary.downloadError +
+      report.summary.downloadWarn;
+    if (open > 0 && !report.stripeError) {
+      const { fixCatalogIssues } = await import("./catalog-fix.server");
+      const result = await fixCatalogIssues(environment);
+      for (const action of result.actions) {
+        if (action.ok) fixed.push(`${action.slug} (${envLabel}): ${action.detail}`);
+      }
+      if (result.actions.length > 0) report = await runCatalogAudit(environment);
+    }
+
+    // Publishing copies the test names over the live ones, so a name fixed in
+    // only one environment would come back wrong after the next publish.
+    try {
+      const other: StripeEnv = environment === "live" ? "sandbox" : "live";
+      const { syncStripeProductNames } = await import("./stripe-product-names.server");
+      const sync = await syncStripeProductNames(other);
+      const otherLabel = other === "live" ? "éles" : "teszt";
+      for (const line of sync.updated) fixed.push(`Stripe név (${otherLabel}): ${line}`);
+    } catch (error) {
+      console.error("Catalog audit: other-environment name sync failed:", error);
+    }
+
     const errorCount = report.summary.tierError + report.summary.downloadError;
     const warnCount = report.summary.tierWarn + report.summary.downloadWarn;
     const issues = collectIssues(report);
-    state = { ...state, lastRunAt: report.ranAt, errorCount, warnCount, issues };
+    state = { ...state, lastRunAt: report.ranAt, errorCount, warnCount, issues, fixed };
 
     if (report.stripeError) {
       state.error = report.stripeError;
     }
 
-    if (errorCount > 0 || report.stripeError) {
+    if (
+      auditNeedsNotice({
+        errorCount,
+        warnCount,
+        fixedCount: fixed.length,
+        stripeError: report.stripeError ?? null,
+      })
+    ) {
       state.notified = await sendEmails([
         {
           template: "belso-katalogus-audit",
@@ -91,6 +130,7 @@ export async function runScheduledCatalogAudit(
               ...(report.stripeError ? [["Stripe hiba", report.stripeError]] : []),
             ],
             issues: issues.slice(0, MAX_ISSUES_IN_EMAIL),
+            fixed: fixed.slice(0, MAX_ISSUES_IN_EMAIL),
           },
         },
       ]);
@@ -135,5 +175,6 @@ export async function catalogAuditCronState(): Promise<CatalogAuditCronState | n
     notified: value["notified"] === true,
     error: value["error"] ?? null,
     issues: Array.isArray(value["issues"]) ? (value["issues"] as string[]) : [],
+    fixed: Array.isArray(value["fixed"]) ? (value["fixed"] as string[]) : [],
   };
 }

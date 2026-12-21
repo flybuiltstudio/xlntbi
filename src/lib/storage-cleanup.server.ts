@@ -28,6 +28,8 @@ export type StorageCleanupReport = {
   totalObjects: number;
   referenced: number;
   freshSkipped: number;
+  /** Unreferenced but younger than FRESH_DAYS: listed, not yet deletable. */
+  fresh: (OrphanRow & { deletableFrom: string })[];
   orphans: OrphanRow[];
 };
 
@@ -112,6 +114,7 @@ export async function scanStorageOrphans(): Promise<StorageCleanupReport> {
   let referenced = 0;
   let freshSkipped = 0;
   const orphans: OrphanRow[] = [];
+  const fresh: StorageCleanupReport["fresh"] = [];
 
   for (const object of objects) {
     if (refs.has(object.path)) {
@@ -121,6 +124,12 @@ export async function scanStorageOrphans(): Promise<StorageCleanupReport> {
     const stamp = object.updatedAt ? Date.parse(object.updatedAt) : NaN;
     if (!Number.isNaN(stamp) && stamp > freshBefore) {
       freshSkipped += 1;
+      fresh.push({
+        path: object.path,
+        size: object.size,
+        updatedAt: object.updatedAt,
+        deletableFrom: new Date(stamp + FRESH_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+      });
       continue;
     }
     orphans.push({ path: object.path, size: object.size, updatedAt: object.updatedAt });
@@ -133,6 +142,7 @@ export async function scanStorageOrphans(): Promise<StorageCleanupReport> {
     totalObjects: objects.length,
     referenced,
     freshSkipped,
+    fresh,
     orphans,
   };
 }

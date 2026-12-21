@@ -13,6 +13,7 @@ type Report = {
   totalObjects?: number;
   referenced?: number;
   freshSkipped?: number;
+  fresh?: (OrphanRow & { deletableFrom: string })[];
   orphans?: OrphanRow[];
 };
 
@@ -128,7 +129,7 @@ export function StorageCleanupPanel() {
         {report ? (
           <span className="text-sm text-muted-foreground">
             Utolsó futás: {formatDate(report.ranAt)} · {report.totalObjects ?? 0} fájl ·{" "}
-            {report.referenced ?? 0} hivatkozott · {report.freshSkipped ?? 0} friss (kihagyva)
+            {report.referenced ?? 0} hivatkozott · {report.freshSkipped ?? 0} friss, még védett
           </span>
         ) : null}
       </div>
@@ -204,13 +205,55 @@ export function StorageCleanupPanel() {
         </div>
       ) : report ? (
         <p className="text-sm text-muted-foreground">
-          Nincs hivatkozás nélküli fájl — a tárolóban minden fájlra mutat élő hivatkozás.
+          {(report.freshSkipped ?? 0) > 0
+            ? "Törölhető fájl most nincs. A lent felsorolt friss fájlokra viszont semmi sem hivatkozik."
+            : "Nincs hivatkozás nélküli fájl — a tárolóban minden fájlra mutat élő hivatkozás."}
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">
           Indítsd el az ellenőrzést, vagy nézd meg a heti karbantartás legutóbbi jelentését.
         </p>
       )}
+
+      {report && (report.freshSkipped ?? 0) > 0 ? (
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold text-foreground">
+            Friss, hivatkozás nélküli fájlok (még védettek)
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Ezekre semmi sem hivatkozik, de 30 napnál frissebbek, ezért a törlést csak a megadott
+            naptól ajánlja fel — így egy éppen feltöltött, még be nem kötött fájl nem veszhet el.
+          </p>
+          {report.fresh && report.fresh.length > 0 ? (
+            <div className="overflow-x-auto rounded-xl border border-border">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2">Fájl útvonala</th>
+                    <th className="px-3 py-2">Méret</th>
+                    <th className="px-3 py-2">Módosítva</th>
+                    <th className="px-3 py-2">Törölhető ettől</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.fresh.map((row) => (
+                    <tr key={row.path} className="border-t border-border">
+                      <td className="px-3 py-2 font-mono text-xs">{row.path}</td>
+                      <td className="px-3 py-2">{formatSize(row.size)}</td>
+                      <td className="px-3 py-2">{formatDate(row.updatedAt)}</td>
+                      <td className="px-3 py-2">{formatDate(row.deletableFrom)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              A fájlnevekhez indítsd el újra az ellenőrzést.
+            </p>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

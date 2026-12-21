@@ -49,6 +49,10 @@ function chunk<T>(items: T[], size: number): T[][] {
 export async function listStripeProductNameStatus(
   environment: StripeEnv,
 ): Promise<StripeNameReport> {
+  // Admin-created products and name/price overrides are layered on at runtime;
+  // without this the list silently omits them (and reports them as fine).
+  const { ensureProductOverrides } = await import("./product-overrides.server");
+  await ensureProductOverrides(true);
   const targets = catalogNameTargets();
   const rows: StripeNameRow[] = [];
 

@@ -33,3 +33,7 @@
 
 - [x] Kapcsolat és Konzultáció: egységes, teljes 13 témás lista HU/EN; mind a négy oldal asztali és mobil böngészős próbája sikeres.
 - [x] Könyvelés / EV könyvelés: a könyveléshez.pdf nyolc pontja automatikusan az üzenetbe kerül HU/EN Kapcsolat és Konzultáció oldalakon, a meglévő szöveg megőrzésével. 7 teszt és mind a négy oldal mobil/asztali működési próbája sikeres; valódi beküldés nem történt.
+
+- [x] Katalógus-ellenőrzés: a Könyvvizsgálat Stripe-neve teszt és éles környezetben javítva; az admin-termékek is szerepelnek a Stripe terméknevek listában (73 ár); a heti futás maga javít és figyelmeztetésnél is levelet küld. Mindkét környezetben 43 termék / 74 licenc hibátlan; valódi vásárlás és letöltés nem történt.
+- [x] Biztonsági ellenőrzés: az egyszer használatos kóddal hitelesített heti katalógus-feladat téves találata megszűnt, a hívási címből a felesleges érték törölve.
+- [x] Tároló-takarítás: a lecserélt régi Könyvvizsgálat-kép törölve; a friss, hivatkozás nélküli fájlokat a lap névvel és törölhetőségi dátummal mutatja.
