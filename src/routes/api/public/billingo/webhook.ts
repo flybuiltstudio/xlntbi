@@ -5,8 +5,9 @@ import { billingoWebhookAuthorized } from "@/lib/cron-auth.server";
 /**
  * Billingo webhook endpoint.
  *
- * The caller is verified with a shared secret in the `x-webhook-secret`
- * header; a secret in the URL is not accepted. The payload itself is never
+ * The caller is verified with a shared secret passed either as `?secret=` or
+ * in the `x-webhook-secret` header (Billingo documents no custom headers for
+ * its webhook calls). The payload itself is never
  * trusted: the document is re-fetched from the Billingo API before anything is
  * written.
  *

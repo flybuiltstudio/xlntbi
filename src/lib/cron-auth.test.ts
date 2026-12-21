@@ -25,9 +25,15 @@ describe("outside-callable endpoint secrets", () => {
     ).toBe(true);
   });
 
-  it("rejects the secret in the URL", () => {
+  it("rejects the cron secret in the URL", () => {
     expect(cronAuthorized(new Request(`${URL_BASE}?secret=cron-value-1`))).toBe(false);
-    expect(billingoWebhookAuthorized(new Request(`${URL_BASE}?secret=hook-value-1`))).toBe(false);
+  });
+
+  it("still accepts the Billingo secret in the URL, and only the right one", () => {
+    expect(billingoWebhookAuthorized(new Request(`${URL_BASE}?secret=hook-value-1`))).toBe(true);
+    expect(billingoWebhookAuthorized(new Request(`${URL_BASE}?secret=hook-value-2`))).toBe(false);
+    expect(billingoWebhookAuthorized(new Request(`${URL_BASE}?secret=`))).toBe(false);
+    expect(billingoWebhookAuthorized(new Request(URL_BASE))).toBe(false);
   });
 
   it("rejects a wrong or missing header and an unset secret", () => {

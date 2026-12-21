@@ -1,8 +1,9 @@
 /**
  * Shared caller verification for the outside-callable endpoints under
  * /api/public/*. The prefix bypasses site auth, so every handler must verify
- * the shared secret itself. The secret is accepted in a request header only:
- * a value in the URL ends up in access logs, so `?secret=` is never honoured.
+ * the shared secret itself. The scheduled endpoints accept it in a request
+ * header only: a value in the URL ends up in access logs. The Billingo webhook
+ * is the one exception, see below.
  */
 export function headerSecretMatches(
   request: Request,
@@ -27,11 +28,21 @@ export function cronAuthorized(request: Request): boolean {
   return headerSecretMatches(request, "x-cron-secret", expected);
 }
 
-/** Billingo webhook: `x-webhook-secret` header. */
+/**
+ * Billingo webhook: `x-webhook-secret` header, or `?secret=` in the URL.
+ * Billingo's public documentation describes no way to add a custom header to
+ * its webhook calls, so the URL form stays accepted for this one endpoint.
+ */
 export function billingoWebhookAuthorized(request: Request): boolean {
   const expected = process.env["BILLINGO_WEBHOOK_SECRET"];
   if (!expected) console.error("BILLINGO_WEBHOOK_SECRET nincs beállítva.");
-  return headerSecretMatches(request, "x-webhook-secret", expected);
+  if (headerSecretMatches(request, "x-webhook-secret", expected)) return true;
+  const fromUrl = new URL(request.url).searchParams.get("secret") ?? "";
+  return headerSecretMatches(
+    new Request("https://local.invalid/", { headers: { "x-webhook-secret": fromUrl } }),
+    "x-webhook-secret",
+    expected,
+  );
 }
 
 /** Uniform JSON response for the cron endpoints. */
