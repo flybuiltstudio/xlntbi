@@ -37,3 +37,4 @@
 - [x] Katalógus-ellenőrzés: a Könyvvizsgálat Stripe-neve teszt és éles környezetben javítva; az admin-termékek is szerepelnek a Stripe terméknevek listában (73 ár); a heti futás maga javít és figyelmeztetésnél is levelet küld. Mindkét környezetben 43 termék / 74 licenc hibátlan; valódi vásárlás és letöltés nem történt.
 - [x] Biztonsági ellenőrzés: az egyszer használatos kóddal hitelesített heti katalógus-feladat téves találata megszűnt, a hívási címből a felesleges érték törölve.
 - [x] Tároló-takarítás: a lecserélt régi Könyvvizsgálat-kép törölve; a friss, hivatkozás nélküli fájlokat a lap névvel és törölhetőségi dátummal mutatja.
+- [x] Biztonsági ellenőrzés: a „Hitelesítés bekapcsolása” a hitelesítő értéket a kérés fejlécében küldi, a címből a régit is kiveszi; próbafeladaton ellenőrizve, a találat utána megszűnt.

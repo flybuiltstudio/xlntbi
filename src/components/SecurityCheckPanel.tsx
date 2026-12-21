@@ -64,7 +64,7 @@ const TYPE_INFO: Record<
     title: "Időzített feladat hitelesítés nélkül",
     auto: false,
     defaultChoice: "keep",
-    help: "Az időzített feladat hitelesítő érték nélkül hívja a végpontot. A javítás a biztonságos tárolóból olvasott titokkal hívja tovább.",
+    help: "Az időzített feladat hitelesítő érték nélkül hívja a végpontot. A javítás a hitelesítő értéket a kérés fejlécében küldi el, a hívási címbe nem kerül.",
     choices: [
       { value: "keep", label: "Maradjon így" },
       { value: "fix", label: "Hitelesítés bekapcsolása" },

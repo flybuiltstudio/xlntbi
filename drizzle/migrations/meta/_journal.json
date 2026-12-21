@@ -127,6 +127,13 @@
       "when": 1797885279528,
       "tag": "0017_security_selfcheck_accepts_cron_nonce",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797885685164,
+      "tag": "0018_security_autofix_cron_header_secret",
+      "breakpoints": true
     }
   ]
 }
