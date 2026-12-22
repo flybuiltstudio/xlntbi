@@ -7,7 +7,7 @@ import {
 } from "@/lib/product-overrides";
 
 const TITLE_BASE = "XLNT AuditXML ellenőrző és javító program | EXCELlent Business Intelligence";
-const DESCRIPTION_BASE = "Ellenőrizd és javítsd gyorsan a NAV AuditXML (SAF-T) exportfájlokat, mielőtt beküldenéd vagy továbbadnád azokat.";
+const DESCRIPTION_BASE = "MKVK AuditXML és NAV számla adatexport XML-ek ellenőrzése és javítása: karakterek, dátumok, fejléc és EU-adószám. Önálló Windows-program.";
 const H1 = "XLNT AuditXML ellenőrző, javító";
 const CANONICAL = "https://xlntbi.hu/termek/auditxml-ellenorzo-javito";
 const SLUG = "auditxml-ellenorzo-javito";
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/termek/auditxml-ellenorzo-javito")({
                   "@context": "https://schema.org",
                   "@type": "SoftwareApplication",
                   "name": "XLNT AuditXML ellenőrző, javító",
-                  "description": "Ellenőrizd és javítsd gyorsan a NAV AuditXML (SAF-T) exportfájlokat, mielőtt beküldenéd vagy továbbadnád azokat.",
+                  "description": DESCRIPTION(),
                   "applicationCategory": "BusinessApplication",
                   "operatingSystem": "Windows",
                   "url": "https://xlntbi.hu/termek/auditxml-ellenorzo-javito",
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/termek/auditxml-ellenorzo-javito")({
                   },
                   "offers": {
                             "@type": "Offer",
-                            "price": "4990",
+                            "price": String(productTierPrice(SLUG, "teljes_licenc", 4990)),
                             "priceCurrency": "HUF",
                             "availability": "https://schema.org/InStock",
                             "url": "https://xlntbi.hu/termek/auditxml-ellenorzo-javito"

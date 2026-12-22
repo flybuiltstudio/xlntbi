@@ -1633,20 +1633,22 @@ export const products: Product[] = [
     currency: "HUF",
     image: auditXmlImg,
     metaTitle: "XLNT AuditXML Ellenőrző-Javító | EXCELlent",
-    metaDescription:
-      "MKVK AuditXML és NAV számla adatexport XML-ek ellenőrzése és a gyakori hibák javítása. Windows .exe.",
+    metaDescription: "MKVK AuditXML és NAV számla adatexport XML-ek ellenőrzése és javítása: karakterek, dátumok, fejléc és EU-adószám. Önálló Windows-program.",
     intro: [
-      "Egy kis, önálló Windows-segédeszköz, amely gyorsan ellenőrzi az AuditXML és a NAV számla adatexport állományokat, és a leggyakoribb, gépiesen javítható hibákat – külön rákérdezés után – ki is javítja: sérült ékezetek, rossz kódolás, túl hosszú mező, vesszős tizedesjel, hibás dátumformátum. Amit nem lehet biztonságosan javítani, azt csak jelzi.",
+      "Egy kis, önálló Windows-segédeszköz, amely gyorsan ellenőrzi az AuditXML és a NAV számla adatexport állományokat, és a leggyakoribb, gépiesen javítható hibákat – külön rákérdezés után – ki is javítja: sérült ékezetek, rossz kódolás, érvénytelen vezérlő- és karakterhivatkozások, túl hosszú mezők, hibás dátum- és tizedesjel-formátum, hiányzó fejlécadatok. Amit nem lehet biztonságosan javítani, azt csak jelzi.",
       "A program áttekinthető, sötét témájú felülete bal oldalon az ellenőrzést, jobb oldalon a részletes naplót mutatja.",
     ],
     features: [
-      "Két formátum: MKVK AuditXML (1.0.1.0 és 1.0.23.0) és NAV számla adatexport XML; a formátumot automatikusan felismeri.",
-      "Séma-ellenőrzés: a beépített XSD sémák szerint ellenőriz, internet és külön sémafájl nélkül.",
-      "Gyakori hibák javítása: ékezetek és kódolás helyreállítása, túl hosszú mező levágása, vesszős tizedesjel és hibás dátumformátum igazítása, AuditXML-nél hiányzó fejléc pótlása.",
-      "Napló és biztonság: tételes napló készül; a javított fájl külön mentődik, az eredeti érintetlen marad.",
+      "Két formátum, egy eszköz: MKVK AuditXML (1.0.1.0, 1.0.23.0 és 1.0.26.0) és NAV számla adatexport XML; a formátumot a gyökérelem alapján automatikusan felismeri.",
+      "Séma-ellenőrzés: a beépített hivatalos XSD sémák szerint ellenőriz, internet és külön sémafájl nélkül.",
+      "Karakterszintű javítás: sérült ékezetek és kódolás helyreállítása, érvénytelen vezérlőkarakterek és tiltott karakterhivatkozások (pl. &#x1F;) eltávolítása, escapeletlen & javítása.",
+      "Formátumjavítás: túl hosszú mezők levágása, hibás dátum- és tizedesjel-formátum igazítása a séma szerinti alakra, érték módosítása nélkül.",
+      "Fejléc-pótlás: AuditXML-nél a hiányzó kötelező fejléc (Verzió, Létrehozó program, Létrehozva) pótlása.",
+      "Közösségi adószám rendezése: a magyar adószám mezőbe tévedt külföldi (közösségi) adószám áthelyezése a megfelelő EU-adószám mezőbe – ütköző vagy bizonytalan esetben csak jelzéssel.",
+      "Napló és biztonság: minden észlelt és javított hibáról tételes napló készül; a javított fájl külön mentődik, az eredeti érintetlen marad.",
       "Öt lépésben dolgozik: beolvasás, karakterjavítás, séma-ellenőrzés, automatikus javítás, kész XML.",
     ],
-    why: "Könyvelőirodáknak, könyvvizsgálóknak és vállalati pénzügyeseknek, akik rendszeresen állítanak elő vagy fogadnak MKVK AuditXML, illetve NAV számla adatexport állományokat, és biztosra akarnak menni a beküldés előtt. Gyorsabb a hibakeresés, mint kézzel, a program nem talál ki adatot, és két gombbal használható – XML-ismeret nélkül. Rendszerkövetelmény: Windows 10 / 11 (64 bit), önálló .exe, nem igényel Python-, Office- vagy internet-hozzáférést; az adatok a gépen maradnak.",
+    why: "Könyvelőirodáknak, könyvvizsgálóknak és vállalati pénzügyeseknek, akik MKVK AuditXML vagy NAV számla adatexport állományokat állítanak elő vagy fogadnak, és biztosra akarnak menni a beküldés előtt. Gyorsabb a hibakeresés és -javítás, mint kézzel; a beadás előtt kiderül, ha valami nem felel meg a sémának. A program nem talál ki és nem ír felül adatot; ami bizonytalan vagy ütköző, azt csak jelzi. Két gombbal használható, nem kell hozzá XML-ismeret. Rendszerkövetelmény: Windows 10 / 11 (64 bit), önálló .exe – nem igényel Python-, Office- vagy internet-hozzáférést a működéshez; az adatok a gépen maradnak.",
     tiers: [
       {
         id: "teljes_licenc",

@@ -34,7 +34,9 @@ export const Route = createFileRoute("/en/product/$slug")({
       name: nameEn ?? product.name,
       tagline: product.slug === "univerzalis-bank-konverter"
         ? "Automatic bank statement converter for accounting firms and businesses"
-        : product.tagline ?? null,
+        : product.slug === "auditxml-ellenorzo-javito"
+          ? "Checker and fixer for MKVK AuditXML and NAV invoice data-export XML files"
+          : product.tagline ?? null,
       image: product.image,
       status: product.status,
       price: product.price,
@@ -43,13 +45,15 @@ export const Route = createFileRoute("/en/product/$slug")({
         id: tier.id,
         label: product.slug === "univerzalis-bank-konverter"
           ? tier.id === "egyszeri_licenc_1_pc" ? "One-time licence (1 PC)" : "Office licence (unlimited PCs, CLI)"
-          : tier.label,
+          : product.slug === "auditxml-ellenorzo-javito" ? "Full licence" : tier.label,
         price: tier.price,
         note: product.slug === "univerzalis-bank-konverter"
           ? tier.id === "egyszeri_licenc_1_pc"
             ? "For individual accountants and micro-businesses. Bound to one computer, with perpetual use of the current version."
             : "For accounting firms: no machine binding, use on unlimited computers. Automated CLI scripts and one year of free updates."
-          : tier.note ?? null,
+          : product.slug === "auditxml-ellenorzo-javito"
+            ? "One-time fee, unlimited use – no monthly or annual costs."
+            : tier.note ?? null,
       })),
       intro: english?.intro.length
         ? english.intro
@@ -201,7 +205,7 @@ function EnglishProductPage() {
               VAT exempt (AAM) – no VAT is added. Digital product, delivered by download.
             </p>
 
-            {data.tiers.length > 1 ? (
+            {data.tiers.length > 1 || data.slug === "auditxml-ellenorzo-javito" ? (
               <div className="mt-6 rounded-xl border border-border p-5">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Licence packages
