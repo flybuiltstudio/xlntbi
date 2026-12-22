@@ -38,3 +38,5 @@
 - [x] Biztonsági ellenőrzés: az egyszer használatos kóddal hitelesített heti katalógus-feladat téves találata megszűnt, a hívási címből a felesleges érték törölve.
 - [x] Tároló-takarítás: a lecserélt régi Könyvvizsgálat-kép törölve; a friss, hivatkozás nélküli fájlokat a lap névvel és törölhetőségi dátummal mutatja.
 - [x] Biztonsági ellenőrzés: a „Hitelesítés bekapcsolása” a hitelesítő értéket a kérés fejlécében küldi, a címből a régit is kiveszi; próbafeladaton ellenőrizve, a találat utána megszűnt.
+
+- [x] Könyvvizsgálat: termékajánló-6 alapján kilenc HU/EN funkciópont frissítve, két új pont hozzáadva (66 mindkét nyelven); v0.32.0 és AuditXML-generátor v1.2.0, listaárak megtartva. A 289 687 616 bájtos ZIP feltöltve a meglévő védett helyére, teljes ZIP- és admin épségellenőrzés sikeres; HU/EN éles és előnézeti oldalak, mind az öt Stripe-ár és korábbi letöltési hivatkozások teszt/éles katalógus-ellenőrzése rendben. Valódi vásárlást, vásárlói letöltést és Windows-programindítást nem végeztünk; adminpróba ideiglenes tesztfiókkal.
