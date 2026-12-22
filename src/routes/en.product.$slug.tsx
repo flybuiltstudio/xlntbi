@@ -32,16 +32,24 @@ export const Route = createFileRoute("/en/product/$slug")({
     return {
       slug: product.slug,
       name: nameEn ?? product.name,
-      tagline: product.tagline ?? null,
+      tagline: product.slug === "univerzalis-bank-konverter"
+        ? "Automatic bank statement converter for accounting firms and businesses"
+        : product.tagline ?? null,
       image: product.image,
       status: product.status,
       price: product.price,
       priceFrom: priceFrom(product),
       tiers: product.tiers.map((tier) => ({
         id: tier.id,
-        label: tier.label,
+        label: product.slug === "univerzalis-bank-konverter"
+          ? tier.id === "egyszeri_licenc_1_pc" ? "One-time licence (1 PC)" : "Office licence (unlimited PCs, CLI)"
+          : tier.label,
         price: tier.price,
-        note: tier.note ?? null,
+        note: product.slug === "univerzalis-bank-konverter"
+          ? tier.id === "egyszeri_licenc_1_pc"
+            ? "For individual accountants and micro-businesses. Bound to one computer, with perpetual use of the current version."
+            : "For accounting firms: no machine binding, use on unlimited computers. Automated CLI scripts and one year of free updates."
+          : tier.note ?? null,
       })),
       intro: english?.intro.length
         ? english.intro

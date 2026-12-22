@@ -6,8 +6,8 @@ import {
   productTierPrice,
 } from "@/lib/product-overrides";
 
-const TITLE_BASE = "XLNT Univerzális bankkivonat konverter | EXCELlent Business Intelligence";
-const DESCRIPTION_BASE = "Alakíts át bármely bank kivonatát a könyvelőprogramod által elfogadott formátumra, rugalmasan testreszabható beállításokkal.";
+const TITLE_BASE = "XLNT Univerzális bankkivonat-konverter | EXCELlent";
+const DESCRIPTION_BASE = "Bankkivonatok PDF, Excel, CSV, XML és képfájlokból Excelbe vagy könyvelőprogram-importba. OCR, egyenlegellenőrzés, RLB, Kulcs-Soft, SAP és Navision / BC.";
 const H1 = "XLNT Univerzális bank konverter";
 const CANONICAL = "https://xlntbi.hu/termek/univerzalis-bank-konverter";
 const SLUG = "univerzalis-bank-konverter";
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/termek/univerzalis-bank-konverter")({
                   "@context": "https://schema.org",
                   "@type": "SoftwareApplication",
                   "name": "XLNT Univerzális bank konverter",
-                  "description": "Alakíts át bármely bank kivonatát a könyvelőprogramod által elfogadott formátumra, rugalmasan testreszabható beállításokkal.",
+                  "description": DESCRIPTION(),
                   "applicationCategory": "BusinessApplication",
                   "operatingSystem": "Windows",
                   "url": "https://xlntbi.hu/termek/univerzalis-bank-konverter",
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/termek/univerzalis-bank-konverter")({
                   },
                   "offers": {
                             "@type": "Offer",
-                            "price": "19900",
+                            "price": String(productTierPrice(SLUG, "egyszeri_licenc_1_pc", 19900)),
                             "priceCurrency": "HUF",
                             "availability": "https://schema.org/InStock",
                             "url": "https://xlntbi.hu/termek/univerzalis-bank-konverter"
