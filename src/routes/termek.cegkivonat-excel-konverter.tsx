@@ -7,7 +7,7 @@ import {
 } from "@/lib/product-overrides";
 
 const TITLE_BASE = "XLNT Cégkivonat Excel konverter | EXCELlent Business Intelligence";
-const DESCRIPTION_BASE = "Alakítsd át a céginformációs szolgálat cégkivonatait automatikusan Excel táblázattá, gyors adatfeldolgozáshoz.";
+const DESCRIPTION_BASE = "Cégkivonat, NAV-adatlap és OPTEN-dokumentum PDF-ből rendezett Excelbe: több fájl egyszerre, DigitAudit-lap, OCR. Önálló Windows-program, feltöltés nélkül.";
 const H1 = "XLNT Cégkivonat Excel konverter";
 const CANONICAL = "https://xlntbi.hu/termek/cegkivonat-excel-konverter";
 const SLUG = "cegkivonat-excel-konverter";
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/termek/cegkivonat-excel-konverter")({
                   "@context": "https://schema.org",
                   "@type": "SoftwareApplication",
                   "name": "XLNT Cégkivonat Excel konverter",
-                  "description": "Alakítsd át a céginformációs szolgálat cégkivonatait automatikusan Excel táblázattá, gyors adatfeldolgozáshoz.",
+                  "description": DESCRIPTION(),
                   "applicationCategory": "BusinessApplication",
                   "operatingSystem": "Windows",
                   "url": "https://xlntbi.hu/termek/cegkivonat-excel-konverter",
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/termek/cegkivonat-excel-konverter")({
                   },
                   "offers": {
                             "@type": "Offer",
-                            "price": "12900",
+                            "price": String(productTierPrice(SLUG, "orokos_licenc", 14900)),
                             "priceCurrency": "HUF",
                             "availability": "https://schema.org/InStock",
                             "url": "https://xlntbi.hu/termek/cegkivonat-excel-konverter"

@@ -73,7 +73,7 @@ export const PRODUCT_SUMMARY_EN: Record<string, string> = {
   beszamolo:
     "During closing season, most of the time is spent moving data between the ledger, the balance sheet, the tax calculation, the tax returns and the notes to the accounts. This file connects that whole chain: you upload the trial balance once, and the financial statements, notes, the OBR file, the corporate tax or KIVA return and the local business tax return are all produced from the same data set.",
   "cegkivonat-excel-konverter":
-    "If you have ever manually copied a Hungarian company extract's data into Excel, you know how long it takes. This program automatically extracts all the data from the PDF and turns it into a clear, ready-to-use Excel file.",
+    "Hungarian company extracts, NAV data sheets and OPTEN documents from PDF into a well-ordered Excel workbook – several files and companies at once, on your own computer, with no upload.",
   "havi-riport":
     "One import, more than 25 finished report sheets. Load the trial balance or the ledger export from your accounting software, press one button, and the workbook fills the balance sheet, the income statement (annual, simplified and monthly), the cash flow, the receivables and payables ageing, the VAT summary, the dashboard and the notes-to-the-accounts detail sheets – all in Excel on your own computer, with no data connection and no monthly fee.",
   "havi-riport-en":

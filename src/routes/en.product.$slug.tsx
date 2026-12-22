@@ -36,7 +36,9 @@ export const Route = createFileRoute("/en/product/$slug")({
         ? "Automatic bank statement converter for accounting firms and businesses"
         : product.slug === "auditxml-ellenorzo-javito"
           ? "Checker and fixer for MKVK AuditXML and NAV invoice data-export XML files"
-          : product.tagline ?? null,
+          : product.slug === "cegkivonat-excel-konverter"
+            ? "Company extracts, NAV data sheets and OPTEN documents – in a well-ordered Excel workbook with one click"
+            : product.tagline ?? null,
       image: product.image,
       status: product.status,
       price: product.price,
