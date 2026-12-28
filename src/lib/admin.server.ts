@@ -1035,7 +1035,7 @@ export async function invoiceSnapshotForOrder(
 // ---------------------------------------------------------------------------
 
 const PRODUCT_FILES_BUCKET = "termekfajlok";
-const PRODUCT_UPLOAD_MAX_BYTES = 300 * 1024 * 1024; // 300 MB
+const PRODUCT_UPLOAD_MAX_BYTES = 600 * 1024 * 1024; // 600 MB
 const CALCULATOR_UPLOAD_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export type ProductFileInfo = {
@@ -1143,7 +1143,7 @@ export async function createProductUploadUrl(input: {
     };
   }
   if (input.fileSize <= 0 || input.fileSize > PRODUCT_UPLOAD_MAX_BYTES) {
-    return { ok: false, error: "A fájl mérete legfeljebb 300 MB lehet." };
+    return { ok: false, error: "A fájl mérete legfeljebb 600 MB lehet." };
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.storage

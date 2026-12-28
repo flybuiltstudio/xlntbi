@@ -479,7 +479,7 @@ export function NewProductPanel() {
 
       <div className="mt-5 grid gap-4 md:grid-cols-3">
         <label className="flex flex-col text-xs font-semibold text-foreground">
-          <span className="flex-1">Termékfájl (xlsm / exe / zip / pdf, max. 300 MB)</span>
+          <span className="flex-1">Termékfájl (xlsm / exe / zip / pdf, max. 600 MB)</span>
           <AdminFilePicker inputKey={`file-${inputKey}`} accept=".xlsm,.exe,.zip,.pdf" file={productFile} onChange={setProductFile} />
         </label>
         <label className="flex flex-col text-xs font-semibold text-foreground">

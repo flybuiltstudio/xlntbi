@@ -31,7 +31,7 @@ import {
 const BUCKET = "termekfajlok";
 const FILE_EXTS = ["xlsm", "exe", "zip", "pdf"];
 const IMAGE_EXTS = ["jpg", "jpeg", "png", "webp"];
-const FILE_MAX_BYTES = 300 * 1024 * 1024;
+const FILE_MAX_BYTES = 600 * 1024 * 1024;
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const DOCX_MAX_BYTES = 10 * 1024 * 1024;
 const MIN_PRICE = 100;
@@ -249,7 +249,7 @@ export async function publishCustomProduct(input: {
     return { ok: false, error: "A termékfájl xlsm, exe, zip vagy pdf lehet." };
   }
   if (input.fileSize <= 0 || input.fileSize > FILE_MAX_BYTES) {
-    return { ok: false, error: "A termékfájl legfeljebb 300 MB lehet." };
+    return { ok: false, error: "A termékfájl legfeljebb 600 MB lehet." };
   }
   if (input.imageName && !IMAGE_EXTS.includes(ext(input.imageName))) {
     return { ok: false, error: "A termékkép jpg, png vagy webp lehet." };

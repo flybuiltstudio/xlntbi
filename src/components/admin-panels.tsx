@@ -1988,9 +1988,9 @@ export function ProductVersionPanel() {
     if (!selected || !file || busy) return;
     setError("");
     setMessage("");
-    if (file.size > 300 * 1024 * 1024) {
+    if (file.size > 600 * 1024 * 1024) {
       setError(
-        `A fájl túl nagy: ${formatFileSize(file.size)}. A megengedett maximum 300 MB.`,
+        `A fájl túl nagy: ${formatFileSize(file.size)}. A megengedett maximum 600 MB.`,
       );
       return;
     }
@@ -2093,7 +2093,7 @@ export function ProductVersionPanel() {
         ) : null}
 
         <label className="text-sm font-medium text-foreground">
-          Új verzió fájlja (.xlsm, .exe, .zip, .pdf, legfeljebb 300 MB)
+          Új verzió fájlja (.xlsm, .exe, .zip, .pdf, legfeljebb 600 MB)
           <AdminFilePicker inputKey={inputKey} accept=".xlsm,.exe,.zip,.pdf" disabled={busy} file={file} onChange={setFile} />
         </label>
 
