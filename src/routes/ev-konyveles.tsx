@@ -185,15 +185,15 @@ function EvKonyvelesPage() {
               <tbody>
                 <tr className="border-b border-border">
                   <td className="px-5 py-4 font-medium text-card-foreground">KATA könyvelés</td>
-                  <td className="px-5 py-4 text-card-foreground">10 ezer Ft / hó</td>
+                  <td className="px-5 py-4 text-card-foreground">12 ezer Ft / hó</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-4 font-medium text-card-foreground">
                     Átalányadózó egyéni vállalkozó könyvelése
                   </td>
                   <td className="px-5 py-4 text-card-foreground">
-                    50 ezer Ft / negyedévtől
-                    <span className="block text-xs text-muted-foreground">(kevesebb mint havi 17 ezer Ft)</span>
+                    55 ezer Ft / negyedévtől
+                    <span className="block text-xs text-muted-foreground">(kevesebb mint havi 18,5 ezer Ft)</span>
                   </td>
                 </tr>
               </tbody>
