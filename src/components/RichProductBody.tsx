@@ -206,8 +206,8 @@ export function RichProductBody(props: Props) {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-12 md:py-14">
-        <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.15fr]">
-          <div>
+        <div>
+          <div className="max-w-3xl">
             {content.programIntro ? (
               <p className="text-base leading-relaxed text-muted-foreground">
                 {content.programIntro}
@@ -238,29 +238,6 @@ export function RichProductBody(props: Props) {
               </a>
             </div>
           </div>
-          <ZoomImage image={content.heroImage} lang={lang} priority />
-        </div>
-      </section>
-
-      <section id="elonyok" className="scroll-mt-24 border-t border-border bg-secondary/60">
-        <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
-          <SectionTitle>{t.why}</SectionTitle>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {content.benefits.map((item) => (
-              <li
-                key={item.title}
-                className="rounded-xl border border-border bg-card p-5 transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transform-none"
-              >
-                <h3 className="flex items-start gap-2 text-base font-semibold text-card-foreground">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {[item.lead, item.rest].filter(Boolean).join(" ")}
-                </p>
-              </li>
-            ))}
-          </ul>
           {content.highlights.map((highlight) => (
             <div key={highlight.title} className="mt-8 rounded-xl bg-brand-dark p-6 md:p-8">
               <h3 className="flex items-start gap-3 text-xl font-semibold text-primary-foreground">
@@ -292,6 +269,31 @@ export function RichProductBody(props: Props) {
               ) : null}
             </div>
           ))}
+          <div className="mx-auto mt-10 max-w-4xl">
+            <ZoomImage image={content.heroImage} lang={lang} priority />
+          </div>
+        </div>
+      </section>
+
+      <section id="elonyok" className="scroll-mt-24 border-t border-border bg-secondary/60">
+        <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
+          <SectionTitle>{t.why}</SectionTitle>
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {content.benefits.map((item) => (
+              <li
+                key={item.title}
+                className="rounded-xl border border-border bg-card p-5 transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transform-none"
+              >
+                <h3 className="flex items-start gap-2 text-base font-semibold text-card-foreground">
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {[item.lead, item.rest].filter(Boolean).join(" ")}
+                </p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
