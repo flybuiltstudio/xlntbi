@@ -12,6 +12,8 @@ export type RichImageConfig = {
   width: number;
   height: number;
   caption: Localized;
+  /** Different picture for the English page (an English-language screenshot). */
+  en?: { src: string; width: number; height: number };
 };
 
 export type RichConfig = {
@@ -32,7 +34,7 @@ export type RichConfig = {
   roadmapKey: string;
   roadmapStrip: Localized;
   upcomingKey: string;
-  gallery: { title: Localized; note: Localized; images: RichImageConfig[] };
+  gallery: { title: Localized; note: Localized; navLabel: Localized; images: RichImageConfig[] };
   /** English licence labels and notes by tier id. */
   tiersEn: Record<string, { label: string; note: string }>;
 };
@@ -43,7 +45,12 @@ export type RichItem = { title: string; lead: string; rest: string };
 export type RichHighlight = { title: string; body: string; checks: string[]; note: string };
 
 export type RichContent = {
-  heroImage: RichImage;
+  /** Screenshot under the intro; null when the product has no brochure images. */
+  heroImage: RichImage | null;
+  /** Product illustration beside the intro, used when there is no screenshot. */
+  photo: { src: string; alt: string } | null;
+  /** Flat feature cards of the simple layout. */
+  featureList: RichItem[];
   tagline: string | null;
   programIntro: string | null;
   variants: RichItem[];
@@ -57,7 +64,7 @@ export type RichContent = {
     title: string;
     images: RichImage[];
     groups: Array<{ title: string; items: RichItem[] }>;
-  };
+  } | null;
   programs: Array<{
     id: string;
     title: string;
@@ -69,7 +76,7 @@ export type RichContent = {
   requirements: string[];
   roadmap: string[];
   upcoming: { title: string; body: string } | null;
-  gallery: { title: string; note: string; images: RichImage[] } | null;
+  gallery: { title: string; note: string; navLabel: string; images: RichImage[] } | null;
 };
 
 const SEPARATOR = /\s[–-]\s|\n/;
@@ -134,11 +141,71 @@ function toHighlight(text: string): RichHighlight {
 }
 
 function image(config: RichImageConfig, lang: Lang): RichImage {
+  const picture = lang === "en" && config.en ? config.en : config;
   return {
-    src: config.src,
-    width: config.width,
-    height: config.height,
+    src: picture.src,
+    width: picture.width,
+    height: picture.height,
     caption: config.caption[lang],
+  };
+}
+
+const COLON_TITLE = /^([^.:!?]{3,60}):\s+(\S[\s\S]*)$/;
+
+/** Card of the simple layout: a short "Title – text" or "Title: text" head, else plain text. */
+export function toSimpleItem(text: string): RichItem {
+  const dash = splitTitle(text);
+  if (dash.body && dash.title.length <= 80 && !/[.!?]/.test(dash.title)) {
+    return { title: dash.title, lead: dash.body, rest: "" };
+  }
+  const colon = COLON_TITLE.exec(text.trim());
+  if (colon) return { title: (colon[1] ?? "").trim(), lead: (colon[2] ?? "").trim(), rest: "" };
+  return { title: "", lead: clean(text), rest: "" };
+}
+
+const SIMPLE_TEXT = {
+  hu: { why: "Miért jó", gallery: "Képernyőképek", nav: "Képek" },
+  en: { why: "Why it helps", gallery: "Screenshots", nav: "Screenshots" },
+} as const;
+
+/**
+ * Layout for products without a chapter config: intro, highlight, screenshot,
+ * feature cards and gallery, built only from the published texts.
+ */
+export function buildSimpleRichContent(input: {
+  lang: Lang;
+  tagline: string | null;
+  intro: readonly string[];
+  features: readonly string[];
+  why: string | null;
+  images: readonly RichImageConfig[];
+  photo: { src: string; alt: string };
+}): RichContent {
+  const text = SIMPLE_TEXT[input.lang];
+  const pictures = input.images.map((entry) => image(entry, input.lang));
+  const hero = pictures[0] ?? null;
+  const rest = pictures.slice(1);
+  return {
+    heroImage: hero,
+    photo: hero ? null : input.photo,
+    featureList: input.features.map(toSimpleItem),
+    tagline: input.tagline,
+    programIntro: input.intro[0] ?? null,
+    variants: [],
+    priceNote: null,
+    extraIntro: input.intro.slice(1),
+    benefits: [],
+    highlights: input.why ? [{ title: text.why, body: input.why, checks: [], note: "" }] : [],
+    packages: [],
+    main: null,
+    programs: [],
+    bonus: null,
+    requirements: [],
+    roadmap: [],
+    upcoming: null,
+    gallery: rest.length
+      ? { title: text.gallery, note: "", navLabel: text.nav, images: rest }
+      : null,
   };
 }
 
@@ -263,6 +330,8 @@ export function buildRichContent(
   const mainPackage = packages[0];
   return {
     heroImage: image(config.heroImage, lang),
+    photo: null,
+    featureList: [],
     tagline: byRole("tagline")[0] ?? null,
     programIntro: byRole("programIntro")[0] ?? null,
     variants: byRole("variant").map((text) => toItem(text, true)),
@@ -287,6 +356,7 @@ export function buildRichContent(
       ? {
           title: config.gallery.title[lang],
           note: config.gallery.note[lang],
+          navLabel: config.gallery.navLabel[lang],
           images: config.gallery.images.map((entry) => image(entry, lang)),
         }
       : null,

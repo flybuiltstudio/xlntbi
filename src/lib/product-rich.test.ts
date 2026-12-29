@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildRichContent, splitLongTitle, splitTitle } from "./product-rich";
+import {
+  buildRichContent,
+  buildSimpleRichContent,
+  splitLongTitle,
+  splitTitle,
+  toSimpleItem,
+} from "./product-rich";
+import { productScreenshots } from "./product-rich-images";
 import { richConfigFor } from "./product-rich-configs";
 import fixture from "./product-rich.fixture.json";
 
@@ -23,7 +30,7 @@ describe("rich product layout", () => {
     expect(content).not.toBeNull();
     if (!content) return;
 
-    const grouped = content.main.groups.reduce((sum, group) => sum + group.items.length, 0);
+    const grouped = (content.main?.groups ?? []).reduce((sum, group) => sum + group.items.length, 0);
     const programItems = content.programs.reduce((sum, program) => sum + 1 + program.items.length, 0);
     const total =
       content.benefits.length +
@@ -40,7 +47,7 @@ describe("rich product layout", () => {
     expect(content.benefits).toHaveLength(7);
     expect(content.packages).toHaveLength(4);
     expect(grouped).toBe(58);
-    expect(content.main.groups.map((group) => group.title)).not.toContain("További funkciók");
+    expect(content.main?.groups.map((group) => group.title)).not.toContain("További funkciók");
     expect(content.programs.map((program) => program.items.length)).toEqual([5, 4]);
     expect(content.bonus?.items).toHaveLength(2);
     expect(content.requirements).toHaveLength(4);
@@ -52,7 +59,7 @@ describe("rich product layout", () => {
     expect(content.highlights[0]?.checks).toHaveLength(6);
     expect(content.highlights[0]?.note).toContain("427 feladata");
     expect(content.highlights[1]?.checks).toHaveLength(0);
-    expect(content.main.title).toBe(
+    expect(content.main?.title).toBe(
       "XLNT Könyvvizsgálat – DigitAudit / Metrum kiegészítő v0.65.0",
     );
     expect(content.variants).toHaveLength(2);
@@ -69,8 +76,42 @@ describe("rich product layout", () => {
     const hu = [...fixture.hu];
     hu.splice(20, 0, "Vadonatúj funkció – Leírás.");
     const content = buildRichContent(config, "hu", hu, hu, fixture.intro);
-    const last = content?.main.groups.at(-1);
+    const last = content?.main?.groups.at(-1);
     expect(last?.title).toBe("További funkciók");
     expect(last?.items.map((item) => item.title)).toEqual(["Vadonatúj funkció"]);
+  });
+
+  it("gives simple cards a title only for a short head", () => {
+    expect(toSimpleItem("Ügyfél Törzs importálás – a Kulcs-Softból exportált ügyfelek beilleszthetők.")).toEqual({
+      title: "Ügyfél Törzs importálás",
+      lead: "a Kulcs-Softból exportált ügyfelek beilleszthetők.",
+      rest: "",
+    });
+    expect(toSimpleItem("Kimenet: rendezett Excel-fájl.").title).toBe("Kimenet");
+    expect(toSimpleItem("Külön munkalap a fejlécadatoknak és külön munkalap a tételsoroknak.")).toEqual({
+      title: "",
+      lead: "Külön munkalap a fejlécadatoknak és külön munkalap a tételsoroknak.",
+      rest: "",
+    });
+  });
+
+  it("builds the simple layout with every feature and only supplied screenshots", () => {
+    const photo = { src: "/photo.jpg", alt: "Termék – illusztráció" };
+    const base = { tagline: null, intro: ["Első.", "Második."], features: ["A – b", "C"], why: "Mert jó." };
+    const plain = buildSimpleRichContent({ ...base, lang: "hu", images: [], photo });
+    expect(plain.featureList).toHaveLength(2);
+    expect(plain.heroImage).toBeNull();
+    expect(plain.photo).toEqual(photo);
+    expect(plain.gallery).toBeNull();
+    expect(plain.highlights.map((highlight) => highlight.body)).toEqual(["Mert jó."]);
+
+    const shots = productScreenshots("havi-riport");
+    expect(shots).toHaveLength(18);
+    const hu = buildSimpleRichContent({ ...base, lang: "hu", images: shots, photo });
+    const en = buildSimpleRichContent({ ...base, lang: "en", images: shots, photo });
+    expect(hu.photo).toBeNull();
+    expect(hu.gallery?.images).toHaveLength(17);
+    expect(en.heroImage?.src).not.toBe(hu.heroImage?.src);
+    expect(productScreenshots("univerzalis-bank-konverter")).toHaveLength(0);
   });
 });

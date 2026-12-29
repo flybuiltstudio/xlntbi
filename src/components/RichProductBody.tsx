@@ -19,11 +19,18 @@ type Props = {
   fileName: string | null;
   showDemo: boolean;
   vatNote: string;
+  /** Zero-priced product: the order buttons lead to the free download form. */
+  free?: boolean;
+  /** Short note under the closing order buttons. */
+  orderNote?: string;
+  /** English page whose description is not translated yet. */
+  untranslated?: boolean;
 };
 
 const TEXT = {
   hu: {
-    nav: ["Előnyök", "A csomag", "Programok", "Munkapapírok", "Árak"],
+    nav: { benefits: "Előnyök", contents: "A csomag", programs: "Programok", features: "Funkciók", prices: "Árak" },
+    freeOrder: "Ingyenes letöltés",
     why: "Miért érdemes?",
     contents: "A csomag tartalma",
     variants: "Két változat",
@@ -47,7 +54,8 @@ const TEXT = {
     sections: "Fejezetek",
   },
   en: {
-    nav: ["Benefits", "The package", "Programs", "Working papers", "Prices"],
+    nav: { benefits: "Benefits", contents: "The package", programs: "Programs", features: "Features", prices: "Prices" },
+    freeOrder: "Free download",
     why: "Why choose it?",
     contents: "What is in the package",
     variants: "Two editions",
@@ -72,7 +80,27 @@ const TEXT = {
   },
 } as const;
 
-const ANCHORS = ["elonyok", "csomag", "programok", "munkapapirok", "arak"] as const;
+const ORDER_BUTTON =
+  "inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-brand-dark";
+
+function OrderLink({ lang, slug, free }: { lang: Lang; slug: string; free: boolean }) {
+  if (free) {
+    return (
+      <Link
+        to="/ingyenes-letoltes"
+        search={lang === "en" ? { termek: slug, lang: "en" as const } : { termek: slug }}
+        className={ORDER_BUTTON}
+      >
+        {TEXT[lang].freeOrder}
+      </Link>
+    );
+  }
+  return (
+    <Link to="/megrendeles" search={{ termek: slug }} className={ORDER_BUTTON}>
+      {TEXT[lang].order}
+    </Link>
+  );
+}
 
 function ZoomImage({
   image,
@@ -128,6 +156,14 @@ function ZoomImage({
 }
 
 function FeatureItem({ item, lang }: { item: RichItem; lang: Lang }) {
+  if (!item.title) {
+    return (
+      <li className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 text-sm leading-relaxed text-foreground">
+        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <span className="min-w-0">{item.lead}</span>
+      </li>
+    );
+  }
   const collapsible = Boolean(item.rest) || item.lead.length > 260;
   const head = (
     <>
@@ -178,8 +214,17 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export function RichProductBody(props: Props) {
   const { lang, slug, name, content, tiers, available } = props;
   const t = TEXT[lang];
+  const free = props.free ?? false;
+  const main = content.main;
   const priceLabel =
     tiers.length > 1 ? t.from(formatPrice(props.priceFrom)) : formatPrice(props.price);
+  const sections: Array<[string, string]> = [];
+  if (content.benefits.length) sections.push(["elonyok", t.nav.benefits]);
+  if (content.packages.length) sections.push(["csomag", t.nav.contents]);
+  if (content.main) sections.push(["programok", t.nav.programs]);
+  if (content.featureList.length) sections.push(["funkciok", t.nav.features]);
+  if (content.gallery) sections.push(["kepek", content.gallery.navLabel]);
+  sections.push(["arak", t.nav.prices]);
 
   return (
     <div>
@@ -192,13 +237,13 @@ export function RichProductBody(props: Props) {
             </p>
           ) : null}
           <nav aria-label={t.sections} className="mt-8 flex flex-wrap gap-2">
-            {ANCHORS.map((anchor, index) => (
+            {sections.map(([anchor, label]) => (
               <a
                 key={anchor}
                 href={`#${anchor}`}
                 className="rounded-full border border-primary-foreground/30 px-4 py-1.5 text-sm font-medium text-primary-foreground transition-colors duration-200 hover:bg-primary-foreground hover:text-brand-dark"
               >
-                {t.nav[index]}
+                {label}
               </a>
             ))}
           </nav>
@@ -207,7 +252,8 @@ export function RichProductBody(props: Props) {
 
       <section className="mx-auto max-w-6xl px-4 py-12 md:py-14">
         <div>
-          <div className="max-w-3xl">
+          <div className={content.photo ? "grid items-start gap-10 lg:grid-cols-[1.4fr_1fr]" : ""}>
+          <div className={content.photo ? "min-w-0" : "max-w-3xl"}>
             {content.programIntro ? (
               <p className="text-base leading-relaxed text-muted-foreground">
                 {content.programIntro}
@@ -221,15 +267,7 @@ export function RichProductBody(props: Props) {
             <p className="mt-6 text-3xl font-bold text-foreground">{priceLabel}</p>
             <p className="mt-1 text-xs text-muted-foreground">{props.vatNote}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              {available ? (
-                <Link
-                  to="/megrendeles"
-                  search={{ termek: slug }}
-                  className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-brand-dark"
-                >
-                  {t.order}
-                </Link>
-              ) : null}
+              {available ? <OrderLink lang={lang} slug={slug} free={free} /> : null}
               <a
                 href="#arak"
                 className="inline-flex items-center justify-center rounded-md border border-border bg-secondary/40 px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
@@ -237,6 +275,28 @@ export function RichProductBody(props: Props) {
                 {t.seePrices}
               </a>
             </div>
+            {props.untranslated ? (
+              <p className="mt-6 text-sm text-muted-foreground">
+                Detailed documentation is available in Hungarian:{" "}
+                <Link
+                  to="/termek/$slug"
+                  params={{ slug }}
+                  className="text-primary underline hover:no-underline"
+                >
+                  Hungarian product page
+                </Link>
+                .
+              </p>
+            ) : null}
+          </div>
+          {content.photo ? (
+            <img
+              src={content.photo.src}
+              alt={content.photo.alt}
+              fetchPriority="high"
+              className="w-full rounded-xl border border-border object-cover shadow-sm"
+            />
+          ) : null}
           </div>
           {content.highlights.map((highlight) => (
             <div key={highlight.title} className="mt-8 rounded-xl bg-brand-dark p-6 md:p-8">
@@ -269,12 +329,15 @@ export function RichProductBody(props: Props) {
               ) : null}
             </div>
           ))}
-          <div className="mx-auto mt-10 max-w-4xl">
-            <ZoomImage image={content.heroImage} lang={lang} priority />
-          </div>
+          {content.heroImage ? (
+            <div className="mx-auto mt-10 max-w-4xl">
+              <ZoomImage image={content.heroImage} lang={lang} priority />
+            </div>
+          ) : null}
         </div>
       </section>
 
+      {content.benefits.length ? (
       <section id="elonyok" className="scroll-mt-24 border-t border-border bg-secondary/60">
         <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
           <SectionTitle>{t.why}</SectionTitle>
@@ -296,7 +359,9 @@ export function RichProductBody(props: Props) {
           </ul>
         </div>
       </section>
+      ) : null}
 
+      {content.packages.length ? (
       <section id="csomag" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-12 md:py-14">
         <SectionTitle>{t.contents}</SectionTitle>
         <dl className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border">
@@ -341,20 +406,22 @@ export function RichProductBody(props: Props) {
           </>
         ) : null}
       </section>
+      ) : null}
 
+      {main ? (
       <section id="programok" className="scroll-mt-24 border-t border-border bg-secondary/60">
         <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
-          <SectionTitle>{content.main.title}</SectionTitle>
-          {content.main.images.length ? (
+          <SectionTitle>{main.title}</SectionTitle>
+          {main.images.length ? (
             <div className="mt-8 grid gap-6 md:grid-cols-2">
-              {content.main.images.map((image) => (
+              {main.images.map((image) => (
                 <ZoomImage key={image.src} image={image} lang={lang} />
               ))}
             </div>
           ) : null}
           <h3 className="mt-10 text-xl font-bold text-foreground">{t.features}</h3>
           <div className="mt-6 space-y-3">
-            {content.main.groups.map((group, index) => (
+            {main.groups.map((group, index) => (
               <details
                 key={group.title}
                 open={index === 0}
@@ -384,6 +451,20 @@ export function RichProductBody(props: Props) {
           </div>
         </div>
       </section>
+      ) : null}
+
+      {content.featureList.length ? (
+        <section id="funkciok" className="scroll-mt-24 border-t border-border bg-secondary/60">
+          <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
+            <SectionTitle>{t.features}</SectionTitle>
+            <ul className="mt-8 grid items-start gap-3 md:grid-cols-2">
+              {content.featureList.map((item, index) => (
+                <FeatureItem key={`${index}-${item.title}`} item={item} lang={lang} />
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
       {content.programs.map((program) => (
         <section key={program.id} className="border-t border-border">
@@ -424,12 +505,18 @@ export function RichProductBody(props: Props) {
 
       {content.gallery ? (
         <section
-          id="munkapapirok"
-          className="scroll-mt-24 border-t border-border bg-secondary/60"
+          id="kepek"
+          className={
+            content.featureList.length
+              ? "scroll-mt-24 border-t border-border"
+              : "scroll-mt-24 border-t border-border bg-secondary/60"
+          }
         >
           <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
             <SectionTitle>{content.gallery.title}</SectionTitle>
-            <p className="mt-3 text-sm text-muted-foreground italic">{content.gallery.note}</p>
+            {content.gallery.note ? (
+              <p className="mt-3 text-sm text-muted-foreground italic">{content.gallery.note}</p>
+            ) : null}
             <div className="mt-8 grid items-start gap-6 md:grid-cols-2">
               {content.gallery.images.map((image) => (
                 <ZoomImage key={image.src} image={image} lang={lang} />
@@ -456,7 +543,7 @@ export function RichProductBody(props: Props) {
               <p className="text-xl font-bold whitespace-nowrap text-foreground">
                 {formatPrice(tier.price)}
               </p>
-              {available ? (
+              {available && !free ? (
                 <Link
                   to="/megrendeles"
                   search={{ termek: slug, csomag: tier.id }}
@@ -492,13 +579,7 @@ export function RichProductBody(props: Props) {
         ) : null}
         {available ? (
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              to="/megrendeles"
-              search={{ termek: slug }}
-              className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-brand-dark"
-            >
-              {t.order}
-            </Link>
+            <OrderLink lang={lang} slug={slug} free={free} />
             {props.showDemo ? (
               <Link
                 to="/demo-igenyles"
@@ -529,6 +610,11 @@ export function RichProductBody(props: Props) {
             {t.soon}
           </p>
         )}
+        {available && props.orderNote ? (
+          <p className="mt-4 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+            {props.orderNote}
+          </p>
+        ) : null}
       </section>
 
       {content.requirements.length || content.roadmap.length ? (

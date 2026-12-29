@@ -184,6 +184,7 @@ const konyvvizsgalat: RichConfig = {
   upcomingKey: "2. csomag",
   gallery: {
     title: { hu: "Így néznek ki a munkapapírok", en: "What the working papers look like" },
+    navLabel: { hu: "Munkapapírok", en: "Working papers" },
     note: {
       hu: "A képek egy kitalált bemutató cég („Minta Kereskedelmi Kft.”) adataival készültek.",
       en: "The screenshots use the data of a fictional demo company (“Minta Kereskedelmi Kft.”).",
