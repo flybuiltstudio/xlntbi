@@ -160,7 +160,7 @@ function EnglishProductPage() {
                   className="flex items-start gap-3 rounded-md border-l-4 border-primary bg-secondary/60 p-4 text-sm leading-relaxed text-foreground"
                 >
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  {aamText(feature)}
+                  {data.slug === "konyvvizsgalat-programcsomag" ? feature : aamText(feature)}
                 </li>
               ))}
             </ul>
