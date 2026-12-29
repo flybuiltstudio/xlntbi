@@ -40,6 +40,8 @@ export type RichConfig = {
 export type RichImage = { src: string; width: number; height: number; caption: string };
 export type RichItem = { title: string; lead: string; rest: string };
 
+export type RichHighlight = { title: string; body: string; checks: string[]; note: string };
+
 export type RichContent = {
   heroImage: RichImage;
   tagline: string | null;
@@ -48,7 +50,8 @@ export type RichContent = {
   priceNote: string | null;
   extraIntro: string[];
   benefits: RichItem[];
-  highlight: { title: string; body: string };
+  /** Highlight boxes in the published order. */
+  highlights: RichHighlight[];
   packages: Array<{ title: string; body: string; version: string | null }>;
   main: {
     title: string;
@@ -105,6 +108,31 @@ function toItem(text: string, long = false): RichItem {
   return { title, lead: (sentence[1] ?? "").trim(), rest: (sentence[2] ?? "").trim() };
 }
 
+/** A highlight box: a title with a paragraph, or with a ✓ checklist and a closing note. */
+function toHighlight(text: string): RichHighlight {
+  const lines = text.split("\n").map((line) => line.trim());
+  if (lines.some((line) => line.startsWith("✓"))) {
+    const rest = lines.slice(1).filter(Boolean);
+    return {
+      title: (lines[0] ?? "").replace(/^★\s*/, ""),
+      body: "",
+      checks: rest.filter((line) => line.startsWith("✓")).map((line) => line.replace(/^✓\s*/, "")),
+      note: rest.filter((line) => !line.startsWith("✓")).join(" "),
+    };
+  }
+  const parts = splitLongTitle(text);
+  let title = parts.title.replace(/^★\s*/, "");
+  let body = parts.body;
+  if (/^[a-záéíóöőúüű]/.test(body)) {
+    const end = body.indexOf(". ");
+    if (end > 0) {
+      title = `${title} – ${body.slice(0, end)}`;
+      body = body.slice(end + 2).trim();
+    }
+  }
+  return { title, body, checks: [], note: "" };
+}
+
 function image(config: RichImageConfig, lang: Lang): RichImage {
   return {
     src: config.src,
@@ -128,7 +156,7 @@ export function buildRichContent(
   if (!huFeatures.length || huFeatures.length !== shownFeatures.length) return null;
 
   const benefits: RichItem[] = [];
-  let highlight: RichContent["highlight"] | null = null;
+  const highlights: RichHighlight[] = [];
   const packages: RichContent["packages"] = [];
   const groups = config.main.groups.map((group) => ({
     title: group.title[lang],
@@ -148,23 +176,15 @@ export function buildRichContent(
     const huTitle = splitTitle(huText).title;
 
     if (phase === "benefits") {
-      if (!huTitle.startsWith("★")) {
+      if (huTitle.startsWith("★")) {
+        highlights.push(toHighlight(shown));
+        return;
+      }
+      if (!highlights.length) {
         benefits.push(toItem(shown));
         return;
       }
-      const parts = splitLongTitle(shown);
-      let title = parts.title.replace(/^★\s*/, "");
-      let body = parts.body;
-      if (/^[a-záéíóöőúüű]/.test(body)) {
-        const end = body.indexOf(". ");
-        if (end > 0) {
-          title = `${title} – ${body.slice(0, end)}`;
-          body = body.slice(end + 2).trim();
-        }
-      }
-      highlight = { title, body };
       phase = "packages";
-      return;
     }
 
     if (phase === "packages") {
@@ -234,7 +254,7 @@ export function buildRichContent(
 
   const filledGroups = groups.filter((group) => group.items.length > 0);
   if (other.length) filledGroups.push({ title: config.main.otherGroup[lang], items: other });
-  if (!highlight || !filledGroups.length) return null;
+  if (!highlights.length || !filledGroups.length) return null;
 
   const roles = shownIntro.length === config.introRoles.length ? config.introRoles : [];
   const byRole = (role: RichConfig["introRoles"][number]) =>
@@ -249,7 +269,7 @@ export function buildRichContent(
     priceNote: byRole("priceNote")[0] ?? null,
     extraIntro: roles.length ? [] : [...shownIntro],
     benefits,
-    highlight,
+    highlights,
     packages,
     main: {
       title: mainPackage

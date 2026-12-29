@@ -27,7 +27,7 @@ describe("rich product layout", () => {
     const programItems = content.programs.reduce((sum, program) => sum + 1 + program.items.length, 0);
     const total =
       content.benefits.length +
-      1 +
+      content.highlights.length +
       content.packages.length +
       grouped +
       programItems +
@@ -45,9 +45,13 @@ describe("rich product layout", () => {
     expect(content.bonus?.items).toHaveLength(2);
     expect(content.requirements).toHaveLength(4);
     expect(content.roadmap).toHaveLength(8);
-    expect(content.highlight.title).toBe(
+    expect(content.highlights.map((highlight) => highlight.title)).toEqual([
+      "Az érdemi könyvvizsgálói munka 44%-át a program végzi el",
       "137 jóváhagyás egy lépésben – rengeteg időt spórol meg",
-    );
+    ]);
+    expect(content.highlights[0]?.checks).toHaveLength(6);
+    expect(content.highlights[0]?.note).toContain("427 feladata");
+    expect(content.highlights[1]?.checks).toHaveLength(0);
     expect(content.main.title).toBe(
       "XLNT Könyvvizsgálat – DigitAudit / Metrum kiegészítő v0.65.0",
     );

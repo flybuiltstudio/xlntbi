@@ -261,15 +261,37 @@ export function RichProductBody(props: Props) {
               </li>
             ))}
           </ul>
-          <div className="mt-8 rounded-xl bg-brand-dark p-6 md:p-8">
-            <h3 className="flex items-start gap-3 text-xl font-semibold text-primary-foreground">
-              <Star className="mt-1 h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
-              {content.highlight.title}
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-primary-foreground/90">
-              {content.highlight.body}
-            </p>
-          </div>
+          {content.highlights.map((highlight) => (
+            <div key={highlight.title} className="mt-8 rounded-xl bg-brand-dark p-6 md:p-8">
+              <h3 className="flex items-start gap-3 text-xl font-semibold text-primary-foreground">
+                <Star className="mt-1 h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
+                {highlight.title}
+              </h3>
+              {highlight.checks.length ? (
+                <ul className="mt-4 grid gap-x-8 gap-y-2 md:grid-cols-2">
+                  {highlight.checks.map((check) => (
+                    <li
+                      key={check}
+                      className="flex items-start gap-2 text-sm leading-relaxed text-primary-foreground/90"
+                    >
+                      <Check className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                      {check}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {highlight.body ? (
+                <p className="mt-3 text-sm leading-relaxed text-primary-foreground/90">
+                  {highlight.body}
+                </p>
+              ) : null}
+              {highlight.note ? (
+                <p className="mt-4 border-t border-primary-foreground/20 pt-3 text-xs leading-relaxed text-primary-foreground/75">
+                  {highlight.note}
+                </p>
+              ) : null}
+            </div>
+          ))}
         </div>
       </section>
 
