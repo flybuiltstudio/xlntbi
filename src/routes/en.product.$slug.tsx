@@ -4,7 +4,15 @@ import { Check } from "lucide-react";
 import { aamText } from "@/lib/aam";
 import { formatPrice, getProduct, priceFrom, resolveProductSlug } from "@/lib/products";
 import { productSummaryEn } from "@/lib/products-en";
-import { englishProductContent, englishProductMeta, englishProductName } from "@/lib/product-overrides";
+import {
+  englishProductContent,
+  englishProductMeta,
+  englishProductName,
+  hungarianProductContent,
+} from "@/lib/product-overrides";
+import { buildRichContent } from "@/lib/product-rich";
+import { richConfigFor } from "@/lib/product-rich-configs";
+import { RichProductBody } from "@/components/RichProductBody";
 import { isKnowledgeProduct } from "@/lib/product-categories";
 import { SITE_ORIGIN } from "@/lib/i18n/routes";
 import { applyPublicProductOverrides } from "@/lib/product-overrides";
@@ -29,7 +37,16 @@ export const Route = createFileRoute("/en/product/$slug")({
     const english = englishProductContent(product.slug);
     const meta = englishProductMeta(product.slug);
     const nameEn = englishProductName(product.slug);
+    const richConfig = richConfigFor(product.slug);
+    const hungarian = hungarianProductContent(product.slug);
+    const huFeatures = hungarian?.features.length ? hungarian.features : product.features;
+    const rich =
+      richConfig && english?.features.length
+        ? buildRichContent(richConfig, "en", huFeatures, english.features, english.intro)
+        : null;
     return {
+      rich,
+      tiersEn: richConfig?.tiersEn ?? null,
       slug: product.slug,
       name: nameEn ?? product.name,
       tagline: product.slug === "univerzalis-bank-konverter"
@@ -124,6 +141,29 @@ export const Route = createFileRoute("/en/product/$slug")({
 
 function EnglishProductPage() {
   const data = Route.useLoaderData();
+
+  if (data.rich) {
+    return (
+      <RichProductBody
+        lang="en"
+        slug={data.slug}
+        name={data.name}
+        content={data.rich}
+        tiers={data.tiers.map((tier) => ({
+          id: tier.id,
+          label: data.tiersEn?.[tier.id]?.label ?? aamText(tier.label),
+          price: tier.price,
+          note: data.tiersEn?.[tier.id]?.note ?? (tier.note ? aamText(tier.note) : null),
+        }))}
+        available={data.status === "available"}
+        price={data.price}
+        priceFrom={data.priceFrom}
+        fileName={null}
+        showDemo={data.price > 0 && !isKnowledgeProduct(data.slug)}
+        vatNote="VAT exempt (AAM) – no VAT is added. Digital product, delivered by download."
+      />
+    );
+  }
 
   return (
     <div>

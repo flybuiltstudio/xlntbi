@@ -7,6 +7,9 @@ import { getProductFileName } from "@/lib/product-file.functions";
 import { priceFrom, formatPrice, getProduct, products } from "@/lib/products";
 import { isKnowledgeProduct } from "@/lib/product-categories";
 import { hungarianProductContent } from "@/lib/product-overrides";
+import { buildRichContent } from "@/lib/product-rich";
+import { richConfigFor } from "@/lib/product-rich-configs";
+import { RichProductBody } from "@/components/RichProductBody";
 import icKulfoldi from "@/assets/icons/kulfoldi.png.asset.json";
 import icIroda from "@/assets/icons/iroda.png.asset.json";
 import icEgyeni from "@/assets/icons/egyeni.png.asset.json";
@@ -94,6 +97,8 @@ export function ProductDetail({ slug, h1 }: { slug: string; h1: string }) {
   const intro = content?.intro.length ? content.intro : product.intro;
   const features = content?.features.length ? content.features : product.features;
   const why = content?.why ?? product.why;
+  const richConfig = richConfigFor(slug);
+  const rich = richConfig ? buildRichContent(richConfig, "hu", features, features, intro) : null;
 
 
   const faqJsonLd = {
@@ -115,6 +120,27 @@ export function ProductDetail({ slug, h1 }: { slug: string; h1: string }) {
 
 
 
+      {rich ? (
+        <RichProductBody
+          lang="hu"
+          slug={product.slug}
+          name={h1}
+          content={rich}
+          tiers={product.tiers.map((tier) => ({
+            id: tier.id,
+            label: aamText(tier.label),
+            price: tier.price,
+            note: tier.note ? aamText(tier.note) : null,
+          }))}
+          available={product.status === "available"}
+          price={product.price}
+          priceFrom={priceFrom(product)}
+          fileName={fileName}
+          showDemo={product.price > 0 && !isKnowledgeProduct(product.slug)}
+          vatNote={`${AAM_PRICE_NOTE} Digitális termék, letöltéssel teljesítjük.`}
+        />
+      ) : (
+        <>
       <section className="bg-brand-dark py-12 md:py-16">
         <div className="mx-auto max-w-6xl px-4">
           <h1 className="text-3xl font-bold text-primary-foreground md:text-5xl">{h1}</h1>
@@ -261,6 +287,8 @@ export function ProductDetail({ slug, h1 }: { slug: string; h1: string }) {
           </aside>
         </div>
       </section>
+        </>
+      )}
 
       {product.steps && product.steps.length > 0 ? (
         <section className="border-t border-border">

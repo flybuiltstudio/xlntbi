@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { buildRichContent, splitLongTitle, splitTitle } from "./product-rich";
+import { richConfigFor } from "./product-rich-configs";
+import fixture from "./product-rich.fixture.json";
+
+const config = richConfigFor("konyvvizsgalat-programcsomag");
+
+describe("rich product layout", () => {
+  it("splits titles at the first separator and keeps short subtitles", () => {
+    expect(splitTitle("Mintavétel – A program kiválasztja a mintát.")).toEqual({
+      title: "Mintavétel",
+      body: "A program kiválasztja a mintát.",
+    });
+    expect(splitLongTitle("XLNT ES3 olvasó – ügyfelenként – Hosszabb leírás következik itt.").title).toBe(
+      "XLNT ES3 olvasó – ügyfelenként",
+    );
+  });
+
+  it("places every published feature in exactly one chapter", () => {
+    expect(config).not.toBeNull();
+    if (!config) return;
+    const content = buildRichContent(config, "hu", fixture.hu, fixture.hu, fixture.intro);
+    expect(content).not.toBeNull();
+    if (!content) return;
+
+    const grouped = content.main.groups.reduce((sum, group) => sum + group.items.length, 0);
+    const programItems = content.programs.reduce((sum, program) => sum + 1 + program.items.length, 0);
+    const total =
+      content.benefits.length +
+      1 +
+      content.packages.length +
+      grouped +
+      programItems +
+      (content.bonus?.items.length ?? 0) +
+      (content.requirements.length ? 1 : 0) +
+      content.roadmap.length +
+      (content.upcoming ? 1 : 0);
+    expect(total).toBe(fixture.hu.length);
+
+    expect(content.benefits).toHaveLength(7);
+    expect(content.packages).toHaveLength(4);
+    expect(grouped).toBe(58);
+    expect(content.main.groups.map((group) => group.title)).not.toContain("További funkciók");
+    expect(content.programs.map((program) => program.items.length)).toEqual([5, 4]);
+    expect(content.bonus?.items).toHaveLength(2);
+    expect(content.requirements).toHaveLength(4);
+    expect(content.roadmap).toHaveLength(8);
+    expect(content.highlight.title).toBe(
+      "137 jóváhagyás egy lépésben – rengeteg időt spórol meg",
+    );
+    expect(content.main.title).toBe(
+      "XLNT Könyvvizsgálat – DigitAudit / Metrum kiegészítő v0.65.0",
+    );
+    expect(content.variants).toHaveLength(2);
+  });
+
+  it("falls back to the plain layout when the lists do not match", () => {
+    if (!config) return;
+    expect(buildRichContent(config, "en", fixture.hu, fixture.hu.slice(1), [])).toBeNull();
+    expect(buildRichContent(config, "hu", ["Egy – pont"], ["Egy – pont"], [])).toBeNull();
+  });
+
+  it("collects features with unknown titles instead of dropping them", () => {
+    if (!config) return;
+    const hu = [...fixture.hu];
+    hu.splice(20, 0, "Vadonatúj funkció – Leírás.");
+    const content = buildRichContent(config, "hu", hu, hu, fixture.intro);
+    const last = content?.main.groups.at(-1);
+    expect(last?.title).toBe("További funkciók");
+    expect(last?.items.map((item) => item.title)).toEqual(["Vadonatúj funkció"]);
+  });
+});
