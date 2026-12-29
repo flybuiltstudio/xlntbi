@@ -1,3 +1,5 @@
+import featureTranslations from "./product-features-en.json";
+
 /**
  * Default English display names for every bundled product. Administrators can
  * replace these per product without changing the Hungarian catalog name.
@@ -143,4 +145,14 @@ export const PRODUCT_SUMMARY_EN: Record<string, string> = {
  */
 export function productSummaryEn(slug: string, fallback: string): string {
   return PRODUCT_SUMMARY_EN[slug] ?? fallback;
+}
+
+/** Match reviewed translations to the current source, never by array position. */
+export function productFeaturesEn(slug: string, source: string[]): string[] | null {
+  const translations: Record<string, Record<string, string>> = featureTranslations;
+  const product = translations[slug];
+  if (!product || !source.length) return null;
+  const translated = source.map((feature) => product[feature] ?? "");
+  if (translated.some((feature) => !feature)) return null;
+  return translated;
 }

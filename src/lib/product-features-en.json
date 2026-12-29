@@ -1,0 +1,310 @@
+{
+  "nav-online-szamla-letolto": {
+    "NAV Online Számla adatok lekérdezése és Excelbe exportálása.": "Query NAV Online Invoice data and export it to Excel.",
+    "Bejövő és kimenő számlák kezelése, időszak szerinti szűréssel.": "Handle incoming and outgoing invoices with filtering by period.",
+    "A NAV által megszabott max. 35 napos időintervallum-korlát áttörése, így tetszőleges hosszúságú időszak választható ki és dolgozható fel.": "Overcome NAV's maximum 35-day query interval, allowing a period of any length to be selected and processed.",
+    "Külön munkalap a fejlécadatoknak és külön munkalap a tételsoroknak.": "Separate worksheets for header data and invoice line items.",
+    "Rögzített fejléc, szűrhető táblázat és automatikusan formázott oszlopok az átlátható használatért.": "Frozen headers, filterable tables and automatically formatted columns for clear, convenient use.",
+    "Használható akár Ügyfél általi ellenőrzésre, hogy összegyűjtött-e minden számlát": "Clients can also use it to check whether they have collected every invoice.",
+    "Különös hasznos külföldi könyvelőprogramokat (pl. SAP, NAVISION, Business Central, Oracle stb.) használóknak, akár erre épülően importálás is megvalósítható": "Particularly useful for users of foreign accounting systems (such as SAP, NAVISION, Business Central and Oracle); imports can also be implemented using the exported data."
+  },
+  "nav-penztargep-letolto": {
+    "Pénztárgépes adatok lekérdezése és letöltése.": "Query and download cash register data.",
+    "Rendezett adatmentés és feldolgozás.": "Organised data saving and processing.",
+    "Áttekinthető kezelőfelület a gyors napi használathoz.": "A clear interface for fast everyday use.",
+    "A munkafolyamatok egyszerűsítése, kevesebb manuális adatkezeléssel.": "Simplified workflows with less manual data handling.",
+    "NAV Online Pénztárgép (OPG) hiteles AEE naplóállományok letöltése, teszt és éles környezetben egyaránt.": "Download authentic AEE log files from NAV's Online Cash Register (OPG) system in both test and live environments.",
+    "Az aláírt P7B állományokból a tényleges napló-adat automatikus kinyerése és feldolgozása.": "Automatically extract and process the actual log data from signed P7B files.",
+    "Az adatok RLB-szerű, könyvelőbarát Excel munkafüzetbe rendezve: Fejléc, Tétel, Pénztárjelentés, Forgalmi jelentés és Beállítások lapok, valamint Pénztárgép státusz és Naplóállományok.": "Organise data into an RLB-style, accountant-friendly Excel workbook: Header, Items, Cash Report, Turnover Report and Settings sheets, plus Cash Register Status and Log Files.",
+    "A pénztárgép AP száma és típusa, valamint a cégnév automatikus kitöltése (a saját adószám alapján).": "Automatically fill in the cash register's AP number and type, and the company name, based on your own tax number.",
+    "Időszak szerinti szűrés gyorsgombokkal, vagy egyetlen kattintással az „Összes elérhető” teljes tartomány letöltése.": "Filter by period using shortcut buttons, or download the entire available range with one click on “All available”.",
+    "Profi Excel-formázás: valós dátum + időpont, ezres elválasztós összegek, középszürke rögzített fejléc, automatikus oszlopszélesség.": "Professional Excel formatting: real dates and times, amounts with thousands separators, medium-grey frozen headers and automatic column widths."
+  },
+  "afa-ev65-xml-generalo": {
+    "Órák helyett percek — 100 partneres bevallás is elvégez 2-3 perc alatt.": "Minutes instead of hours — even a return covering 100 partners can be completed in 2–3 minutes.",
+    "Nulla elírási hiba — a gép nem téveszt adószámot, dátumot, összeget.": "No typing errors — the program does not mistype tax numbers, dates or amounts.",
+    "Mindig naprakész — az adott évi bevalláshoz igazítva, f1–f4 és h1–h4 oszlopokkal.": "Always up to date — adapted to the relevant year's return, with f1–f4 and h1–h4 columns.",
+    "Nem kell ÁNYK-ismeret — az XML-t csak betölti a könyvelő, nem kézzel szerkeszti.": "No ÁNYK expertise needed — the accountant simply imports the XML instead of editing it manually.",
+    "Próbálja ki kockázatmentesen — 14 napos visszatérítési garancia.": "Try it risk-free — a 14-day money-back guarantee."
+  },
+  "ugyfelkapu-totp-manager": {
+    "Valós idejű TOTP kódgenerálás – másodpercenként frissülő, mindig érvényes 6 jegyű kód, nem kell telefonhoz nyúlni.": "Real-time TOTP generation – a valid six-digit code updated every second, without reaching for your phone.",
+    "Egy kattintásos másolás – felhasználónév, jelszó és TOTP kód külön-külön gombbal másolható a vágólapra.": "One-click copying – separate buttons copy the username, password and TOTP code to the clipboard.",
+    "Visszaszámláló jelzőfény – zöld–sárga–piros színezéssel látod, mennyi idő van hátra a kód lejártáig.": "Countdown indicator – green, yellow and red colours show how much time remains before the code expires.",
+    "Korlátlan fiókszám – egy lapon annyi Ügyfélkapu+ fiókot kezelhetsz, amennyit csak szeretnél.": "Unlimited accounts – manage as many Ügyfélkapu+ accounts as you need on a single sheet.",
+    "Helyi adattárolás – minden adat a saját gépeden marad, jelszóval védhető Excel fájlban. Nincs felhő.": "Local data storage – all data stays on your own computer in an Excel file that can be password-protected. No cloud storage.",
+    "Nincs telepítés – egyetlen .xlsm fájl, 32 és 64 bites Excelben is működik.": "No installation – a single .xlsm file that works in both 32-bit and 64-bit Excel."
+  },
+  "a60-osszesito-nyilatkozat-xml": {
+    "Teljes A60 kitöltés a mind a négy laptípushoz (01 termékértékesítés, 02 termékbeszerzés, 03 szolgáltatásnyújtás, 04 szolgáltatás igénybevétele), egyetlen áttekinthető táblázatban.": "Complete A60 preparation for all four sheet types (01 goods supplied, 02 goods acquired, 03 services supplied, 04 services received) in one clear table.",
+    "XML-export közvetlenül az ÁNYK-ba tölthető formátumban – a kézi átgépelés kiváltására.": "XML export in a format directly importable into ÁNYK, replacing manual retyping.",
+    "Beépített VIES-ellenőrzés a partnerek közösségi adószámára: a program visszaadja az érvényességet, a cégnevet és a címet, így a hibás adószámok még beadás előtt kiderülnek.": "Built-in VIES checks for partners' EU VAT numbers: the program returns validity, company name and address, identifying incorrect numbers before submission.",
+    "Helyesbítés-támogatás – eredeti és helyesbítő (T/U) tételek, egyedi jelölés és a helyesbítés okainak kezelése, hogy az utólagos módosítások is szabályosak maradjanak.": "Correction support – original and correcting (T/U) items, individual markers and reasons for correction, keeping subsequent amendments compliant.",
+    "65 – A60 egyeztetés a 65-ös áfabevallás és az A60 összevetéséhez, hogy a két adatszolgáltatás konzisztens legyen.": "65–A60 reconciliation to compare the 65 VAT return with A60 and keep the two submissions consistent.",
+    "MNB-árfolyamok és teljesítésiidőpont-kalkulátor a határidők és a devizás tételek pontos kezeléséhez.": "MNB exchange rates and a tax-point calculator for accurate handling of deadlines and foreign-currency items.",
+    "Könnyű indulás beépített használati útmutatóval és gyakorló változatokkal – a betanulás így néhány perc.": "Easy start with a built-in user guide and practice versions – learn to use it in just a few minutes."
+  },
+  "nav-torzsszam-partnerellenorzo": {
+    "Megkapja: a törzsszám létezik-e a NAV nyilvántartásában, és érvényes-e az adószám.": "Find out whether the tax-number core exists in NAV's records and whether the tax number is valid.",
+    "a teljes 11 jegyű adószámot, formázva is (pl. 32305964-2-43).": "Get the full 11-digit tax number, including its formatted version (e.g. 32305964-2-43).",
+    "az adózó teljes és rövidített nevét, szervezeti formáját.": "Get the taxpayer's full and abbreviated names and legal form.",
+    "az ÁFA-kód jelentését magyarul, a megyekódot, az áfacsoport-tagságot.": "Get the meaning of the VAT code in Hungarian, the county code and VAT-group membership.",
+    "a székhelyet, és külön lapon minden telephelyet és fióktelepet.": "Get the registered office, with every establishment and branch on a separate sheet.",
+    "helyi ellenőrző számjegy (CDV) vizsgálatot – hálózat nélkül is kiszűri az elgépelést.": "Local check-digit (CDV) validation catches typing errors even without a network connection.",
+    "Megkapja: érvényes-e a közösségi adószám, mi a cég neve és címe.": "Find out whether the EU VAT number is valid and obtain the company's name and address.",
+    "Megkapja: keresés cégnév, adószám vagy cégjegyzékszám alapján, elírásbarát módban is.": "Search by company name, tax number or company registration number, including a typo-tolerant mode.",
+    "a teljes adatlapot: 11 jegyű adószám, cégforma, bontott cím, cégjegyzékszám, statisztikai számjel, állapot.": "Get the full data sheet: 11-digit tax number, legal form, structured address, company registration number, statistical code and status."
+  },
+  "berszamfejto": {
+    "12 havi számfejtő lap – dolgozónként bruttó bér, SZJA-alap, levont SZJA, TB-járulék, nettó bér és munkáltatói szocho, automatikusan.": "12 monthly payroll sheets – automatically calculate each employee's gross pay, personal income tax base, withheld tax, social security contribution, net pay and employer social contribution tax.",
+    "Törvény szerinti időarányosítás – hó közbeni be- vagy kilépésnél az Mt. 136. § (3) bekezdése szerint arányosítja a havi alapbért, a munkaszüneti napok figyelembevételével.": "Statutory prorating – for employees joining or leaving during the month, monthly basic pay is prorated under section 136(3) of the Labour Code, taking public holidays into account.",
+    "Betegszabadság és táppénz – a betegszabadságra automatikusan a távolléti díj 70%-át számolja, követi az éves 15 munkanapos keretet, és helyesen kezeli a kifizetőhelyi táppénz közterheit (SZJA igen, járulék és szocho nem), valamint a munkáltatói 1/3 táppénz-hozzájárulást.": "Sick leave and sickness benefit – automatically calculate 70% of absence pay for sick leave, track the annual 15-working-day allowance, correctly handle the taxes on sickness benefit paid by an employer acting as a benefit-paying agency (personal income tax applies; social security and social contribution tax do not), and the employer's one-third sickness-benefit contribution.",
+    "Minden fontos kedvezmény – 25 év alatti fiatalok kedvezménye, első házasok kedvezménye, családi kedvezmény és a családi járulékkedvezmény, az aktuális évi értékhatárokkal.": "All key allowances – under-25s, newlyweds, family tax allowance and family social security allowance, using the current year's limits.",
+    "Béren kívüli és egyes meghatározott juttatások – az Szja tv. 71. §-a szerinti SZÉP-kártya a rekreációs keretfigyeléssel, a keret feletti rész automatikus átsorolásával a 70. § szerinti, 1,18-as szorzós adózásba.": "Fringe benefits and specified benefits – SZÉP card benefits under section 71 of the Personal Income Tax Act, tracking the recreation allowance and automatically reclassifying the excess under section 70 with the 1.18 tax-base multiplier.",
+    "Egygombos ÁNYK-export – a makró a kiválasztott hónapból elkészíti a 2608A főlapot és a dolgozónkénti 2608M lapokat tartalmazó XML-t, akár egyből el is indítja az ÁNYK-t.": "One-button ÁNYK export – the macro generates XML containing the 2608A main form and employee-specific 2608M forms for the selected month, and can launch ÁNYK directly.",
+    "Szabadság-nyilvántartás – az éves keretet a Munka törvénykönyve szerint számolja (alapszabadság + életkori és gyermekek utáni pótszabadság, év közbeni belépésnél arányosítva), és követi a maradványt.": "Annual leave tracking – calculate entitlement under the Labour Code (basic leave plus age- and child-related additional leave, prorated for mid-year starters) and track the remaining balance."
+  },
+  "utalasi-csomag-keszito": {
+    "Háromféle szabványos banki formátum: forint átutalás (*.HUF), csoportos átutalás (*.CAT) és MultiCash (*.UNG).": "Three standard bank formats: HUF transfers (*.HUF), batch transfers (*.CAT) and MultiCash (*.UNG).",
+    "Eseti és napközbeni forint átutalás, tételenkénti VIBER-jelöléssel.": "One-off and intraday HUF transfers, with a VIBER marker for each item.",
+    "Csoportos átutalási állomány bérutaláshoz, akár több száz tétellel.": "Batch transfer files for payroll, handling even hundreds of items.",
+    "Beépített ellenőrzések: számlaszám-hossz és -helyesség (CDV), összeg, értéknap és közlemény – a hibás tételt exportálás előtt jelzi.": "Built-in checks for account-number length and validity (CDV), amount, value date and payment reference – flag incorrect items before export.",
+    "Tételszám és végösszeg megerősítése minden fájlkészítés előtt.": "Confirm the item count and total amount before generating each file.",
+    "16 jegyű számlaszám automatikus kiegészítése, kötőjeles beírás támogatása.": "Automatically complete 16-digit account numbers and support entry with hyphens.",
+    "Ékezetes partnernevek helyes kezelése a bankok által várt kódolással.": "Correctly handle accented partner names using the encoding required by banks."
+  },
+  "beszamolo": {
+    "Főkönyvi kivonat beolvasása külön import lapokra: tárgyév, előző év, és egy harmadik oszlop (például évközi vagy csoportszintű adat).": "Import trial balances onto separate import sheets for the current year, previous year and a third column (such as interim or group-level data).",
+    "Automatikus besorolás mérleg- és eredménykimutatás-sorokra, saját mapping-lapok alapján — a besorolás bármikor felülírható, az átsorolás nem igényel képletírást.": "Automatically map accounts to balance sheet and income statement lines using your own mapping sheets — mappings can be overridden at any time without writing formulas.",
+    "Mérlegleltár és Eredménykimutatás leltár: minden beszámolósor mögött ott van a főkönyvi alátámasztás, soronként.": "Balance sheet and income statement supporting schedules: line-by-line general ledger support behind every statement line.",
+    "Mérleg és eredménykimutatás nyomtatható, közzétételre kész formában.": "Balance sheet and income statement in printable, publication-ready form.",
+    "Fedlap és üzleti jelentés külön munkalapon.": "Cover sheet and management report on separate worksheets.",
+    "Teljes szöveges kiegészítő melléklet, a cég adataival automatikusan feltöltve; a szövegtörzs szabadon szerkeszthető.": "Full textual notes to the accounts, automatically populated with company data; the body text is freely editable."
+  },
+  "kamatlekerdezo-potlekszamito": {
+    "Naponkénti kamattábla 2020. január 1-jétől a mai napig (és előre is): az év minden napjára kiolvasható az érvényes kamatláb, nem csak tól–ig időszakokra.": "Daily interest-rate table from 1 January 2020 to today and beyond: look up the applicable rate for every day of the year, not just date ranges.",
+    "Öt kamat- és pótléktípus egy helyen: MNB jegybanki alapkamat, NAV késedelmi pótlék (napi mértékkel), önellenőrzési pótlék (alap és ismételt), Ptk. szerinti késedelmi kamat, valamint EURIBOR 1/3/6/12 hó.": "Five interest and surcharge types in one place: MNB base rate, NAV late-payment surcharge (daily rate), self-revision surcharge (initial and repeated), statutory late-payment interest under the Civil Code, and 1/3/6/12-month EURIBOR.",
+    "Külön számoló lapok: elég beírni a tól–ig időszakot és az összeget, és azonnal megkapja az arra az időszakra esedékes kamatot vagy pótlékot.": "Separate calculation sheets: enter the start and end dates and the amount to obtain the interest or surcharge payable for that period immediately.",
+    "Jövőbeli időpont is megadható — a jövőre eső napokra a program a jelenlegi (utolsó ismert) kamatlábbal számol.": "Future dates are also supported — for future days, the program uses the current (last known) rate.",
+    "Jogszabályi pontosság: az Art. 209. § és 212. §, valamint a Ptk. 6:48. § és 6:155. § szerinti számítás, a napi mérték három tizedesjegyre csonkolva, ahogy a törvény előírja.": "Statutory accuracy: calculations under sections 209 and 212 of the Tax Procedure Act and sections 6:48 and 6:155 of the Civil Code, with the daily rate truncated to three decimal places as required by law.",
+    "Egygombos frissítés: az MNB alapkamat és az EURIBOR internetről tölthető — VBA makróval vagy Power Query-vel.": "One-button refresh: download MNB base rates and EURIBOR from the internet using a VBA macro or Power Query.",
+    "Átlátható forrásmegjelölés: minden naphoz látszik, hogy tény- vagy jövőbeli (a mai napon túli) érték.": "Clear source labelling: each day shows whether the value is historical or projected beyond today."
+  },
+  "utnyilvantartas-kikuldetesi-rendelveny": {
+    "Havi, több-utas kiküldetési: egy lapon akár 3–5 út, útonkénti és havi összesítéssel.": "Monthly multi-trip travel expense report: include 3–5 trips on one sheet, with totals per trip and per month.",
+    "Automatikus napok-számítás: külföld a 285/2011 Korm. r. szerint (24 órás napok + a tört rész ≥ 8 óra egész nap), belföld 6 órás küszöb.": "Automatic day calculation: foreign trips under Government Decree 285/2011 (24-hour days, with a remaining period of at least 8 hours counted as a full day); a 6-hour threshold for domestic trips.",
+    "Automatikus MNB-árfolyam tételenként: a Szja tv. 6.§(4)a szerint a tétel dátumát megelőző hónap 15. napi árfolyamon (hétvégére/ünnepre az utolsó jegyzettel).": "Automatic MNB exchange rate per item: under section 6(4)(a) of the Personal Income Tax Act, use the rate on the 15th of the month preceding the item's date (the last published rate for weekends or holidays).",
+    "Adómentes/adóköteles napidíj: külföld 30% / max. 15 EUR, fuvarozó 85 EUR, belföld szabályai – Jogcím (Általános/Fuvarozó) választással, automatikusan.": "Tax-exempt and taxable daily allowances: foreign trips at 30%, capped at EUR 15; transport workers at EUR 85; domestic rules — calculated automatically using the General/Transport worker category selector.",
+    "Automatikus kontírozás: a költségtípusból a T/K főkönyvi számok maguktól kitöltődnek; taxi, parkolás és autópálya külön (a nem levonható ÁFA jelezve).": "Automatic account assignment: debit and credit general ledger accounts are filled from the expense type; taxi, parking and motorway expenses are separate, with non-deductible VAT indicated.",
+    "Könyvelési összesítő + RLB vegyes CSV export: gombnyomásra RLB-be importálható vegyes tétel, a költségek soronkénti dátummal és árfolyammal.": "Posting summary and RLB miscellaneous CSV export: generate an RLB-importable miscellaneous entry with one click, with dates and exchange rates for each expense line.",
+    "PDF-mentés gomb mind a 4 főlapon; hónap-legördülő és automatikus elszámolási dátum (a hónap utolsó napja).": "PDF save button on all four main sheets; month selector and automatic settlement date (the last day of the month).",
+    "Élő adatok: a NAV üzemanyagár és az MNB-árfolyam a beépített lekérdezésekből frissül.": "Live data: NAV fuel prices and MNB exchange rates refresh through built-in queries.",
+    "Kétnyelvű: magyar Kiküldetési rendelvény és angol „Travel Expense report”, azonos számítási logikával.": "Bilingual: Hungarian travel order and English “Travel Expense report”, using the same calculation logic."
+  },
+  "kulcs-soft-kulfoldi-szamla-import": {
+    "Ügyfél Törzs importálás – a Kulcs-Softból exportált ügyfelek beilleszthetők, az Ügyfél kód legördülőből választható (max. 20 karakter, pontosan a Kulcs-Softban szereplő kód).": "Customer Master import – paste customers exported from Kulcs-Soft and select the Customer Code from a drop-down (maximum 20 characters, exactly matching the code in Kulcs-Soft).",
+    "Szállító Törzs auto-kitöltés – Ügyfél kód kiválasztásával a szállítónév, adószám és EU adószám automatikusan töltődik.": "Automatic Supplier Master completion – selecting the Customer Code automatically fills the supplier name, tax number and EU VAT number.",
+    "Terméktörzs importálás – a Kulcs-Soft terméktörzs beilleszthető, a terméknév és termékkód legördülőből választható, így nem fordulhat elő elgépelés.": "Product Master import – paste the Kulcs-Soft product master and select product names and codes from drop-down lists, preventing typing errors.",
+    "Áfa kulcsok importálása – a Kulcs-Softban lévő pontos Áfa kód szövegek importálhatók és legördülőből választhatók.": "VAT code import – import the exact VAT code labels used in Kulcs-Soft and select them from a drop-down.",
+    "Devizakezelés – EUR, USD, CHF, GBP és más devizák, HUF árfolyam megadásával; HUF számlánál 1-et kell megadni.": "Foreign currencies – EUR, USD, CHF, GBP and other currencies, with a HUF exchange rate; enter 1 for HUF invoices.",
+    "CSV GENERÁLÁS gombbal – egy kattintás és kész a Kulcs-Soft importáló formátumnak megfelelő fájl.": "GENERATE CSV button – create a file matching the Kulcs-Soft import format with one click.",
+    "Helyes tizedes elválasztó – a CSV-ben automatikusan VESSZŐT használ (ahogy a Kulcs-Soft elvárja), nem pontot.": "Correct decimal separator – the CSV automatically uses a COMMA, not a full stop, as required by Kulcs-Soft.",
+    "Több tétel egy számlán – azonos bizonylatszámmal több sor adható meg, a Kulcs-Soft egy számlába gyűjti.": "Multiple items per invoice – enter several rows with the same document number; Kulcs-Soft combines them into one invoice.",
+    "Validáció – generáláskor ellenőrzi a kötelező mezőket és figyelmeztet a hiányosságokra.": "Validation – check required fields during generation and warn about missing data.",
+    "100 számlasor befogadóképesség egyszerre.": "Capacity for 100 invoice lines at a time."
+  },
+  "novitax-kulfoldi-szamla-import": {
+    "Partner import a Novitaxból – az exportált partner CSV egyetlen gombnyomással beolvasható, az oszlopok automatikusan azonosítódnak a fejléc alapján.": "Partner import from Novitax – load the exported partner CSV with one click, automatically identifying columns by their headers.",
+    "Szállító Törzs auto-kitöltés – a partnerkód alapján automatikusan kitöltődik a szállítónév, naplókód, Tartozik/Követel főkönyvi szám, ÁFA típus, pénznem és munkaszám.": "Automatic Supplier Master completion – the partner code automatically fills the supplier name, journal code, debit/credit general ledger accounts, VAT type, currency and job number.",
+    "Novitax-kompatibilis ÁFA típusok – a Novitax belső ÁFA-kódjai legördülőből választhatók.": "Novitax-compatible VAT types – select Novitax's internal VAT codes from a drop-down.",
+    "A könyvelési hónap automatikusan a számla keltéből számítódik, de felülírható.": "The posting month is calculated automatically from the invoice date and can be overridden.",
+    "Devizakezelés – EUR, USD, CHF és más devizák, külön jelölt devizás mezőkkel és megadható váltóhellyel.": "Foreign currencies – EUR, USD, CHF and other currencies, with separately marked foreign-currency fields and a configurable currency exchange location.",
+    "szamla.csv generálása egy kattintással, a Novitax által elvárt 40 mezős struktúrában.": "Generate szamla.csv with one click in the 40-field structure required by Novitax.",
+    "ÁFA Segédlet a Novitax bejövő számlákhoz használható ÁFA-kódokkal.": "VAT guide with the VAT codes available for incoming invoices in Novitax.",
+    "Validáció – generáláskor ellenőrzi a kötelező mezőket és figyelmeztet a hiányosságokra.": "Validation – check required fields during generation and warn about missing data.",
+    "100 számlasor befogadóképesség egyszerre.": "Capacity for 100 invoice lines at a time."
+  },
+  "penzszam-kulfoldi-szamla-import": {
+    "Partner import a PÉNZSZÁMBÓL – az exportált partner CSV egyetlen gombnyomással beolvasható a Partner Törzs lapra; az oszlopok (Psajatkod, Pnev, Pvaros, Padoszam stb.) fejléc alapján automatikusan azonosítódnak.": "Partner import from PÉNZSZÁM – load the exported partner CSV onto the Partner Master sheet with one click; columns (Psajatkod, Pnev, Pvaros, Padoszam, etc.) are identified automatically by their headers.",
+    "Szállító Törzs auto-kitöltés – Partner kód (Psajatkod) megadása után a szállítónév, cím, adószám, EU adószám, ország, főkönyvi szám és ÁFA kulcs automatikusan kitöltődik; a partner kód legördülőből választható az importált Partner Törzsből.": "Automatic Supplier Master completion – entering the Partner Code (Psajatkod) fills the supplier name, address, tax number, EU VAT number, country, general ledger account and VAT code; select the partner code from the imported Partner Master drop-down.",
+    "84 mezős PÉNZSZÁM struktúra – a Financia Kft. feladás specifikáció szerinti pontos formátum: fejsor (Tetelszam=0) + tételsor(ok) + kötelező ellenőrző sor (Forgtipus=0).": "84-field PÉNZSZÁM structure – the exact format specified by Financia Kft.: header row (Tetelszam=0), item row(s) and a mandatory control row (Forgtipus=0).",
+    "Kötelező ellenőrző sor automatikusan – a CSV végére automatikusan kerül a helyes összesítő ellenőrző sor a nettó összeggel és rekordszámmal.": "Automatic mandatory control row – append the correct summary control row with the net amount and record count to the end of the CSV.",
+    "Könyvelési időszak auto-számítás – ÉÉÉÉHH formátumban automatikusan képződik a számla keltéjéből, felülírható.": "Automatic posting period – calculate the YYYYMM period from the invoice date, with an override option.",
+    "Devizakezelés – EUR, USD, CHF és más devizák; árfolyam 6 tizedesjegyig; deviza nettó és ÁFA külön lila mezőkben.": "Foreign currencies – EUR, USD, CHF and other currencies; exchange rates to six decimal places; foreign-currency net amount and VAT in separate purple fields.",
+    "ÁFA kulcs legördülő – numerikus (27, 5, 0) és betűs (TM, AM, ME, EU0) kulcsok egyaránt.": "VAT code drop-down – both numeric codes (27, 5, 0) and letter codes (TM, AM, ME, EU0).",
+    "Validáció – generáláskor ellenőrzi a kötelező mezőket és figyelmeztet a hiányosságokra.": "Validation – check required fields during generation and warn about missing data.",
+    "100 számlasor befogadóképesség egyszerre.": "Capacity for 100 invoice lines at a time."
+  },
+  "pdf-excel-konverter": {
+    "Formázás-hű átalakítás – a szöveg betűmérete, kiemelései és a táblázatok szerkezete megmarad.": "Formatting-preserving conversion – retain text font sizes, highlighting and table structure.",
+    "Képek is bekerülnek – logók, ábrák, fényképek automatikusan átkerülnek az Excel fájlba.": "Images included – logos, diagrams and photographs are transferred automatically to the Excel file.",
+    "Szkennelt PDF is megy – beépített OCR motor, magyar és angol nyelven, nem kell külön program.": "Scanned PDFs supported – built-in OCR in Hungarian and English, without a separate program.",
+    "Bármilyen dokumentumtípus – szerződés, jelentés, kimutatás, szkennelt papír.": "Any document type – contracts, reports, statements and scanned paper documents.",
+    "Jól követhető napló – látod, mi történik feldolgozás közben.": "Easy-to-follow log – see what happens during processing.",
+    "Egyszerű, áttekinthető felület – tallózd ki a PDF-et, a kimeneti fájlnév automatikusan képződik.": "Simple, clear interface – select the PDF; the output file name is generated automatically.",
+    "Önálló program, telepítés nélkül futtatható (.exe), nem igényel Pythont vagy egyéb előzetes szoftvert.": "Standalone program (.exe), runnable without installation; no Python or other prerequisite software required."
+  },
+  "rlb-bank-konverter-pro": {
+    "NAV TB, NAV SZJA, NAV ÁFA, munkabér, bankköltség, kamat, cashback – előre beépített szabályokkal.": "Built-in rules for NAV social security, personal income tax and VAT payments, wages, bank charges, interest and cashback.",
+    "A lista szabadon bővíthető, típusonként (csak terhelés / csak jóváírás / mindkettő).": "Freely extend the list by transaction type (debits only, credits only or both).",
+    "A szabályok automatikusan elmentődnek, legközelebb már csak konvertálni kell.": "Rules are saved automatically, so next time you only need to convert."
+  },
+  "rlb-bank-konverter": {
+    "Nem kell többé kézzel gépelni vagy másolni a banki tételeket az RLB-be – a program elvégzi az átalakítást.": "No more manually typing or copying bank transactions into RLB – the program performs the conversion.",
+    "Egyszerre akár tucatnyi fájlt dolgoz fel – akár egy negyedévnyi kivonatot is egylépésben.": "Process up to a dozen files at once – even a quarter's statements in a single step.",
+    "Electra .stm fájlokban a több számla / több deviza automatikusan külön fájlokba kerül.": "Multiple accounts and currencies in Electra .stm files are automatically split into separate files.",
+    "A bankszámlaszám mező fájlonként szerkeszthető, forint 3×8-as és deviza IBAN formátumban egyaránt.": "Edit the bank account number for each file, in either the Hungarian 3×8-digit HUF format or foreign-currency IBAN format.",
+    "Az eredményfájl neve automatikusan épül fel: tulajdonos – bank – deviza – számlaszám vége – időszak.": "Output file names are generated automatically: owner – bank – currency – account-number ending – period."
+  },
+  "rlb-kulfoldi-szamla-import": {
+    "Szállító Törzs – szállítóid partnerkóddal, főkönyvi számokkal, ÁFA kóddal és bevallási sorral egyszer felviszed, utána minden automatikus.": "Supplier Master – enter suppliers once with partner codes, general ledger accounts, VAT codes and return lines; everything is automatic afterwards.",
+    "Automatikus kitöltés – partnerkód beírásával a szállítónév, szállító FK, költség FK, ÁFA kód, bev.sor, pénznem azonnal kitöltődik.": "Automatic completion – entering the partner code immediately fills the supplier name, supplier account, expense account, VAT code, return line and currency.",
+    "RLB-kompatibilis ÁFA kódok – pontosan az RLB rendszerben szereplő kódok (27%-os, 5%-os, mentes, 0%-os, stb.), legördülő választóból.": "RLB-compatible VAT codes – select the exact codes used in RLB (27%, 5%, exempt, 0%, etc.) from a drop-down.",
+    "Devizakezelés – EUR, USD, CHF, GBP és más devizák, MNB-árfolyam megadásával automatikus HUF átszámítás.": "Foreign currencies – EUR, USD, CHF, GBP and other currencies, with automatic HUF conversion using the specified MNB exchange rate.",
+    "CSV GENERÁLÁS gombbal – egy kattintás, és kész az RLB Automatikus könyvelés csv-ből menüpontjába közvetlenül betölthető fájl.": "GENERATE CSV button – create a file directly importable through RLB's automatic posting from CSV menu with one click.",
+    "SF/ST struktúra – fejléc- és tételsorok az RLB V1.1 specifikáció szerint, pontosvesszővel tagolva.": "SF/ST structure – header and item rows under the RLB V1.1 specification, separated by semicolons.",
+    "Validáció – a gomb megnyomásakor ellenőrzi a kötelező mezőket és figyelmeztet a hiányosságokra.": "Validation – check required fields when the button is pressed and warn about missing data.",
+    "100 számlasor befogadóképesség – egy importfájlba akár 100 szállítói számla.": "Capacity for 100 invoice lines – up to 100 supplier invoices in one import file."
+  },
+  "rlb-nyito-vegyes-konyvelo": {
+    "Nyitás: nyitó egyenlegek könyvelése ellenszámlával (491), egyetlen lapon.": "Opening balances: post opening balances with contra account 491 on a single sheet.",
+    "Vegyes és bér: havi vegyes tételek és teljes bérkönyvelés, 12 hónap készen előkészítve.": "Miscellaneous and payroll: monthly miscellaneous entries and full payroll posting, with all 12 months prepared.",
+    "RLB export: az RLB hivatalos többsoros vegyes (CSV, XF/XT) importfájljának automatikus előállítása.": "RLB export: automatically generate RLB's official multi-line miscellaneous import file (CSV, XF/XT).",
+    "Deviza: MNB-árfolyam lekérdezés és devizás tételek kezelése.": "Foreign currencies: MNB exchange-rate queries and foreign-currency transactions.",
+    "Segédeszközök: teljesítési időpont kalkulátor, munkanap-számítás, számlatükör, kölcsön-nyilvántartás.": "Helper tools: tax-point calculator, working-day calculation, chart of accounts and loan register.",
+    "Kommunikáció: teljesítés-igazoló e-mail (magyar és angol) kiküldése.": "Communication: send service-completion confirmation emails in Hungarian and English.",
+    "Beolvasás: PDF-beolvasó a bizonylatok gyorsabb rögzítéséhez.": "Import: PDF reader for faster document entry."
+  },
+  "kulcs-nyito-vegyes-konyvelo": {
+    "Nyitás: nyitó egyenlegek könyvelése ellenszámlával (491), egyetlen lapon.": "Opening balances: post opening balances with contra account 491 on a single sheet.",
+    "Vegyes és bér: havi vegyes tételek és teljes bérkönyvelés, 12 hónap készen előkészítve.": "Miscellaneous and payroll: monthly miscellaneous entries and full payroll posting, with all 12 months prepared.",
+    "Kulcs-Könyvelés export: a Kulcs-Könyvelés hivatalos főkönyvi vegyes (CSV + 001) importfájljának automatikus előállítása.": "Kulcs-Könyvelés export: automatically generate the official general ledger miscellaneous import file (CSV + 001).",
+    "Deviza: MNB-árfolyam lekérdezés és devizás tételek kezelése.": "Foreign currencies: MNB exchange-rate queries and foreign-currency transactions.",
+    "Segédeszközök: teljesítési időpont kalkulátor, munkanap-számítás, számlatükör, kölcsön-nyilvántartás.": "Helper tools: tax-point calculator, working-day calculation, chart of accounts and loan register.",
+    "Kommunikáció: teljesítés-igazoló e-mail (magyar és angol) kiküldése.": "Communication: send service-completion confirmation emails in Hungarian and English.",
+    "Beolvasás: PDF-beolvasó a bizonylatok gyorsabb rögzítéséhez.": "Import: PDF reader for faster document entry."
+  },
+  "sup-nyito-vegyes-konyvelo": {
+    "Nyitás: nyitó egyenlegek könyvelése ellenszámlával (491), egyetlen lapon.": "Opening balances: post opening balances with contra account 491 on a single sheet.",
+    "Vegyes és bér: havi vegyes tételek és teljes bérkönyvelés, 12 hónap készen előkészítve.": "Miscellaneous and payroll: monthly miscellaneous entries and full payroll posting, with all 12 months prepared.",
+    "Qsoft SUP export: a Qsoft SUP hivatalos lap-alapú (.xls) importfájljának automatikus előállítása.": "Qsoft SUP export: automatically generate Qsoft SUP's official sheet-based (.xls) import file.",
+    "Deviza: MNB-árfolyam lekérdezés és devizás tételek kezelése.": "Foreign currencies: MNB exchange-rate queries and foreign-currency transactions.",
+    "Segédeszközök: teljesítési időpont kalkulátor, munkanap-számítás, számlatükör, kölcsön-nyilvántartás.": "Helper tools: tax-point calculator, working-day calculation, chart of accounts and loan register.",
+    "Kommunikáció: teljesítés-igazoló e-mail (magyar és angol) kiküldése.": "Communication: send service-completion confirmation emails in Hungarian and English.",
+    "Beolvasás: PDF-beolvasó a bizonylatok gyorsabb rögzítéséhez.": "Import: PDF reader for faster document entry."
+  },
+  "telefonszamla-konyvelo": {
+    "Időt spórol: a havi telefonszámla-könyvelés kézi munkája perces feladattá zsugorodik.": "Save time: reduce the manual work of monthly phone-bill bookkeeping to a task taking minutes.",
+    "Ellenőrzött: a program a bontás összegét hívószámonként összeveti a számla végösszegével, és csak akkor tölti ki, ha egyezik (rekonciliáció). Ha nem, jelzi – nem tippel.": "Checked results: reconcile the total of the breakdown by phone number with the invoice total and only populate entries when the amounts match. Otherwise, flag the difference rather than guess.",
+    "Rugalmas: három szolgáltató automatikus felismerése és négy könyvelőrendszerbe export – nem kell külön eszköz.": "Flexible: automatically recognise three providers and export to four accounting systems – no separate tool needed.",
+    "Beolvasás: Magyar Telekom mobil ÉS vezetékes, Yettel és One üzleti számla automatikus felismerése (fejléc, hívószámok / szolgáltatás-azonosítók, áfa-összesítő). A régebbi Telekom-elrendezéseket (2018–2022, szkennelt példányokat is) szintén felismeri.": "Import: automatically recognise Magyar Telekom mobile AND landline, Yettel and One business invoices (headers, phone numbers/service identifiers and VAT summaries), including older Telekom layouts from 2018–2022 and scanned copies.",
+    "Automatikus bontás: szöveges PDF-nél hívószámonként (vezetékes számlánál szolgáltatásonként) Telefon (27%), Internet/adat (5%), Parkolás és készülékbiztosítás (áfamentes) tételekre bont; a szolgáltatói kedvezményeket is kezeli.": "Automatic breakdown: for text-based PDFs, split items by phone number (by service for landlines) into Phone (27%), Internet/data (5%), Parking and device insurance (VAT-exempt); provider discounts are also handled.",
+    "Bontás: hívószámhoz munkaszám rendelhető; a telefontétel bruttójából automatikus magán / céges nem-levonható / céges levonható + áfa sorok (szabadon állítható százalékok és főkönyvi számok).": "Allocation: assign a job number to each phone number; automatically split the gross phone charge into private use, business non-deductible, business deductible and VAT lines, with freely adjustable percentages and general ledger accounts.",
+    "Kontírozás: kész könyvelési leképezés (költség- és szállító-főkönyvek, áfakódok); a szállító törzsben a Magyar Telekom, a Yettel és a One előre felvéve (adószám, cím, Követel-főkönyv).": "Account assignment: ready-made posting mappings (expense and supplier accounts, VAT codes); Magyar Telekom, Yettel and One are preloaded in the Supplier Master with tax numbers, addresses and credit accounts.",
+    "SZJA + SZOCHO: a magáncélú 20%-ra – igény szerint, a fő lapon kapcsolható – kiszámolja az SZJA-t és a szochót (egyes meghatározott juttatás), külön vegyes tételként. A kulcsok a hatályos értékek, de átírhatók.": "Personal income tax and social contribution tax: optionally calculate both taxes on the 20% private-use share (a specified benefit), controlled from the main sheet, as a separate miscellaneous entry. Rates use the current statutory values and can be edited.",
+    "Export: RLB, Kulcs-Soft, Novitax, Pénzszám, MS Dynamics NAV (Navision) – plusz általános CSV. A formátumok a hivatalos importmakrókkal, illetve a Navision esetén a kapott Purchase Header/Line mintával egyeznek.": "Export: RLB, Kulcs-Soft, Novitax, Pénzszám and MS Dynamics NAV (Navision), plus generic CSV. Formats match the official import macros and, for Navision, the supplied Purchase Header/Line sample."
+  },
+  "wifi-jelszo-nezo": {
+    "Minden mentett hálózat egy helyen: az összes eltárolt Wi-Fi és a hozzá tartozó jelszó azonnal, egy listában.": "All saved networks in one place: immediately display every stored Wi-Fi network and its password in a single list.",
+    "Másolás egy kattintással: a „Másol” gombbal a jelszó rögtön a vágólapra kerül.": "One-click copying: the “Copy” button sends the password straight to the clipboard.",
+    "Összes másolása / CSV-export: az egész lista beilleszthető Excelbe, vagy elmenthető CSV-be (magyar Excellel közvetlenül nyitható, UTF-8 + pontosvessző).": "Copy all or export CSV: paste the full list into Excel or save it as CSV, directly openable in Hungarian Excel (UTF-8 with semicolon separators).",
+    "Magyar Windowson is megbízható: a kiolvasás nyelvfüggetlen módszerrel dolgozik, nem a rendszernyelvtől függő szövegből.": "Reliable on Hungarian Windows too: reading uses a language-independent method, rather than text dependent on the system language.",
+    "Okos felismerés: a nyílt és a vállalati (802.1X) hálózatokat külön, félreértés nélkül jelöli.": "Smart detection: clearly distinguish open networks and enterprise (802.1X) networks.",
+    "Tiszta, modern felület: sötét, jól olvasható kezelőfelület – reklámok és kéretlen kiegészítők nélkül.": "Clean, modern interface: a dark, readable interface without adverts or unwanted add-ons.",
+    "Hordozható: egyetlen futtatható program, telepítés nélkül is elindul.": "Portable: a single executable that runs without installation."
+  },
+  "devizabank": {
+    "A hat speciális eset automatikus felismerése: a „H” és „I” oszlop dönti el, melyik módszer alkalmazandó, a könyvelőnek egyetlen tételt sem kell szétbontania.": "Automatically recognise all six special cases: columns H and I determine which method applies, so the accountant does not need to split any transaction manually.",
+    "Pozitívból kerek 0-ára csökkenő deviza összeg – forintban sem marad egy fillér sem.": "A positive foreign-currency amount falls to exactly zero – no residual HUF balance remains either.",
+    "Negatívból kerek 0-ára növő deviza összeg – forintban sem marad egy fillér sem.": "A negative foreign-currency amount rises to exactly zero – no residual HUF balance remains either.",
+    "Pozitívból egy tételben negatívba fordulás – nulláig átlagáron csökken, onnantól MNB-árfolyamon lesz egyre negatívabb.": "Crossing from positive to negative in one transaction – decrease at average cost to zero, then increase the negative balance using the MNB rate.",
+    "Negatívból egy tételben pozitívba fordulás – nulláig átlagáron nő, onnantól MNB-árfolyamon nő tovább.": "Crossing from negative to positive in one transaction – increase at average cost to zero, then increase the positive balance using the MNB rate.",
+    "Negatívból még negatívabb egyenleg – MNB-árfolyamon, hiszen ez gyakorlatilag hitelfelvétel; negatívból a nulla felé közelítés – átlagáron, hiszen ez hiteltörlesztés.": "A negative balance becoming more negative uses the MNB rate, as this effectively represents borrowing; a negative balance moving towards zero uses average cost, as this represents repayment.",
+    "Automatikus MNB árfolyam-lekérdezés: a beépített makró letölti és tárolja az MNB napi középárfolyamait, nem kell kézzel másolgatni.": "Automatic MNB exchange-rate queries: the built-in macro downloads and stores daily MNB midpoint rates, eliminating manual copying.",
+    "Kész, kitöltendő sablon színkódolt oszlopokkal és „Használati” munkalappal.": "Ready-to-fill template with colour-coded columns and a user-guide worksheet.",
+    "„MINTA” munkalap valós szerkezetű, fiktív adatokkal feltöltött havi forgalommal – nulla-átfutással és negatívba fordulással.": "“SAMPLE” worksheet with fictional monthly transactions in a realistic structure, including zero crossings and transitions to negative balances.",
+    "Átlagáras és FIFO változat, EUR, USD, GBP és JPY devizanemre; a nagy árfolyamszámok miatt a kerekítés 8 tizedesjegyre növelve, hogy a forintosítás forintra pontos maradjon.": "Average-cost and FIFO versions for EUR, USD, GBP and JPY; rounding increased to eight decimal places for large exchange-rate values to keep HUF conversions accurate to the forint."
+  },
+  "mnb-era-jelentesgenerator": {
+    "R09 és R12 adatszolgáltatáshoz külön Excel-sablon egyetlen csomagban.": "Separate Excel templates for R09 and R12 reporting in a single package.",
+    "XML és sorkódos statisztikai CSV kimenet a STEFI-be beküldhető formátumban.": "XML and row-coded statistical CSV outputs in formats submittable to STEFI.",
+    "Automatikus, előírás szerinti fájlnév a vonatkozási idő és a törzsszám alapján.": "Automatically generate the prescribed file name from the reporting period and tax-number core.",
+    "Eredeti (E), módosító (M), nemleges teljes jelentés (N), valamint táblánkénti nemleges jelölés kezelése.": "Support original (E), amended (M) and complete nil (N) reports, plus nil markers for individual tables.",
+    "Táblánként egy munkalap, az A oszlopban sorkóddal és mellette a cellaadatokkal.": "One worksheet per table, with row codes in column A and the corresponding cell data alongside.",
+    "Windows-1250 kódolású CSV CRLF sorvégekkel, automatikus idézőjelezéssel, pontos dátum- és számformátumokkal.": "Windows-1250 CSV with CRLF line endings, automatic quoting and exact date and number formats.",
+    "Hiányzó törzsszám, érvénytelen dátum, sorkód nélküli adatsor és hiányzó oszlopszám esetén konkrét magyar hibaüzenet.": "Specific Hungarian error messages for a missing tax-number core, invalid date, data row without a row code or missing column number.",
+    "A generált fájl beküldés előtt a STEFI „Ellenőrzés” funkciójával validálható.": "Validate the generated file using STEFI's “Check” function before submission."
+  },
+  "ingatlanalap-mnb-jelentes-elokeszito": {
+    "NEÉ számoló: eszközök mínusz kötelezettségek, ingatlanalap-specifikus tételbontással (ingatlanfinanszírozási hitelek, ingatlantranzakciós és -hasznosítási kötelezettségek külön sorban).": "NAV calculator: assets minus liabilities, with real-estate-fund-specific breakdowns (separate lines for property financing loans and property transaction and utilisation liabilities).",
+    "Sorozatonkénti bontás: az egy jegyre jutó NEÉ automatikusan 6 tizedesjegyre, matematikai kerekítéssel számítódik, az 50A/50W kitöltési előírás szerint.": "Breakdown by series: automatically calculate net asset value per unit to six decimal places using mathematical rounding, following the 50A/50W completion rules.",
+    "51M tábla: ingatlanonkénti nyitó-növekedés-csökkenés-záró állomány a hatályos kitöltési előírás szerinti oszlopszerkezettel; a záró állomány képlettel számítódik.": "51M table: opening balances, increases, decreases and closing balances per property, using the columns required by the current completion rules; closing balances are calculated by formula.",
+    "Összekötött lapok: az ingatlanok értéke automatikusan átkerül az 51M záró állományából a NEÉ-számolóba – nincs kétszeres adatbevitel.": "Linked sheets: property values automatically flow from 51M closing balances into the NAV calculator – no duplicate data entry.",
+    "50A jelentéslap: a sorozatadatok képlettel töltődnek a NEÉ-számolóból.": "50A report sheet: series data is populated by formulas from the NAV calculator.",
+    "Beépített ERA/STEFI generátor: a kész adatokból egy gombnyomással beküldhető XML, sorkódos CSV vagy felügyeleti CSV (FCSV) fájl készül, a hivatalos fájlnév-konvenció szerint.": "Built-in ERA/STEFI generator: create submittable XML, row-coded CSV or supervisory CSV (FCSV) from completed data with one click, following the official file-naming convention.",
+    "Beépített ellenőrzések: hiányzó törzsszám, érvénytelen dátum, sorkód nélküli adatsor esetén magyar nyelvű, konkrét hibaüzenet.": "Built-in checks: specific Hungarian error messages for a missing tax-number core, invalid date or data row without a row code.",
+    "A termék tartalmazza az általános MNB ERA Jelentésgenerátor funkcióit is.": "The product also includes the functions of the general MNB ERA Report Generator."
+  },
+  "kapcsoltsag-ellenorzo": {
+    "Sárga, jól látható kitöltendő bemeneti mezők.": "Clearly visible yellow input fields.",
+    "Automatikus eredmények és rövid, érthető indoklás.": "Automatic results with short, understandable explanations.",
+    "Tao. tv. szerinti kapcsolt vállalkozás vizsgálata.": "Related-party assessment under the Corporate Tax Act.",
+    "Számviteli tv. szerinti kapcsoltság, jelentős tulajdoni részesedés és egyéb részesedési viszony.": "Assessment of affiliation, significant ownership interests and other participating interests under the Accounting Act.",
+    "KKV tv. szerinti kapcsolódó vállalkozás és partnervállalkozás.": "Linked and partner enterprises under the SME Act.",
+    "Magyar és angol nyelvű jogszabályi összefoglaló lap.": "Legal-summary sheets in Hungarian and English.",
+    "Szerkeszthető, újra felhasználható Excel-formátum.": "Editable, reusable Excel format.",
+    "Kinek készült: könyvelőknek, adótanácsadóknak, könyvvizsgálóknak, cégvezetőknek, pályázati és KKV-minősítéshez adatot gyűjtő vállalkozásoknak.": "Designed for accountants, tax advisors, auditors, company managers and businesses collecting data for grant applications and SME classification."
+  },
+  "vallalkozas-meret-besorolo": {
+    "Két külön számítási lap: „Év végi besorolás” a lezárt üzleti év adataihoz, „Év eleji besorolás” az üzleti év első napján fennálló minősítéshez.": "Two separate calculation sheets: “Year-end classification” for closed financial-year data and “Start-of-year classification” for the status on the first day of the financial year.",
+    "Egyszerű adatbevitel: a kitöltendő mezők sárga háttérrel kiemelve.": "Simple data entry: required input fields highlighted in yellow.",
+    "Automatikus eredmény: összesített mutatók, küszöbértékek és a várható kategória.": "Automatic results: aggregated indicators, thresholds and the likely category.",
+    "Külön mezők a partner- és a kapcsolódó vállalkozások figyelembe veendő adataihoz.": "Separate fields for the relevant data of partner and linked enterprises.",
+    "EUR/HUF küszöbértékek a megadott MNB középárfolyam alapján, forintban.": "EUR/HUF thresholds expressed in forints using the specified MNB midpoint exchange rate.",
+    "KKV-státusz és az innovációs járulékkal kapcsolatos alapvető besorolási jelzés.": "SME status and a basic classification indication for the innovation contribution.",
+    "Magyar és angol nyelvű háttéranyag külön lapon.": "Hungarian and English background material on separate sheets.",
+    "Szerkeszthető munkafüzet: a lapok nincsenek levédve, saját folyamathoz alakítható.": "Editable workbook: sheets are not protected and can be adapted to your own workflow."
+  },
+  "ifrs-penzugyi-kimutatasok": {
+    "Egy adatbevitel, öt kimutatás: a főkönyvi kivonat három oszlopban (tárgyév, előző év, nyitó), a számlatükörhöz rendelt sorkód és IFRS 18 kategória alapján a kimutatások automatikusan elkészülnek.": "One data entry, five statements: import the trial balance in three columns (current year, previous year and opening balances); statements are generated automatically using the row codes and IFRS 18 categories assigned to the chart of accounts.",
+    "IFRS 18 szerkezet: az eredménykimutatás az öt kategóriával (működési, befektetési, finanszírozási, nyereségadók, megszűnt tevékenységek) és a három kötelező részösszeggel.": "IFRS 18 structure: an income statement with five categories (operating, investing, financing, income taxes and discontinued operations) and three mandatory subtotals.",
+    "Összköltség és forgalmi költség eljárás között egy legördülővel váltható; opcionális EBITDA-szerű részösszeg.": "Switch between expenses by nature and by function using a drop-down; optional EBITDA-style subtotal.",
+    "Cash flow az IFRS 18-cal módosított IAS 7 szerint, indirekt módszerrel, a működési eredményből kiindulva.": "Cash flow under IAS 7 as amended by IFRS 18, using the indirect method starting from operating profit.",
+    "Vezetés által meghatározott teljesítménymutatók (MPM-ek) az IFRS 18 szabályai szerint, adó- és NCI-hatással.": "Management-defined performance measures (MPMs) under IFRS 18, with tax and NCI effects.",
+    "OBR-beadvány: fedőlap adatai, a mérleg és eredménykimutatás PDF-exportja, az öt csatolmány bekérése és a 20 MB-os méretkorlát ellenőrzése; .obr állomány készítése.": "OBR submission: cover-sheet data, balance sheet and income statement PDF exports, collection of five attachments and a 20 MB size-limit check; generate an .obr file.",
+    "Tíz beépített egyezőségi ellenőrzés: mérlegegyezés, T=K, hozzárendelés teljessége, záró pénzeszköz és egyebek.": "Ten built-in reconciliation checks: balance sheet balance, debit equals credit, complete mapping, closing cash balance and more.",
+    "Kétnyelvű (magyar/angol) szótár 427 kulccsal, szabadon átírható megnevezésekkel.": "Bilingual Hungarian/English dictionary with 427 keys and freely editable labels."
+  },
+  "ugyvezetoi-dijazas-cegkoltsegek": {
+    "Munkabér, megbízási díj és társas vállalkozói biztosítási státusz.": "Salary, engagement fees and social insurance status as a business member.",
+    "Külföldi ügyvezetők és a kettős adóztatás gyakorlati kérdései.": "Foreign managing directors and practical double-taxation issues.",
+    "SZJA-, TB- és szocho-számítás gyakorlati példával.": "Personal income tax, social security and social contribution tax calculations with a practical example.",
+    "Repülőjegy, szálloda, telefon, laptop, cégautó és reprezentáció elszámolása.": "Accounting for flights, hotels, phones, laptops, company cars and business entertainment.",
+    "Wise-kártyás céges kiadások és az Expense Claim Form kötelező elemei.": "Company expenses paid with a Wise card and the mandatory elements of an Expense Claim Form.",
+    "Az ügyvezetői díj társaságiadó-alapra gyakorolt hatása.": "The effect of managing director remuneration on the corporate income tax base."
+  },
+  "e-nyugta-e-penztargep-utmutato": {
+    "Az új adatszolgáltatási kötelezettségek és a 3 napos határidő.": "New reporting obligations and the three-day deadline.",
+    "NAV ePénztárgép alkalmazás telefonon, táblagépen vagy laptopon.": "NAV's eCash Register application on a phone, tablet or laptop.",
+    "E-nyugta átadása QR-kóddal és a papírmásolat kötelező esetei.": "Delivering e-receipts by QR code and cases requiring a paper copy.",
+    "Sztornó, módosítás, számlára váltás és internetkimaradás kezelése.": "Handling cancellations, amendments, conversion to an invoice and internet outages.",
+    "Mulasztási bírságok, üzletlezárás és hatósági ellenőrzés.": "Default fines, business closure and tax authority inspections.",
+    "Kézi nyugta és e-pénztárgép összehasonlítása, átállási lépésekkel.": "Comparison of handwritten receipts and e-cash registers, with transition steps."
+  },
+  "nemet-osztrak-adovisszaterites": {
+    "Adóilletőség és kettős adóztatás elkerülése.": "Tax residence and avoidance of double taxation.",
+    "Utazási költségek, ingázás és hazautazás elszámolása.": "Claiming travel, commuting and trips home.",
+    "Kettős háztartásvezetés és megélhetési többletköltségek.": "Maintaining two households and additional living expenses.",
+    "Munkaruházat, szerszámok és szakmai kiadások levonása.": "Deducting work clothing, tools and professional expenses.",
+    "Családi kedvezmények és a szükséges igazolások.": "Family allowances and the required supporting documents.",
+    "A német és osztrák bevallási folyamat gyakorlati lépései.": "Practical steps in the German and Austrian tax-return process."
+  },
+  "nemet-munkanelkuli-segely": {
+    "Jogosultsági feltételek és a 30 hónapos keretidő.": "Eligibility conditions and the 30-month reference period.",
+    "Magyar biztosítási idők beszámítása és a PD U1 nyomtatvány.": "Taking Hungarian insurance periods into account and the PD U1 form.",
+    "Az ellátás összegének ötlépéses számítása, gyakorlati példával.": "Five-step calculation of the benefit amount, with a practical example.",
+    "A folyósítás időtartama biztosítási idő és életkor szerint.": "Benefit duration according to insurance history and age.",
+    "Bejelentkezés, regisztráció, dokumentumok és átutalás lépései.": "Steps for notification, registration, documents and bank transfer.",
+    "Határidők, kizárási idők és akár 12 hetes szankciók.": "Deadlines, exclusion periods and sanctions of up to 12 weeks."
+  }
+}

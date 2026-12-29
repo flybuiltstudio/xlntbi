@@ -2,7 +2,7 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 
 import { aamText } from "@/lib/aam";
 import { getProduct, priceFrom, resolveProductSlug } from "@/lib/products";
-import { productSummaryEn } from "@/lib/products-en";
+import { productFeaturesEn, productSummaryEn } from "@/lib/products-en";
 import {
   englishProductContent,
   englishProductMeta,
@@ -40,6 +40,9 @@ export const Route = createFileRoute("/en/product/$slug")({
     const richConfig = richConfigFor(product.slug);
     const hungarian = hungarianProductContent(product.slug);
     const huFeatures = hungarian?.features.length ? hungarian.features : product.features;
+    const enFeatures = english?.features.length
+      ? english.features
+      : productFeaturesEn(product.slug, huFeatures);
     const tagline =
       product.slug === "univerzalis-bank-konverter"
         ? "Automatic bank statement converter for accounting firms and businesses"
@@ -53,14 +56,14 @@ export const Route = createFileRoute("/en/product/$slug")({
       : [productSummaryEn(product.slug, product.intro[0] ?? "")];
     const why = english?.why ?? product.why ?? null;
     const rich =
-      (richConfig && english?.features.length
-        ? buildRichContent(richConfig, "en", huFeatures, english.features, english.intro)
+      (richConfig && enFeatures?.length
+        ? buildRichContent(richConfig, "en", huFeatures, enFeatures, intro)
         : null) ??
       buildSimpleRichContent({
         lang: "en",
         tagline: tagline ? aamText(tagline) : null,
         intro: intro.map(aamText),
-        features: (english?.features.length ? english.features : huFeatures).map(aamText),
+        features: (enFeatures ?? huFeatures).map(aamText),
         why: why ? aamText(why) : null,
         images: productScreenshots(product.slug),
         photo: { src: product.image, alt: `${nameEn ?? product.name} – illustration` },
@@ -91,7 +94,7 @@ export const Route = createFileRoute("/en/product/$slug")({
       metaTitle: meta.title ?? `${nameEn ?? product.name} | XLNTBI`,
       metaDescription:
         meta.description ?? productSummaryEn(product.slug, product.metaDescription).slice(0, 300),
-      translated: Boolean(english?.features.length),
+      translated: Boolean(enFeatures?.length),
     };
   },
 
