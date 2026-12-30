@@ -15,6 +15,7 @@ function runtime() {
     addEventListener: (name: string, handler: (event?: unknown) => void) =>
       listeners.set(`window:${name}`, handler),
   });
+  vi.stubGlobal("location", { origin: "https://xlntbi.hu" });
   vi.stubGlobal("screen", { orientation: { unlock: vi.fn() } });
   vi.stubGlobal("document", {
     documentElement: { classList: { toggle: vi.fn(), remove: vi.fn() } },
@@ -55,8 +56,24 @@ describe("complete report printing", () => {
     expect(print).not.toHaveBeenCalled();
     listeners.get("window:message")?.({
       source: parent,
+      origin: "https://evil.example",
+      data: { type: "xlnt-report", action: "print" },
+    });
+    expect(print).not.toHaveBeenCalled();
+    listeners.get("window:message")?.({
+      source: parent,
+      origin: "https://xlntbi.hu",
       data: { type: "xlnt-report", action: "print" },
     });
     expect(print).toHaveBeenCalledOnce();
+  });
+  it("never hands a saved copy to a foreign embedding page", () => {
+    const { listeners, parent } = runtime();
+    listeners.get("window:message")?.({
+      source: parent,
+      origin: "https://evil.example",
+      data: { type: "xlnt-report", action: "save" },
+    });
+    expect(parent.postMessage).not.toHaveBeenCalled();
   });
 });

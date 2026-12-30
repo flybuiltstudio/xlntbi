@@ -1,5 +1,5 @@
 // Shared browser-only controls embedded in every self-contained report.
-function documentRuntime() {
+function documentRuntime(parentOrigin: string) {
   const embedded = window.parent !== window;
   document.documentElement.classList.toggle("embedded-report", embedded);
   document.documentElement.classList.remove("report-focus");
@@ -9,7 +9,7 @@ function documentRuntime() {
   });
   const full = document.getElementById("report-fullscreen");
   function message(action: string) {
-    window.parent.postMessage({ type: "xlnt-report", action }, "*");
+    window.parent.postMessage({ type: "xlnt-report", action }, parentOrigin || "*");
   }
   function exit() {
     document.documentElement.classList.remove("report-focus");
@@ -41,7 +41,16 @@ function documentRuntime() {
   });
   document.getElementById("report-print")?.addEventListener("click", () => window.print());
   window.addEventListener("message", (event) => {
-    if (!embedded || event.source !== window.parent || event.data?.type !== "xlnt-report") return;
+    // Only the page that generated this report may drive it: a foreign page
+    // embedding a saved copy must not be able to request its contents.
+    if (
+      !embedded ||
+      !parentOrigin ||
+      event.origin !== parentOrigin ||
+      event.source !== window.parent ||
+      event.data?.type !== "xlnt-report"
+    )
+      return;
     if (event.data.action === "print") window.print();
     if (event.data.action === "focus")
       document.documentElement.classList.toggle("report-focus", event.data.full === true);
@@ -64,7 +73,7 @@ function documentRuntime() {
         source.slice(0, end) +
         restore.replace("<script>", "<script data-report-restore>") +
         source.slice(end);
-      window.parent.postMessage({ type: "xlnt-report", action: "saved", html }, "*");
+      window.parent.postMessage({ type: "xlnt-report", action: "saved", html }, parentOrigin);
     }
   });
   document.addEventListener("keydown", (event) => {
@@ -124,12 +133,15 @@ tr{break-inside:avoid}thead{display:table-header-group}.kpi{break-inside:avoid}
 
 export function reportDocument(html: string, lang: string): string {
   const en = lang === "en";
+  // Reports are generated in the browser; the generating site is the only
+  // parent allowed to request a saved copy.
+  const origin = typeof location !== "undefined" ? location.origin : "";
   const toolbar = `<div class="report-actions"><button id="report-print">${en ? "Print" : "Nyomtatás"}</button><button id="report-fullscreen" data-enter="${en ? "Full screen" : "Teljes képernyő"}" data-exit="${en ? "Exit full screen" : "Kilépés a teljes képernyőből"}">${en ? "Full screen" : "Teljes képernyő"}</button></div>`;
   return html
     .replace("</head>", `<style>${PRINT_CSS}</style></head>`)
     .replace("<body>", `<body>${toolbar}`)
     .replace(
       "</body>",
-      `<script>(${documentRuntime.toString().replace(/<\/script/gi, "<\\/script")})();</script></body>`,
+      `<script>(${documentRuntime.toString().replace(/<\/script/gi, "<\\/script")})(${JSON.stringify(origin).replace(/</g, "\\u003c")});</script></body>`,
     );
 }

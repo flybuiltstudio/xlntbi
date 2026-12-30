@@ -266,10 +266,17 @@ export async function unsubscribe(token: string) {
     .maybeSingle();
   if (!row) return { ok: false as const, error: "Ez a leiratkozó link már nem érvényes." };
 
+  // The link is single-use: a fresh token replaces it, so neither this link
+  // nor an earlier confirmation link can change a later sign-up.
   const { error } = await db
     .from("newsletter_subscribers")
-    .update({ status: "unsubscribed", unsubscribed_at: new Date().toISOString() })
-    .eq("id", row.id);
+    .update({
+      status: "unsubscribed",
+      unsubscribed_at: new Date().toISOString(),
+      confirm_token: newToken(),
+    })
+    .eq("id", row.id)
+    .eq("confirm_token", token);
   if (error) return { ok: false as const, error: "A leiratkozást nem tudtam rögzíteni." };
   return { ok: true as const, email: row.email as string };
 }

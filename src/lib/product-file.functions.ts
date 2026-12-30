@@ -13,9 +13,14 @@ export const getProductFileName = createServerFn({ method: "GET" })
   .inputValidator((data) =>
     z
       .object({ slug: z.string().min(1).max(120) })
-      .refine((v) => products.some((p) => p.slug === v.slug), {
-        message: "Ismeretlen termék.",
-      })
+      // The name is shown on the public product page, so it is answered only
+      // for products that are on sale and have a file to download.
+      .refine(
+        (v) => products.some((p) => p.slug === v.slug && p.status === "available" && !!p.download),
+        {
+          message: "Ismeretlen termék.",
+        },
+      )
       .parse(data),
   )
   .handler(async ({ data }) => {
