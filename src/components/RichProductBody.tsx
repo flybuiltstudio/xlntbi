@@ -16,7 +16,6 @@ type Props = {
   available: boolean;
   price: number;
   priceFrom: number;
-  fileName: string | null;
   showDemo: boolean;
   vatNote: string;
   /** Zero-priced product: the order buttons lead to the free download form. */
@@ -43,7 +42,6 @@ const TEXT = {
     order: "Megrendelem",
     demo: "DEMO verzió kipróbálása",
     from: (p: string) => `${p}-tól`,
-    file: "Letölthető fájl:",
     soon: "Hamarosan elérhető – írj, és jelzem, amikor megvásárolható.",
     upcoming: "Fejlesztés alatt",
     requirements: "Rendszerkövetelmények",
@@ -68,7 +66,6 @@ const TEXT = {
     order: "Order",
     demo: "Try DEMO version",
     from: (p: string) => `from ${p}`,
-    file: "Download file:",
     soon: "Coming soon – get in touch and I will let you know when it is available.",
     upcoming: "Under development",
     requirements: "System requirements",
@@ -571,11 +568,6 @@ export function RichProductBody(props: Props) {
         </ul>
         {content.priceNote ? (
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{content.priceNote}</p>
-        ) : null}
-        {props.fileName ? (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {t.file} <span className="font-mono">{props.fileName}</span>
-          </p>
         ) : null}
         {available ? (
           <div className="mt-6 flex flex-wrap gap-3">

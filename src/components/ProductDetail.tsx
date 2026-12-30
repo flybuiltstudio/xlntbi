@@ -1,8 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { AAM_PRICE_NOTE, aamText } from "@/lib/aam";
-import { getProductFileName } from "@/lib/product-file.functions";
 import { priceFrom, getProduct } from "@/lib/products";
 import { isKnowledgeProduct } from "@/lib/product-categories";
 import { hungarianProductContent } from "@/lib/product-overrides";
@@ -84,15 +81,8 @@ const faq = [
 
 export function ProductDetail({ slug, h1 }: { slug: string; h1: string }) {
   const product = getProduct(slug);
-  const fetchFileName = useServerFn(getProductFileName);
-  const { data: liveFile } = useQuery({
-    queryKey: ["product-file-name", slug],
-    queryFn: () => fetchFileName({ data: { slug } }),
-    staleTime: 5 * 60 * 1000,
-  });
   if (!product) return null;
 
-  const fileName = liveFile?.fileName ?? product.download?.fileName ?? null;
   const content = hungarianProductContent(slug);
   const intro = content?.intro.length ? content.intro : product.intro;
   const features = content?.features.length ? content.features : product.features;
@@ -145,7 +135,6 @@ export function ProductDetail({ slug, h1 }: { slug: string; h1: string }) {
         available={product.status === "available"}
         price={product.price}
         priceFrom={priceFrom(product)}
-        fileName={fileName}
         showDemo={product.price > 0 && !isKnowledgeProduct(product.slug)}
         vatNote={`${AAM_PRICE_NOTE} Digitális termék, letöltéssel teljesítjük.`}
         free={product.price === 0}

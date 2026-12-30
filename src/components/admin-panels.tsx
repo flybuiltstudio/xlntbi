@@ -2080,7 +2080,7 @@ export function ProductVersionPanel() {
               Jelenlegi fájl: <span className="font-mono">{meta?.fileName ?? "…"}</span>
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Ez a név jelenik meg a vevőnek és a termék adatlapján. Új feltöltés felülírja.
+              Ezt a nevet látja a vevő a letöltéskor és a letöltési levélben; a nyilvános termékoldalon nem jelenik meg. Új feltöltés felülírja.
             </p>
 
             <p className="mt-1 text-xs text-muted-foreground">

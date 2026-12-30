@@ -169,7 +169,6 @@ function EnglishProductPage() {
       available={data.status === "available"}
       price={data.price}
       priceFrom={data.priceFrom}
-      fileName={null}
       showDemo={data.price > 0 && !isKnowledgeProduct(data.slug)}
       vatNote="VAT exempt (AAM) – no VAT is added. Digital product, delivered by download."
       free={data.price === 0}
