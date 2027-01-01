@@ -37,7 +37,7 @@ function header(p,doc,logo,sub){
  text(x,'XLNT AdóMátrix 2027',w-M,46,{size:20,weight:700,color:C.fc,align:'right'});
  text(x,sub,w-M,61,{size:9,color:C.muted,align:'right'});
  text(x,'Készült: '+doc.date,w-M,73,{size:8,color:C.muted,align:'right'});
- text(x,'Jogszabályi állapot: 2026. december 1.',w-M,84,{size:8,color:C.muted,align:'right'});
+ text(x,'Jogszabályi állapot: 2027. január 1.',w-M,84,{size:8,color:C.muted,align:'right'});
  const y=Math.max(28+lh,87)+10;x.fillStyle=C.fc;x.fillRect(M,y,w-2*M,2);
  return y+18;
 }

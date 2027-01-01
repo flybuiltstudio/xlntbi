@@ -21,3 +21,4 @@
 - [x] Kalkulátorok 2027: a csatolt módosítási lista tételeinek jogszabályi ellenőrzése (Szja tv. módosítás, NAV, KSH, kormany.hu)
 - [x] Kalkulátorok 2027: megerősített hibák javítva HU + EN — Bérteszt új kedvezményrendszer; 25 év alattiak határa 768 280 Ft (Nettó bér, Bér-mátrix, Bérteszt); KIVA-határ; Számla dátumok és KATA-összehasonlító szövege
 - [x] Kalkulátorok 2027: ellenőrző példák tesztben és böngészőben, HU/EN, asztali és mobil
+- [x] Kalkulátorok: jogszabályi állapot 2027. január 1., minimálbér-rendelet száma (818/2026. (XII. 28.) Korm. rendelet) kiírva HU + EN

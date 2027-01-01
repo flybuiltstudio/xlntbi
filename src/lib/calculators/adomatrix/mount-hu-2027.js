@@ -418,7 +418,7 @@ const XLNTMatrixEngine=window.XLNTMatrixEngine;
         text(x, 'XLNT AdóMátrix 2027', w - M, 46, { size: 20, weight: 700, color: C.fc, align: 'right' });
         text(x, sub, w - M, 61, { size: 9, color: C.muted, align: 'right' });
         text(x, 'Készült: ' + doc.date, w - M, 73, { size: 8, color: C.muted, align: 'right' });
-        text(x, 'Jogszabályi állapot: 2026. december 1.', w - M, 84, { size: 8, color: C.muted, align: 'right' });
+        text(x, 'Jogszabályi állapot: 2027. január 1.', w - M, 84, { size: 8, color: C.muted, align: 'right' });
         const y = Math.max(28 + lh, 87) + 10;
         x.fillStyle = C.fc;
         x.fillRect(M, y, w - 2 * M, 2);
@@ -1740,8 +1740,8 @@ ${cols.length ? `<div class="fcam-wide">${table(i, cols)}${derive(cols)}</div><d
                 showF, table: { head: cols.map(x => x.name), rows: L.filter(l => showF || l.cls !== 'fcam-baserow').map(l => ({ name: l.name, cls: l.cls || '', cells: cols.map(x => cellText(l, l.get(x))), fx: showF ? cols.map(x => fxOf(l, x)) : null })) },
                 derive: cols.map(x => ({ name: x.name, steps: (x.steps || []).map(t => String(t)) })),
                 headNote,
-                footer: 'XLNT AdóMátrix 2027 · tájékoztató becslés, nem egyedi adótanácsadás · jogszabályi állapot: 2026. december 1. (kihirdetett törvények)',
-                disclaimer: (A < 12 ? `A számítás ${MONTHS[startM() - 1].toLowerCase()} 1-jei kezdéssel, ${A} hónapra készült. ` : 'A számítás teljes, 12 hónapos adóévet feltételez. ') + 'Az eredmény tájékoztató jellegű becslés, nem minősül egyedi adótanácsadásnak; a döntés előtt egyeztess könyvelőddel. Jogszabályi állapot: 2026. december 1., a Magyar Közlöny 2026. évi 183. számában kihirdetett törvények alapján.' };
+                footer: 'XLNT AdóMátrix 2027 · tájékoztató becslés, nem egyedi adótanácsadás · jogszabályi állapot: 2027. január 1. (kihirdetett törvények)',
+                disclaimer: (A < 12 ? `A számítás ${MONTHS[startM() - 1].toLowerCase()} 1-jei kezdéssel, ${A} hónapra készült. ` : 'A számítás teljes, 12 hónapos adóévet feltételez. ') + 'Az eredmény tájékoztató jellegű becslés, nem minősül egyedi adótanácsadásnak; a döntés előtt egyeztess könyvelőddel. Jogszabályi állapot: 2027. január 1., a Magyar Közlöny 2026. évi 183. számában kihirdetett törvények és a 818/2026. (XII. 28.) Korm. rendelet alapján.' };
         }
         async function downloadPdf(btn) {
             render();
