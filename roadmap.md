@@ -16,4 +16,4 @@
 - [x] Az érintett angol oldalak teljes funkciólistájának ellenőrzése asztali és mobil nézetben, JavaScript nélkül; SSR és fordítási tesztek
 
 - [x] Könyvvizsgálat v0.74.0: új funkciópont (DL_), két bónusz-leírás és két kép frissítése magyarul és angolul; HU/EN asztali és mobil ellenőrzés
-- [ ] Könyvvizsgálat v0.74.0: új programcsomag feltöltése és épségellenőrzése
+- [x] Könyvvizsgálat v0.74.0: új programcsomag feltöltése és épségellenőrzése
