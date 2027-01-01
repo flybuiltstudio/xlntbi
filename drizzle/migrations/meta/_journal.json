@@ -141,6 +141,13 @@
       "when": 1798590450032,
       "tag": "0019_newsletter_subscribers_hide_private_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798776119785,
+      "tag": "0020_monthly_stats_source_totals",
+      "breakpoints": true
     }
   ]
 }

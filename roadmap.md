@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Havi zárás: közvetlen összesítés és hibajelzés javítása; 6 teszt sikeres; december 43 termék / 1 871 megtekintés, újrazárás és adattörlés nélkül. A hajnali lekérés pontos hibája nem maradt a naplóban.
+
 - [x] Instagram-link frissítése minden magyar és angol előfordulásban
 - [x] Havi statisztikai zárás ellenőrzése — nincs elmentett zárás, nincs mit feloldani
 

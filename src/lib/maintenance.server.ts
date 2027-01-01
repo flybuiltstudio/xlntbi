@@ -254,91 +254,12 @@ export async function runMonthlyStatsClose(): Promise<{
   issues: string[];
 }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const issues: string[] = [];
-
-  const now = new Date();
-  const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
-  const year = target.getUTCFullYear();
-  const month = target.getUTCMonth() + 1; // 1-12
-
-  const from = new Date(Date.UTC(year, month - 1, 1)).toISOString();
-  const to = new Date(Date.UTC(year, month, 1)).toISOString();
-
-  const [views, orders] = await Promise.all([
-    (supabaseAdmin as any)
-      .from("page_views")
-      .select("page_key, views")
-      .eq("page_type", "product")
-      .eq("year", year)
-      .eq("month", month),
-    (supabaseAdmin as any)
-      .from("orders")
-      .select("product_slug, product_name, total_price, payment_status, created_at")
-      .gte("created_at", from)
-      .lt("created_at", to),
-  ]);
-
-  const stats = new Map<
-    string,
-    { name: string; views: number; ordersCount: number; paid: number; revenue: number }
-  >();
-  const bucket = (slug: string) => {
-    const existing = stats.get(slug);
-    if (existing) return existing;
-    const fresh = { name: "", views: 0, ordersCount: 0, paid: 0, revenue: 0 };
-    stats.set(slug, fresh);
-    return fresh;
-  };
-
-  for (const row of (views.data ?? []) as Array<{ page_key: string; views: number }>) {
-    bucket(row.page_key).views += row.views ?? 0;
-  }
-  for (const row of (orders.data ?? []) as Array<{
-    product_slug: string;
-    product_name: string;
-    total_price: number;
-    payment_status: string;
-  }>) {
-    const entry = bucket(row.product_slug);
-    if (!entry.name) entry.name = row.product_name ?? "";
-    entry.ordersCount += 1;
-    if (row.payment_status === "paid") {
-      entry.paid += 1;
-      entry.revenue += row.total_price ?? 0;
-    }
-  }
-
-  const rows = Array.from(stats.entries()).map(([slug, value]) => ({
-    year,
-    month,
-    product_slug: slug,
-    product_name: value.name,
-    views: value.views,
-    orders_count: value.ordersCount,
-    paid_count: value.paid,
-    revenue: value.revenue,
-    closed_at: new Date().toISOString(),
-  }));
-
-  if (rows.length > 0) {
-    const { error } = await (supabaseAdmin as any)
-      .from("monthly_stats_snapshots")
-      .upsert(rows, { onConflict: "year,month,product_slug" });
-    if (error) issues.push(`monthly_stats_snapshots: ${error.message}`);
-  }
-
-  await report({
-    title: "Havi statisztika-zárás",
-    summary: `${year}. ${String(month).padStart(2, "0")}. hónap lezárva, ${rows.length} termék adata rögzítve.`,
-    rows: [
-      ["Időszak", `${year}. ${String(month).padStart(2, "0")}.`],
-      ["Rögzített termékek", String(rows.length)],
-    ],
-    issues,
-    key: `monthly-${year}-${month}`,
+  const { closeMonthlyStats } = await import("./monthly-stats-close.server");
+  return closeMonthlyStats({
+    read: async (year, month) => supabaseAdmin.rpc("monthly_stats_source_totals", { _year: year, _month: month }),
+    save: async rows => supabaseAdmin.from("monthly_stats_snapshots").upsert(rows, { onConflict: "year,month,product_slug" }),
+    report,
   });
-
-  return { year, month, products: rows.length, issues };
 }
 
 // ---------------------------------------------------------------------------

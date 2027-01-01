@@ -1527,6 +1527,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      monthly_stats_source_totals: {
+        Args: { _month: number; _year: number }
+        Returns: Json
+      }
       security_autofix: {
         Args: { _cron_token?: string; _decisions?: Json }
         Returns: Json
