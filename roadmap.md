@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Instagram-link frissítése minden magyar és angol előfordulásban
+- [x] Havi statisztikai zárás ellenőrzése — nincs elmentett zárás, nincs mit feloldani
+
 - [x] Könyvvizsgálat: új programcsomag feltöltése és épségellenőrzése
 - [x] Könyvvizsgálat: új ajánló magyar–angol szövegei és három frissített képe
 - [x] Könyvvizsgálat: magyar–angol asztali és mobil ellenőrzés

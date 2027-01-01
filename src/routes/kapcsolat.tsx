@@ -157,7 +157,7 @@ function KapcsolatPage() {
                 <li className="flex items-start gap-3">
                   <Instagram className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <a
-                    href="https://www.instagram.com/xlntbi/"
+                    href="https://www.instagram.com/xlntbi.hu/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-foreground"

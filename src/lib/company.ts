@@ -15,7 +15,7 @@ export const COMPANY = {
   phoneIntl: "+36 20 962 2176",
   website: "xlntbi.hu",
   facebook: "https://www.facebook.com/xlntbi",
-  instagram: "https://www.instagram.com/xlntbi/",
+  instagram: "https://www.instagram.com/xlntbi.hu/",
   linkedin: "https://www.linkedin.com/company/xlntbi/",
   tiktok: "https://www.tiktok.com/@xlntbi",
 } as const;

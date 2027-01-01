@@ -159,7 +159,7 @@ export function SiteFooter() {
             <li className="flex items-center gap-2">
               <Instagram className="h-4 w-4" aria-hidden="true" />
               <a
-                href="https://www.instagram.com/xlntbi/"
+                href="https://www.instagram.com/xlntbi.hu/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="opacity-90 hover:opacity-100"
