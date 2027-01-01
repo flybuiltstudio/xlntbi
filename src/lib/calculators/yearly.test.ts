@@ -27,6 +27,33 @@ describe("tax-year calculator versions", () => {
       expect(source).toContain(`MENTES:${exemption}`);
     }
   });
+  it.each(["berteszt", "berteszt-en"] as const)("applies the 2027 tax credit system in %s", (key) => {
+    const source = calculatorVersion(key, 2027).script.split("(function(){")[0];
+    if (!source) throw new Error("Missing calculation script");
+    type Result = { netto: number; szja: number; tbJarulekNetto: number; csaladiJarulekKedv: number; kedvezmenyek: Record<string, number> };
+    const run = (input: Record<string, unknown>) =>
+      runInNewContext(`${source}; bvCompute(${JSON.stringify({ jogviszonyIndex: 0, eltartott: 0, kedvezmenyezett: 0, anya: "nincs", ...input })})`) as Result;
+    // Szja tv. 33. §: 6% of the wage up to the minimum wage.
+    expect(run({ gross: 347000 })).toMatchObject({ netto: 251575, szja: 31230 });
+    expect(run({ gross: 396000 }).netto).toBe(281220);
+    expect(run({ gross: 694000 }).kedvezmenyek["jovairas"]).toBe(0);
+    expect(run({ gross: 347000, jovairas: false }).netto).toBe(230755);
+    // Family allowance 2 × 40 000 Ft: the part not covered by the tax reduces the contribution.
+    const family = run({ gross: 500000, eltartott: 2, kedvezmenyezett: 2 });
+    expect(family.kedvezmenyek["jovairas"]).toBe(11640);
+    expect(family).toMatchObject({ szja: 0, csaladiJarulekKedv: 16640, tbJarulekNetto: 75860, netto: 424140 });
+    // Chronically ill dependent: +20 000 Ft.
+    expect(run({ gross: 1000000, eltartott: 1, kedvezmenyezett: 1, beteg: 1 }).szja).toBe(150000 - 40000);
+    // Under-25s: at most the tax on 768 280 Ft.
+    expect(run({ gross: 800000, fiatal25: true })).toMatchObject({ szja: 4758, netto: 647242 });
+    // Mothers: up to 1 000 000 Ft income per month, for every type.
+    for (const anya of ["netak", "ketgy", "harmincalatt"]) expect(run({ gross: 1200000, anya }).szja).toBe(30000);
+    expect(run({ gross: 1000000, szemelyi: true }).szja).toBe(150000 - 17400);
+    expect(run({ gross: 1000000, elsoHazas: true }).szja).toBe(150000 - 5000);
+    // Contractor: work income but not a wage, so no wage tax credit; rent is not work income at all.
+    expect(run({ gross: 347000, jogviszonyIndex: 19, szemelyi: true }).szja).toBe(52050 - 17400);
+    expect(run({ gross: 347000, jogviszonyIndex: 28, szemelyi: true, fiatal25: true }).szja).toBe(52050);
+  });
   it.each(["kata-atalanyado-osszehasonlito", "kata-flat-rate-tax-comparison"] as const)("uses 2026 KATA eligibility and fixed tax for %s", (key) => {
     const elements: Record<string, { value: string; checked: boolean; innerText: string; innerHTML: string; classList: { add: () => void; remove: () => void } }> = {};
     const getElementById = (id: string) => elements[id] ?? (elements[id] = { value: "0", checked: false, innerText: "", innerHTML: "", classList: { add() {}, remove() {} } });

@@ -15,7 +15,7 @@ const dispose=()=>{cleanup.splice(0).forEach(fn=>fn());timeouts.forEach(id=>clea
 
 var P = {
     y26: { mw: 322800, gm: 373200, avg: 715765, pers: 16140, first: 5000, mwd: 14850, gmd: 17160, mwh: 1856, gmh: 2145 },
-    y27: { mw: 347000, gm: 396000, avg: 745500, pers: 17400, first: 5000, mwd: 15960, gmd: 18210, mwh: 1995, gmh: 2276 },
+    y27: { mw: 347000, gm: 396000, avg: 768280, pers: 17400, first: 5000, mwd: 15960, gmd: 18210, mwh: 1995, gmh: 2276 },
     tb: 0.185, szja: 0.15, momCap: 1000000
 };
 function famBase(n, year) { if (n <= 0)
@@ -1705,7 +1705,7 @@ window.__calcBusy = function () { return false; };
             rows.push(['Anyák kedvezménye', x, x < 0 ? (G[27] > P.momCap ? '2027-től csak a havi 1 millió Ft-ig terjedő bér adójára jár (Szja tv. 42. § (1), 2027.01.01-től hatályos).' : crowd.trim()) + dif : '2027-ben több érvényesül.' + dif]);
         x = b.u25 - c.u25;
         if (Math.abs(x) >= 1)
-            rows.push(['25 év alatti fiatalok kedvezménye', x, x < 0 ? crowd.trim() + dif : 'A plafon 2027-ben a magasabb átlagkereset (745 500 Ft) adója.' + dif]);
+            rows.push(['25 év alatti fiatalok kedvezménye', x, x < 0 ? crowd.trim() + dif : 'A plafon 2027-ben a magasabb átlagkereset (768 280 Ft) adója.' + dif]);
         x = b.pers - c.pers;
         if (Math.abs(x) >= 1)
             rows.push(['Személyi kedvezmény', x, x < 0 ? crowd.trim() + dif : '2027-ben a 347 000 Ft-os minimálbér 5%-a: 17 400 Ft.' + dif]);
@@ -2081,7 +2081,7 @@ window.__calcBusy = function () { return false; };
         if (any('mom'))
             row(SOR.mom, '4. − Anyák kedvezménye', a.mom, b.mom, '2027: Szja tv. 39–42. § (sorrend: 44. § (1)), 2027.01.01-től hatályos, a havi 1 M Ft-ig terjedő munkajövedelem adója; 2026: Szja tv. 29/D. § (4+ gyermek), 2025. évi XV., XIV., XIII. tv. (sorrend: Szja tv. 29/H. § (1)), 2026.12.31-ig hatályos, korlát nélkül');
         if (any('u25'))
-            row(SOR.u25, '5. − 25 év alatti fiatalok kedvezménye', a.u25, b.u25, '2027: Szja tv. 43. §, 2027.01.01-től hatályos; 2026: Szja tv. 29/F. §, 2026.12.31-ig hatályos – legfeljebb az átlagkereset adója (2026: 715 765 Ft, 2027: 745 500 Ft alapján)');
+            row(SOR.u25, '5. − 25 év alatti fiatalok kedvezménye', a.u25, b.u25, '2027: Szja tv. 43. §, 2027.01.01-től hatályos; 2026: Szja tv. 29/F. §, 2026.12.31-ig hatályos – legfeljebb az átlagkereset adója (2026: 715 765 Ft, 2027: 768 280 Ft alapján)');
         if (any('pers'))
             row(SOR.pers, '6. − Személyi kedvezmény', a.pers, b.pers, '2027: Szja tv. 43/A. § (3), 2027.01.01-től hatályos – a minimálbér 5%-a, 100 Ft-ra kerekítve; 2026: Szja tv. 29/E. §, 2026.12.31-ig hatályos – adóalapból, 16 140 Ft adóhatás');
         if (any('first'))
@@ -3098,7 +3098,7 @@ window.__calcBusy = function () { return false; };
         '<b>Medián.</b> A medián az a bér, amelynél ugyanannyian keresnek többet, mint kevesebbet; a kiugró fizetések nem torzítják, ezért jobban mutatja az „átlagos” keresetet, mint az átlag. A 2026-os bruttó csúszkán szürke háromszög jelzi (KSH, 2026. szeptember: 615 500 Ft).',
         '<b>Munkáltatói terhek.</b> A bruttó bér után a munkáltató általános szabályok szerint 13% szociális hozzájárulási adót, kisvállalati adó (kiva) hatálya alatt 10% kivát fizet, de nem minden esetben: vannak mentesített és kedvezményes alapok is. Ezeket a kalkulátor nem számolja.',
         '<b>Adójóváírás nem jár</b> minden jövedelem után. Az Szja tv. 33. §-a (2027.01.01-től hatályos) csak a 3. § 21. pont szerinti „bér” után adja, ezért általában nem jár például a társas vállalkozás tagjának (tag-ügyvezető) megbízási díjára, a személyesen közreműködő tag díjára, az egyéni vállalkozó kivétjére vagy átalányadózású jövedelmére, az őstermelői és a megbízási jogviszonyból származó jövedelemre. A kört az Szja tv. 3. § 21. és 57. pontja (az 57. pont 2027.01.01-től hatályos szövege) és a kapcsolódó törvények határozzák meg; ilyenkor a 2027-es oszlopban a „Jogosult vagyok az adójóváírásra” jelölőt kapcsold ki.',
-        '<b>Jogszabályi alap.</b> 2027: az egyes törvényeknek a családokat érintő kedvezmények átalakítását és az adójóváírás bevezetését érintő módosításáról szóló 2026. évi LXXVII. törvény (Magyar Közlöny 2026/183., 2026. november 30.; elfogadta az Országgyűlés 2026. november 24-én; hatályba lép 2027. január 1-jén, 22. §), az általa megállapított, 2027.01.01-től hatályos Szja tv. 33–44. §, 48–49. § és 116. §. 2026: az Szja tv. 2026.12.31-ig hatályos szövege, valamint a 2025. évi XIII., XIV., XV. és XVI. törvény (2026.12.31-ig hatályos; a 2026. évi LXXVII. törvény 21. §-a hatályon kívül helyezi, 23. §-a szerint a 2026. évi adókötelezettségre még alkalmazni kell). A 2027-es minimálbér 347 000 Ft, a garantált bérminimum 396 000 Ft (a minimálbérről szóló kormányrendelet szerint). A 25 év alatti kedvezmény plafonjához használt bruttó átlagkereset 2026: 715 765, 2027: 745 500 Ft.',
+        '<b>Jogszabályi alap.</b> 2027: az egyes törvényeknek a családokat érintő kedvezmények átalakítását és az adójóváírás bevezetését érintő módosításáról szóló 2026. évi LXXVII. törvény (Magyar Közlöny 2026/183., 2026. november 30.; elfogadta az Országgyűlés 2026. november 24-én; hatályba lép 2027. január 1-jén, 22. §), az általa megállapított, 2027.01.01-től hatályos Szja tv. 33–44. §, 48–49. § és 116. §. 2026: az Szja tv. 2026.12.31-ig hatályos szövege, valamint a 2025. évi XIII., XIV., XV. és XVI. törvény (2026.12.31-ig hatályos; a 2026. évi LXXVII. törvény 21. §-a hatályon kívül helyezi, 23. §-a szerint a 2026. évi adókötelezettségre még alkalmazni kell). A 2027-es minimálbér 347 000 Ft, a garantált bérminimum 396 000 Ft (a minimálbérről szóló kormányrendelet szerint). A 25 év alatti kedvezmény plafonjához használt bruttó átlagkereset 2026: 715 765, 2027: 768 280 Ft.',
         '<b>Nem szerepel</b> a számításban: tevékenységi (őstermelői) kedvezmény, más adóelőleg-alapot érintő juttatások, adómentes vagy különadózó (pl. cafeteria, osztalék) jövedelmek, a tb-járulék felső korlátja és az egyéb levonások (pl. szakszervezeti tagdíj, letiltás).',
         '<b>Térkép – adatok.</b> A színezés a KSH TIMEA 2025-ös, lakcím szerinti, településig lebontott tényadata. Erre rétegként kerül a KSH Monitor 2026. január–szeptemberi, lakóhely szerinti járási bruttó átlagkeresete (előzetes) és a 2025-höz mért változás; a 2026-os adat december nélküli, ezért a változás alulbecsülheti a béremelkedést. A foglalkozásszűrő becslés: a terület átlagát a foglalkozás országos 2025-ös átlagkeresetének és az országos átlagnak (705 008 Ft, KSH STADAT 20.2.1.49) az arányával szorozzuk, alsó korlátja a minimálbér (FEOR 9) vagy a garantált bérminimum; a KSH foglalkozás × terület bontású keresetet nem közöl, ezért a valós helyi bér ettől eltérhet. Álláshirdetési béreket nem használunk: ingyenes, hivatalos, járási bontású forrás nincs. ' + '<b>Ábrák és térkép.</b> A térkép színe a KSH TIMEA 2025. évi, lakóhely szerinti bruttó átlagkeresete (teljes munkaidőben foglalkoztatottak); a budapesti kerületek a KSH Monitor 2026. január–szeptemberi lakóhely szerinti adatát mutatják, ami más időszak, ezért az országos adattal nem közvetlenül összevethető. A népességszám a 2022. évi népszámlálás (2022. október 1.) lakónépessége. A kis településeknél hiányozhat a keresetadat. Az átlagkereset területi átlag, nem a te vagy a munkahelyed bére.',
         '<b>Bevallási sorszámok.</b> A „Sor” oszlopban szereplő számok a 2025. adóévi 25SZJA (2553) bevallás sorai, szemléltetésként: a 26SZJA még nem érhető el, a 2027-es adóév nyomtatványának szerkezete és sorszámai eltérhetnek, mert az új szabályok szerint a kedvezmények adókedvezményként működnek. A bevallási minta nem hivatalos nyomtatvány, nem helyettesíti a NAV bevallási tervezetét.',
@@ -3121,7 +3121,7 @@ window.__calcBusy = function () { return false; };
         ['2018. évi LII. törvény a szociális hozzájárulási adóról (13%) – Nemzeti Jogszabálytár', 'https://njt.hu/jogszabaly/2018-52-00-00'],
         ['2012. évi CXLVII. törvény a kisadózó vállalkozások tételes adójáról és a kisvállalati adóról (kiva, 10%) – Nemzeti Jogszabálytár', 'https://njt.hu/jogszabaly/2012-147-00-00'],
         ['KSH 2022. évi népszámlálás: lakónépesség (2022. október 1.)', 'https://nepszamlalas2022.ksh.hu'],
-        ['KSH: bruttó átlagkereset (25 év alatti kedvezmény plafonja: 2026: 715 765 Ft, 2027: 745 500 Ft)', 'https://www.ksh.hu'],
+        ['KSH: bruttó átlagkereset (25 év alatti kedvezmény plafonja: 2026: 715 765 Ft, 2027: 768 280 Ft)', 'https://www.ksh.hu'],
         ['Számítás és szerkesztés: XLNT BI', 'https://xlntbi.hu']
     ];
     function texts() { var tp = $('tipp'); if (tp)

@@ -40,6 +40,8 @@ describe("Net Salary 2027 calculation source", () => {
     expect(api.calc(options, 322800, 2026).net).toBe(214662);
     expect(api.calc(options, 347000, 2027).net).toBe(251575);
     expect(api.calc(options, 347000, 2027).cr).toBe(20820);
+    // Under-25s in 2027: at most the tax on the July 2026 average earnings, 768 280 Ft.
+    expect(api.calc({ ...options, u25: true } as typeof options, 800000, 2027).net).toBe(647242);
     expect(api.calc(options, 322800, 2026).tb).toBe(59718);
   });
 

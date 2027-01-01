@@ -94,6 +94,8 @@ describe("salary matrix", () => {
     const m = matrix("hu");
     expect(m.fcCalc(m.model, employee(m, 694000), 2027).credit).toBe(0);
     expect(m.fcCalc(m.model, employee(m, 800000), 2027).c.get("N27")).toBe(532000);
+    // Under-25s: the cap is the tax on the July 2026 average earnings (768 280 Ft): 120 000 − 115 242 tax remains.
+    expect(m.fcCalc(m.model, { ...employee(m, 800000), young: "Igen" }, 2027).c.get("N27")).toBe(647242);
     // 2026 has no wage tax credit: 322 800 × (1 − 18.5% − 15%).
     expect(m.fcCalc(m.model, employee(m, 322800), 2026).c.get("N27")).toBe(214662);
     expect(m.fcAnnualCredit(4164000, 4164000, 12, 347000)).toBe(249840);

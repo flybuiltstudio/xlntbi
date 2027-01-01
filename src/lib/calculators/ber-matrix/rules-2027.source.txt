@@ -2,7 +2,7 @@
 // pensionerMotherSzocho: Szocho tv. 5. § (1a) – az anyák kedvezményét érvényesítő saját jogú nyugdíjas jövedelmének
 // az éves átlagkereset négyszeresét meghaladó része után szocho (NAV: 2026-ban 34 356 720 Ft/év).
 // 2027-től hatályát veszti: 2026. évi LXXVII. törvény 18. § b); a 2026. évi kötelezettségre a 36/K. § szerint még alkalmazandó.
-const FC_PARAMS={2026:{min:322800,guaranteed:373200,average:693700,health:12300,day:410,pensionerMotherSzocho:34356720},2027:{min:347000,guaranteed:396000,average:745500,health:12400,day:410,pensionerMotherSzocho:null}};
+const FC_PARAMS={2026:{min:322800,guaranteed:373200,average:715765,health:12300,day:410,pensionerMotherSzocho:34356720},2027:{min:347000,guaranteed:396000,average:768280,health:12400,day:410,pensionerMotherSzocho:null}};
 const fcNum=x=>Math.max(0,Number(x)||0), fcRound=x=>Math.round(x), fcCredit=(w,m)=>fcRound(Math.max(0,Math.min(w,m,2*m-w)*.06));
 // Szja tv. 33. § (4)–(5) (2026. évi LXXVII. törvény, MK 2026/183.):
 // a) ha az EKHO-val együtt vizsgált éves bér nem haladja meg a keretet: az általános szabályok szerint adózó bér 6%-a, legfeljebb a keret 6%-a;

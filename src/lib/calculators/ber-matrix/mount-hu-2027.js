@@ -108,7 +108,7 @@ function calculator(model, overrides = {}) {
 }
 
 //#part:rules
-const FC_PARAMS = { 2026: { min: 322800, guaranteed: 373200, average: 693700, health: 12300, day: 410, pensionerMotherSzocho: 34356720 }, 2027: { min: 347000, guaranteed: 396000, average: 745500, health: 12400, day: 410, pensionerMotherSzocho: null } };
+const FC_PARAMS = { 2026: { min: 322800, guaranteed: 373200, average: 715765, health: 12300, day: 410, pensionerMotherSzocho: 34356720 }, 2027: { min: 347000, guaranteed: 396000, average: 768280, health: 12400, day: 410, pensionerMotherSzocho: null } };
 const fcNum = x => Math.max(0, Number(x) || 0), fcRound = x => Math.round(x), fcCredit = (w, m) => fcRound(Math.max(0, Math.min(w, m, 2 * m - w) * .06));
 function fcAnnualCredit(normal, total, months, min) { const cap = Math.min(12, Math.max(0, Math.floor(fcNum(months)))) * min, n = fcNum(normal), t = Math.max(n, fcNum(total)); const amount = t <= cap ? Math.min(n, cap) * .06 : (2 * cap - t) * .06; return fcRound(Math.min(n * .15, Math.max(0, amount))); }
 function fcHoursCheck(id, wage, hours, year) {

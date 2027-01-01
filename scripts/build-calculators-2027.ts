@@ -13,7 +13,7 @@ async function build(src: string, out: string, reps: Rep[]) {
   let all = m.html + "\u0000SPLIT\u0000" + m.script;
   for (const [from, to, n] of reps) {
     const re = typeof from === "string" ? new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g") : from;
-    const count = (all.match(re) ?? []).length;
+    const count = (all.match(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g")) ?? []).length;
     if (count === 0 || (n !== undefined && count !== n)) throw new Error(`${src}: "${from}" matched ${count}×`);
     all = all.replace(re, to);
   }
@@ -27,18 +27,90 @@ async function build(src: string, out: string, reps: Rep[]) {
 }
 
 // ---------- Bérteszt ----------
+// The 2027 tax stage: the computed tax is reduced by the wage tax credit, then by the allowances in the
+// statutory order (Szja tv. 44. §); the unused family allowance reduces the TB contribution.
+// Wage (3. § 21.) and work income (3. § 57.) follow the Salary Matrix classification of the same 30 relationships.
+const BERTESZT_TAX_2027 = `  // ---- SZJA 2027: tax credits against the computed tax, in statutory order ----
+  var base = jovedelem;
+  var osterMentes = jv.oster ? Math.min(base, p.MB*0.5) : 0;
+  base = Math.max(0, base - osterMentes);
+  var jvId = (inp.jogviszonyIndex||0) + 1;
+  var isWage = [1,2,3,4,5,8,24].indexOf(jvId) >= 0;
+  var isWork = jvId <= 26;
+  var szjaTeljes = jv.szja ? Math.round(base * p.SZJA) : 0;
+  var maradek = isWork ? szjaTeljes : 0;
+  function vesz(osszeg){ var n = Math.min(maradek, Math.max(0, Math.round(osszeg))); maradek -= n; return n; }
+  var jovTeszt = baseWage + (jv.ekho ? Math.max(0, gross - p.MB) : 0);
+  var jovKeret = jovTeszt <= p.MB ? Math.min(baseWage, p.MB) * p.JOVAIRAS : Math.max(0, (2*p.MB - jovTeszt) * p.JOVAIRAS);
+  var jovairas = (isWage && inp.jovairas !== false) ? vesz(Math.min(baseWage * p.JOVAIRAS, jovKeret)) : 0;
+  var ment = (inp.anya==='netak' || inp.anya==='ketgy' || inp.anya==='harmincalatt') ? vesz(Math.min(base, p.ANYA_CAP) * p.SZJA) : 0;
+  var ment25 = inp.fiatal25 ? vesz(Math.min(base, p.MENT_CAP) * p.SZJA) : 0;
+  var szemelyi = inp.szemelyi ? vesz(p.SZEMELYI) : 0;
+  var elsoHazas = inp.elsoHazas ? vesz(p.ELSO_HAZAS) : 0;
+  var perChild = inp.eltartott>=3 ? p.CSALADI.t3 : (inp.eltartott===2 ? p.CSALADI[2] : (inp.eltartott>=1 ? p.CSALADI[1] : 0));
+  var kedvDb = inp.kedvezmenyezett||0;
+  var csaladiKeret = kedvDb * perChild + (perChild ? Math.min(inp.beteg||0, kedvDb) * p.CSALADI_BETEG : 0);
+  var csaladiAdoalapbol = vesz(csaladiKeret);
+  var csaladiMaradek = csaladiKeret - csaladiAdoalapbol;
+  var szja = isWork ? maradek : szjaTeljes;`;
+
+type BtLabels = {
+  head: [string, string]; anya: [RegExp, string]; kedvField: [string, string]; jovToggle: [string, string];
+  fiatal: [RegExp, string]; szem: [RegExp, string]; hazas: [RegExp, string]; note: [RegExp, string];
+  result: [string, string, string, string, string, string, string, string]; comment: [string, string];
+};
+/** UI texts of the 2027 allowance system; run after the figure replacements. */
+function bertesztUi(l: BtLabels): Rep[] {
+  const [total, credit, mother, young, personal, married, family, farmer] = l.result;
+  return [
+    [l.head[0], l.head[1], 1],
+    [l.anya[0], l.anya[1], 1],
+    [l.kedvField[0], l.kedvField[0] + l.kedvField[1], 1],
+    [l.jovToggle[0], l.jovToggle[1] + l.jovToggle[0], 1],
+    [l.fiatal[0], l.fiatal[1], 1],
+    [l.szem[0], l.szem[1], 1],
+    [l.hazas[0], l.hazas[1], 1],
+    [l.note[0], l.note[1], 1],
+    [l.comment[0], l.comment[1], 1],
+    [
+      /var oster=\(r\.osterMentes\|\|0\);[\s\S]*?(?=\n    root\.querySelector\("#xlb-mtr"\))/,
+      `var oster=(r.osterMentes||0);
+    var totalKedv=(k.jovairas+k.ment+k.ment25+k.szemelyi+k.elsoHazas+k.csaladiAdoalapbol);
+    if(totalKedv>0){
+      mtr+=line("<b>${total}</b>","<b>"+money(totalKedv)+"</b>");
+      if(k.jovairas>0) mtr+=line("&nbsp;&nbsp;${credit}", money(k.jovairas), true);
+      if(k.ment>0) mtr+=line("&nbsp;&nbsp;${mother}", money(k.ment), true);
+      if(k.ment25>0) mtr+=line("&nbsp;&nbsp;${young}", money(k.ment25), true);
+      if(k.szemelyi>0) mtr+=line("&nbsp;&nbsp;${personal}", money(k.szemelyi), true);
+      if(k.elsoHazas>0) mtr+=line("&nbsp;&nbsp;${married}", money(k.elsoHazas), true);
+      if(k.csaladiAdoalapbol>0) mtr+=line("&nbsp;&nbsp;${family}", money(k.csaladiAdoalapbol), true);
+    }
+    if(oster>0) mtr+=line("${farmer}", money(oster), true);`,
+      1,
+    ],
+  ];
+}
 const bertesztCommon: Rep[] = [
   ["MB: 322800, GBM: 373200", "MB: 347000, GBM: 396000", 1],
-  ["SZEMELYI: 107600", "SZEMELYI: 115700", 1],
-  ["MENT_CAP: 715765", "MENT_CAP: 745500", 1],
+  // 2027: every allowance is a tax credit (2026. évi LXXVII. törvény; Szja tv. 33. §, 36–44. §).
+  [/CSALADI: \{1:133340, 2:266660, t3:440000\},[^\n]*/, "CSALADI: {1:20000, 2:40000, t3:66000}, CSALADI_BETEG: 20000, // Szja tv. 36. § (2)–(3)", 1],
+  [/ELSO_HAZAS: 33335,[^\n]*/, "ELSO_HAZAS: 5000,              // Szja tv. 38. § (3)", 1],
+  [/SZEMELYI: 107600,[^\n]*/, "SZEMELYI: 17400,               // Szja tv. 43/A. § (3): 5% of the minimum wage, rounded to 100 Ft", 1],
+  [/MENT_CAP: 715765,[^\n]*/, "MENT_CAP: 768280, ANYA_CAP: 1000000, JOVAIRAS: 0.06, // Szja tv. 43. § (2), 42. § (1), 33. § (4)", 1],
+  [/  \/\/ ---- SZJA [^\n]*\n[\s\S]*?var szja = jv\.szja \? Math\.round\(base \* p\.SZJA\) : 0;/, BERTESZT_TAX_2027, 1],
+  ["Math.round(Math.min(csaladiMaradek * p.SZJA, tbJarulek))", "Math.round(Math.min(csaladiMaradek, tbJarulek))", 1],
+  ["kedvezmenyek: {ment:ment,", "kedvezmenyek: {jovairas:jovairas, ment:ment,", 1],
+  [
+    'elsoHazas: root.querySelector("#xlb-elsohazas").checked,',
+    'elsoHazas: root.querySelector("#xlb-elsohazas").checked,\n      jovairas: root.querySelector("#xlb-jov").checked,\n      beteg: pn(root.querySelector("#xlb-beteg").value),',
+    1,
+  ],
   ["ESZJ: 12300, ", "ESZJ: 12400, ", 1],
   ["P2026", "P2027", 2],
   ['value="322 800"', 'value="347 000"', 1],
 ];
 await build("berteszt", "berteszt-2027", [
   ...bertesztCommon,
-  ["715 765", "745 500"],
-  ["107 600", "115 700"],
   ["322 800", "347 000"],
   ["373 200", "396 000"],
   ["161 400", "173 500"],
@@ -48,11 +120,33 @@ await build("berteszt", "berteszt-2027", [
   ["2026-os értékek:", "2027-es értékek:", 1],
   ["(2026: ", "(2027: "],
   ["2026", "2027"],
+  ...bertesztUi({
+    head: ["30 jogviszonytípus · adóalap-kedvezmények ·", "30 jogviszonytípus · adójóváírás és adókedvezmények ·"],
+    anya: [
+      /<option value="netak">[\s\S]*?<option value="harmincalatt">[^<]*<\/option>/,
+      '<option value="netak">3 vagy több gyermeket nevelő anya – havi 1 000 000 Ft jövedelemig</option>\n          <option value="ketgy">2 gyermeket nevelő anya, 40 év alatt – havi 1 000 000 Ft jövedelemig</option>\n          <option value="harmincalatt">30 év alatti anya – havi 1 000 000 Ft jövedelemig</option>',
+    ],
+    kedvField: [
+      '<input type="text" id="xlb-kedv" inputmode="numeric" value="0" style="text-align:right">\n      </div>',
+      '\n      <div>\n        <label class="xlb-lab" for="xlb-beteg" title="Tartósan beteg, illetve súlyosan fogyatékos kedvezményezett eltartott után a családi kedvezmény havi 20 000 Ft-tal magasabb.">Ebből tartósan beteg / súlyosan fogyatékos</label>\n        <input type="text" id="xlb-beteg" inputmode="numeric" value="0" style="text-align:right">\n      </div>',
+    ],
+    jovToggle: [
+      '<label class="xlb-tg" title="Van legalább heti 36 órás',
+      '<label class="xlb-tg" title="Adójóváírás a munkaviszonyból származó bér után: a minimálbérig a bér 6%-a (legfeljebb 20 820 Ft/hó), felette a minimálbér feletti rész 6%-ával csökken, 694 000 Ft-nál megszűnik. Évközben adóelőleg-nyilatkozattal kérhető.">Adójóváírást kérek?<span class="xlb-sw"><input type="checkbox" id="xlb-jov" checked><span class="xlb-sl"></span></span></label>\n      ',
+    ],
+    fiatal: [/title="A munkavállaló a 25\. életéve[^"]*"/, 'title="25 év alatti fiatalok kedvezménye: a munkával szerzett jövedelem adója, legfeljebb havi 768 280 Ft jövedelem adója (115 242 Ft/hó)."'],
+    szem: [/title="Súlyosan fogyatékos személy adóalap-kedvezménye[^"]*"/, 'title="Személyi kedvezmény súlyosan fogyatékos magánszemélynek: a minimálbér 5%-a, száz forintra kerekítve (2027: 17 400 Ft/hó adókedvezmény)."'],
+    hazas: [/title="Első házasok kedvezménye[^"]*"/, 'title="Első házasok kedvezménye: a házaspárnak együtt 5 000 Ft/hó adókedvezmény, a házasságkötést követő hónaptól legfeljebb 24 hónapig."'],
+    note: [
+      /valamint az adóalap-kedvezmények jogszabályi sorrendben:[\s\S]*?járulékkedvezménnyé alakul\.([\s\S]*?)<br><br>2027-es értékek:[\s\S]*?\n    <\/div>/,
+      'valamint a 2027-től érvényes adójóváírás és adókedvezmények a számított adóból, jogszabályi sorrendben: adójóváírás → anyák kedvezménye → 25 év alattiak →\n      személyi → első házas → családi (utolsóként); a fel nem használt családi kedvezmény járulékkedvezménnyé alakul. A kedvezmények csak a munkával szerzett jövedelem adóját csökkentik, az adójóváírás csak a bérét.$1<br><br>2027-es értékek: minimálbér 347 000 Ft, garantált bérminimum 396 000 Ft; adójóváírás a bér 6%-a, legfeljebb 20 820 Ft/hó (694 000 Ft-os bérnél megszűnik); családi adókedvezmény 20 000 / 40 000 / 66 000 Ft kedvezményezett eltartottanként (1/2/3+ eltartott), tartósan beteg gyermek után +20 000 Ft;\n      anyák kedvezménye havi 1 000 000 Ft jövedelemig; 25 év alattiak: havi 768 280 Ft jövedelemig (legfeljebb 115 242 Ft/hó); személyi 17 400 Ft/hó; első házas 5 000 Ft/hó.\n    </div>',
+    ],
+    comment: ["az adóalap-kedvezményekkel jogszabályi sorrendben", "az adójóváírással és az adókedvezményekkel jogszabályi sorrendben"],
+    result: ["Érvényesített adókedvezmény (SZJA-ból)", "adójóváírás", "anyák kedvezménye", "25 év alattiak", "személyi", "első házas", "családi", "Őstermelői adómentes jövedelemrész"],
+  }),
 ]);
 await build("berteszt-en", "berteszt-en-2027", [
   ...bertesztCommon,
-  ["715,765", "745,500"],
-  ["107,600", "115,700"],
   ["322,800", "347,000"],
   ["373,200", "396,000"],
   ["161,400", "173,500"],
@@ -60,6 +154,30 @@ await build("berteszt-en", "berteszt-en-2027", [
   ["38,736,000", "41,640,000", 1],
   ["Annual SZÉP recreation allowance 2026: 450,000 Ft.", "Annual SZÉP recreation allowance: 450,000 Ft.", 1],
   ["2026", "2027"],
+  ...bertesztUi({
+    head: ["30 employment relationship types · tax-base allowances ·", "30 employment relationship types · wage tax credit and tax allowances ·"],
+    anya: [
+      /<option value="netak">[\s\S]*?<option value="harmincalatt">[^<]*<\/option>/,
+      '<option value="netak">Mother raising 3 or more children – up to 1,000,000 Ft income per month</option>\n          <option value="ketgy">Mother raising 2 children, under 40 – up to 1,000,000 Ft income per month</option>\n          <option value="harmincalatt">Mother under 30 – up to 1,000,000 Ft income per month</option>',
+    ],
+    kedvField: [
+      '<input type="text" id="xlb-kedv" inputmode="numeric" value="0" style="text-align:right">\n      </div>',
+      '\n      <div>\n        <label class="xlb-lab" for="xlb-beteg" title="For a beneficiary dependent who is chronically ill or severely disabled, the family allowance is 20,000 Ft higher per month.">Of which chronically ill / severely disabled</label>\n        <input type="text" id="xlb-beteg" inputmode="numeric" value="0" style="text-align:right">\n      </div>',
+    ],
+    jovToggle: [
+      '<label class="xlb-tg" title="You have at least a 36-hour-per-week',
+      '<label class="xlb-tg" title="Wage tax credit (adójóváírás) on wages from employment: 6% of the wage up to the minimum wage (at most 20,820 Ft/month), reduced by 6% of the part above the minimum wage, reaching zero at 694,000 Ft. It can be requested during the year in the tax advance declaration.">Claim the wage tax credit?<span class="xlb-sw"><input type="checkbox" id="xlb-jov" checked><span class="xlb-sl"></span></span></label>\n      ',
+    ],
+    fiatal: [/title="The employee is exempt from personal income tax[^"]*"/, 'title="Under-25s\' allowance: the tax on income from work, up to the tax on 768,280 Ft income per month (115,242 Ft/month)."'],
+    szem: [/title="Tax-base allowance for persons with severe disabilities[^"]*"/, 'title="Personal allowance for persons with severe disabilities: 5% of the minimum wage, rounded to 100 Ft (2027: 17,400 Ft/month tax allowance)."'],
+    hazas: [/title="First-married couples' allowance[^"]*"/, 'title="First-married couples\' allowance: 5,000 Ft/month tax allowance for the couple together, for up to 24 months from the month after the marriage."'],
+    note: [
+      /as well as the tax-base allowances in the statutory order:[\s\S]*?converted into a contribution allowance\.([\s\S]*?)<br><br>2027 figures:[\s\S]*?\n    <\/div>/,
+      'as well as the wage tax credit and the tax allowances applicable from 2027, deducted from the computed tax in the statutory order: wage tax credit → mothers\' allowance → under-25s →\n      personal allowance → first marriage → family allowance (last); the unused part of the family allowance is converted into a contribution allowance. The allowances reduce only the tax on income from work, and the wage tax credit only the tax on wages.$1<br><br>2027 figures: minimum wage 347,000 Ft, guaranteed minimum wage 396,000 Ft; wage tax credit 6% of the wage, at most 20,820 Ft/month (zero at a wage of 694,000 Ft); family tax allowance 20,000 / 40,000 / 66,000 Ft per beneficiary dependent (1/2/3+ dependents), +20,000 Ft for a chronically ill child;\n      mothers\' allowance up to 1,000,000 Ft income per month; under-25s: up to 768,280 Ft income per month (at most 115,242 Ft/month); personal allowance 17,400 Ft/month; first marriage 5,000 Ft/month.\n    </div>',
+    ],
+    comment: ["with tax-base allowances in statutory order", "with the wage tax credit and tax allowances in statutory order"],
+    result: ["Tax credit and allowances applied (against SZJA)", "wage tax credit", "mothers' allowance", "under-25s", "personal allowance", "first marriage", "family allowance", "Self-employed farmer (őstermelő) tax-exempt income"],
+  }),
 ]);
 
 // ---------- Adózási forma összehasonlító ----------
@@ -103,6 +221,11 @@ await build("jovedelemado", "jovedelemado-2027", [
     1,
   ],
   [/ A 2026\. július 1-jét követő időszakra[^.]*\./, "", 1],
+  [
+    /KIVA felső\s+bevételi határa 3 milliárd Ft\./,
+    "A KIVA legfeljebb 100 fős létszámmal, 6 milliárd Ft bevétellel és mérlegfőösszeggel választható; az adóalanyiság 200 fő vagy 12 milliárd Ft bevétel felett szűnik meg.",
+    1,
+  ],
   ["2026", "2027"],
 ]);
 await build("jovedelemado-en", "jovedelemado-en-2027", [
@@ -131,6 +254,11 @@ await build("jovedelemado-en", "jovedelemado-en-2027", [
     1,
   ],
   [/ For the period following 1 July 2026[^.]*\./, "", 1],
+  [
+    /The upper\s+revenue limit for KIVA is HUF 3 billion\./,
+    "KIVA can be chosen with at most 100 employees and HUF 6 billion in revenue and balance sheet total; the status ends above 200 employees or HUF 12 billion in revenue.",
+    1,
+  ],
   ["2026", "2027"],
 ]);
 console.log("done");

@@ -17,3 +17,7 @@
 
 - [x] Könyvvizsgálat v0.74.0: új funkciópont (DL_), két bónusz-leírás és két kép frissítése magyarul és angolul; HU/EN asztali és mobil ellenőrzés
 - [x] Könyvvizsgálat v0.74.0: új programcsomag feltöltése és épségellenőrzése
+
+- [x] Kalkulátorok 2027: a csatolt módosítási lista tételeinek jogszabályi ellenőrzése (Szja tv. módosítás, NAV, KSH, kormany.hu)
+- [x] Kalkulátorok 2027: megerősített hibák javítva HU + EN — Bérteszt új kedvezményrendszer; 25 év alattiak határa 768 280 Ft (Nettó bér, Bér-mátrix, Bérteszt); KIVA-határ; Számla dátumok és KATA-összehasonlító szövege
+- [x] Kalkulátorok 2027: ellenőrző példák tesztben és böngészőben, HU/EN, asztali és mobil
