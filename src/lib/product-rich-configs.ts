@@ -1,7 +1,7 @@
 import type { RichConfig, RichImageConfig } from "./product-rich";
 import teljesFuttatas from "@/assets/products/konyvvizsgalat/teljes-futtatas-v073.png.asset.json";
-import felulet1 from "@/assets/products/konyvvizsgalat/felulet-lepesek-0-4-v073.png.asset.json";
-import felulet2 from "@/assets/products/konyvvizsgalat/felulet-lepesek-5-9-v073.png.asset.json";
+import felulet1 from "@/assets/products/konyvvizsgalat/felulet-lepesek-0-4-v074.png.asset.json";
+import felulet2 from "@/assets/products/konyvvizsgalat/felulet-lepesek-5-9-v074.png.asset.json";
 import analitikus from "@/assets/products/konyvvizsgalat/analitikus-attekintes.png.asset.json";
 import teteltesztek from "@/assets/products/konyvvizsgalat/teteltesztek-osszesito.png.asset.json";
 import navOsszesito from "@/assets/products/konyvvizsgalat/nav-szamla-osszesito.png.asset.json";
@@ -150,6 +150,7 @@ const konyvvizsgalat: RichConfig = {
           "A vállalkozás folytatásának",
           "Záró munkalapok",
           "Minőségellenőrzési felkészültség",
+          "Dokumentációs lista a megbízáshoz",
           "MIR-nyilvántartás",
         ],
       },

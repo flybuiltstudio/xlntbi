@@ -46,7 +46,7 @@ describe("rich product layout", () => {
 
     expect(content.benefits).toHaveLength(7);
     expect(content.packages).toHaveLength(4);
-    expect(grouped).toBe(66);
+    expect(grouped).toBe(67);
     expect(content.main?.groups.map((group) => group.title)).not.toContain("További funkciók");
     expect(content.programs.map((program) => program.items.length)).toEqual([5, 4]);
     expect(content.bonus?.items).toHaveLength(2);
@@ -60,7 +60,7 @@ describe("rich product layout", () => {
     expect(content.highlights[0]?.note).toContain("427 feladata");
     expect(content.highlights[1]?.checks).toHaveLength(0);
     expect(content.main?.title).toBe(
-      "XLNT Könyvvizsgálat – DigitAudit / Metrum kiegészítő v0.73.0",
+      "XLNT Könyvvizsgálat – DigitAudit / Metrum kiegészítő v0.74.0",
     );
     expect(content.variants).toHaveLength(2);
   });
@@ -72,7 +72,7 @@ describe("rich product layout", () => {
     expect(content?.highlights[0]?.checks).toHaveLength(6);
     expect(content?.highlights[0]?.note).toContain("135 full, 276 partial");
     expect(content?.main?.groups.map((group) => group.title)).not.toContain("More features");
-    expect(content?.main?.groups.flatMap((group) => group.items)).toHaveLength(66);
+    expect(content?.main?.groups.flatMap((group) => group.items)).toHaveLength(67);
   });
 
   it("falls back to the plain layout when the lists do not match", () => {
