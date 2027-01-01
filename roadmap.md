@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Könyvvizsgálat: új programcsomag feltöltése és épségellenőrzése
+- [x] Könyvvizsgálat: új ajánló magyar–angol szövegei és három frissített képe
+- [x] Könyvvizsgálat: magyar–angol asztali és mobil ellenőrzés
+
 - [x] Minden termékoldal átalakítása a képes, fejezetes elrendezésre (HU + EN)
 - [x] Ajánlók képeinek feltöltése termékenként
 - [x] Ellenőrzés: minden termék HU/EN, asztali és mobil

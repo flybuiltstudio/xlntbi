@@ -1,7 +1,7 @@
 import type { RichConfig, RichImageConfig } from "./product-rich";
-import teljesFuttatas from "@/assets/products/konyvvizsgalat/teljes-futtatas.png.asset.json";
-import felulet1 from "@/assets/products/konyvvizsgalat/felulet-lepesek-0-4.png.asset.json";
-import felulet2 from "@/assets/products/konyvvizsgalat/felulet-lepesek-5-8.png.asset.json";
+import teljesFuttatas from "@/assets/products/konyvvizsgalat/teljes-futtatas-v073.png.asset.json";
+import felulet1 from "@/assets/products/konyvvizsgalat/felulet-lepesek-0-4-v073.png.asset.json";
+import felulet2 from "@/assets/products/konyvvizsgalat/felulet-lepesek-5-9-v073.png.asset.json";
 import analitikus from "@/assets/products/konyvvizsgalat/analitikus-attekintes.png.asset.json";
 import teteltesztek from "@/assets/products/konyvvizsgalat/teteltesztek-osszesito.png.asset.json";
 import navOsszesito from "@/assets/products/konyvvizsgalat/nav-szamla-osszesito.png.asset.json";
@@ -42,8 +42,8 @@ const konyvvizsgalat: RichConfig = {
         felulet2,
         1300,
         900,
-        "5–8. lépés: munkaprogramok, teljességi kérése, KK kitöltése, kitöltött KK kiegészítése, jóváhagyás, informatikai felmérés beolvasása és – utolsó lépésként – a minőségellenőrzési felkészültség",
-        "Steps 5–8: work programmes, representation letter request, KK completion, supplementing a completed KK, approval, importing the IT survey and – as the last step – quality control readiness",
+        "5–9. lépés: munkaprogramok, bekérőlista és teendőlista, teljességi kérése, KK kitöltése, kitöltött KK kiegészítése, jóváhagyás, informatikai felmérés beolvasása és – utolsó lépésként – a minőségellenőrzési felkészültség",
+        "Steps 5–9: work programmes, request and to-do lists, representation letter request, KK completion, supplementing a completed KK, approval, importing the IT survey and – as the last step – quality control readiness",
       ),
     ],
     groups: [
@@ -51,6 +51,7 @@ const konyvvizsgalat: RichConfig = {
         title: { hu: "Indítás és előkészítés", en: "Getting started and preparation" },
         keys: [
           "Teljes futtatás",
+          "Mi van még hátra",
           "Cégadatok a cégkivonatból",
           "Anyagbekérés",
           "Teljességi nyilatkozat kérése",
@@ -85,6 +86,9 @@ const konyvvizsgalat: RichConfig = {
         keys: [
           "Könyvelési tételek tesztelése",
           "Naplótételek kockázati rangsora",
+          "A kockázatos naplótételek",
+          "Szerződések, határozatok",
+          "Kontrollok a teljes könyvelésen",
           "Mintavétel",
           "Mintatételek",
           "Újrafuttatható munkapapírok",
@@ -96,6 +100,7 @@ const konyvvizsgalat: RichConfig = {
           "Ügyfél-analitika egyeztetése",
           "Tárgyi eszközök",
           "Fordulónapi elhatárolás",
+          "Fordulónapi értékelés",
           "Hitelek, kölcsönök",
           "Rejtett kötelezettségek",
           "Vevői értékvesztés",
@@ -129,6 +134,8 @@ const konyvvizsgalat: RichConfig = {
           "Főkönyvi kivonat →",
           "Tervezési munkalapok",
           "A jelzések értékelése",
+          "A munkaprogram feladatainak eredménye",
+          "Számviteli politika és számlarend",
         ],
       },
       {
@@ -139,6 +146,7 @@ const konyvvizsgalat: RichConfig = {
         keys: [
           "Kiegészítő melléklet checklista",
           "Beszámoló, kiegészítő melléklet",
+          "Bemutatás, analitikus nyilvántartás",
           "A vállalkozás folytatásának",
           "Záró munkalapok",
           "Minőségellenőrzési felkészültség",
